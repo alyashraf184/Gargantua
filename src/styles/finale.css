@@ -1,0 +1,38 @@
+/* The bonus entry. Used by the final card and by the extra logbook page. */
+
+.finale-parts {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  gap: 28px;
+  margin-top: 14px;
+}
+
+.finale-part {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5em;
+}
+
+.finale-part + .finale-part {
+  padding-left: 28px;
+  border-left: 1px solid var(--line);
+}
+
+.finale-part .story {
+  font-size: 1.02em;
+  line-height: 1.45;
+}
+
+.finale-sources {
+  margin-top: 0.3em;
+  font-size: 0.74em;
+  line-height: 1.5;
+}
+
+.finale-compare {
+  margin-top: 16px;
+  color: var(--ink-soft);
+  font-family: var(--serif);
+  font-style: italic;
+}

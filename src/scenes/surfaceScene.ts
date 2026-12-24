@@ -8,6 +8,7 @@ import { isAtStep } from '../logic/nearby';
 import { countAllFound, countFound, isPlanetComplete } from '../logic/progress';
 import { choosePrompt, type Practice, type Situation } from '../logic/prompts';
 import { Terrain } from '../logic/terrain';
+import { bonusPages } from '../space/bonusPage';
 import { CameraRig } from '../surface/cameraRig';
 import { Explorer } from '../surface/explorer';
 import { ExplorerView } from '../surface/explorerView';
@@ -229,7 +230,11 @@ export class SurfaceScene extends BaseScene {
 
   private showLogbook(): void {
     this.practice.openedLogbook = true;
-    openLogbook(this.app, { planetId: this.kit.planet.id, onClose: () => {} });
+    openLogbook(this.app, {
+      planetId: this.kit.planet.id,
+      extraPages: bonusPages(this.app.save),
+      onClose: () => {},
+    });
   }
 
   private showPause(): void {

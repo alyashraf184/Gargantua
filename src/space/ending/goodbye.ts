@@ -1,0 +1,44 @@
+import { ENDING } from '../../config/tuning';
+import { button, el } from '../../ui/dom';
+import { lettering } from '../../ui/lettering';
+import { openStageMenu, showWords, type Stage } from './stage';
+
+/** One short line, in two halves. From here on, the ending counts as seen. */
+export async function sayClosingLine(stage: Stage): Promise<void> {
+  const { app, director } = stage;
+  app.save.markEndingSeen();
+  const secondHalf = el('p', { className: 'is-waiting', text: 'The stars were always real.' });
+  const hide = showWords(
+    stage,
+    'ending-words--closing',
+    el('p', { text: 'We imagined the dark.' }),
+    secondHalf,
+  );
+  await director.wait(ENDING.closingPauseSeconds);
+  secondHalf.classList.remove('is-waiting');
+  await director.wait(ENDING.closingSeconds);
+  hide();
+  await director.wait(1.4);
+}
+
+/** The credits stay until the player is ready to go back. */
+export function rollCredits(stage: Stage): Promise<void> {
+  return new Promise((done) => {
+    const back = button('Back to the star map', done, 'button button--main');
+    openStageMenu(
+      stage,
+      el(
+        'section',
+        { className: 'credits', attributes: { 'aria-label': 'Credits' } },
+        lettering('GARGANTUA', { className: 'credits__name' }),
+        el('p', { text: 'Made with Phaser, Vite and TypeScript.' }),
+        el('p', { text: 'Every picture and every sound in here is made by code.' }),
+        el('p', {
+          text: 'The real numbers come from the NASA Exoplanet Archive and from the papers listed in your logbook.',
+        }),
+        el('p', { className: 'credits__thanks', text: 'Thank you for looking so closely.' }),
+        back,
+      ),
+    );
+  });
+}

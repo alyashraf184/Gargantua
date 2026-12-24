@@ -9,10 +9,17 @@ const ZERO_CELSIUS_IN_KELVIN = 273.15;
 export function formatNumber(value: number, decimals = 0): string {
   const rounded = value.toLocaleString('en-US', { maximumFractionDigits: decimals });
   // Rounding -0.4 gives "-0", which looks silly.
-  return rounded === '-0' ? '0' : rounded;
+  if (rounded === '-0') return '0';
+  // A real minus sign. Some screen readers skip the short dash from the keyboard.
+  return rounded.replace('-', '−');
 }
 
-/** The pull of a planet compared with Earth, such as "0.82 g". */
+/** Compared with our own planet, such as "0.692 × Earth". */
+export function formatTimesEarth(value: number, decimals = 3): string {
+  return `${formatNumber(value, decimals)} × Earth`;
+}
+
+/** The pull of a planet, such as "0.82 g". Earth pulls with 1 g. */
 export function formatGravity(relative: number): string {
   return `${relative.toFixed(2)} g`;
 }

@@ -8,11 +8,18 @@ import { planetPage } from './logbookPage';
 import type { MenuHandle } from './uiLayer';
 import { windowSheet } from './window';
 
+/** A page that does not belong to a planet. */
+export interface ExtraPage {
+  id: string;
+  label: string;
+  build(): HTMLElement;
+}
+
 export interface LogbookOptions {
   /** The page to open first. */
   planetId?: string;
   /** More pages, shown after the planets. */
-  extraPages?: { id: string; label: string; build(): HTMLElement }[];
+  extraPages?: readonly ExtraPage[];
   onClose(): void;
 }
 

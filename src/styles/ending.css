@@ -1,0 +1,198 @@
+/* The words of the ending. They sit right on the picture, without boxes. */
+
+.ending-words {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--serif);
+  text-align: center;
+  text-shadow: 0 0 6px var(--night), 0 0 14px var(--night), 0 0 28px var(--night);
+  animation: words-in 1.4s ease both;
+}
+
+.ending-words.is-leaving {
+  opacity: 0;
+  animation: none;
+  transition: opacity 1.1s ease;
+}
+
+@keyframes words-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.ending-words--low {
+  bottom: 34px;
+  font-size: 1.2em;
+}
+
+.ending-words--name {
+  top: 248px;
+  animation-duration: 3.6s;
+}
+
+.ending-name {
+  width: 440px;
+  color: #fbeedd;
+}
+
+/* Above the three real stars, so that no word covers them. */
+.ending-words--closing {
+  top: 92px;
+  gap: 8px;
+  font-size: 1.85em;
+}
+
+.ending-words--closing p {
+  transition: opacity 1.6s ease;
+}
+
+.ending-words--closing .is-waiting {
+  opacity: 0;
+}
+
+/* ---- The last scan ---- */
+
+.ending-scan {
+  position: absolute;
+  inset: 0;
+  padding-top: 352px;
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+  pointer-events: auto;
+  animation: words-in 1s ease both;
+}
+
+.ending-scan__hint {
+  font-size: 1.1em;
+  font-weight: 600;
+}
+
+.ending-scan .soft {
+  margin-top: 6px;
+  font-size: 0.86em;
+}
+
+.final-card {
+  width: 980px;
+  max-height: 700px;
+  padding: 24px 34px;
+  overflow-y: auto;
+  animation: words-in 0.5s ease both;
+}
+
+/* Larger text needs a wider card, or the button would fall off the screen. */
+.larger-text .final-card {
+  width: 1180px;
+  padding-block: 14px;
+}
+
+.final-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line-soft);
+}
+
+/* ---- The last look ---- */
+
+.ending-invite {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding-bottom: 60px;
+  text-align: center;
+  pointer-events: auto;
+  animation: words-in 1.2s ease both;
+}
+
+.ending-invite .story {
+  font-size: 1.5em;
+}
+
+.star-labels {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.star-label {
+  position: absolute;
+  top: -1.2em;
+  display: flex;
+  flex-direction: column;
+  width: 260px;
+  font-size: 0.84em;
+  line-height: 1.35;
+  text-shadow: 0 0 5px var(--night), 0 0 10px var(--night), 0 0 18px var(--night);
+}
+
+.star-label strong {
+  font-family: var(--serif);
+  font-size: 1.4em;
+}
+
+.star-label--right {
+  left: 26px;
+  align-items: flex-start;
+}
+
+.star-label--left {
+  left: -286px;
+  align-items: flex-end;
+}
+
+.star-labels__note {
+  position: absolute;
+  bottom: 26px;
+  left: 0;
+  right: 0;
+  color: var(--ink-soft);
+  font-size: 0.82em;
+  text-align: center;
+  text-shadow: 0 0 6px var(--night), 0 0 12px var(--night);
+}
+
+/* ---- Credits ---- */
+
+/* A column on the right. The three real stars keep shining next to it. */
+.credits {
+  position: absolute;
+  inset: 0 56px 0 auto;
+  width: 384px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+  text-shadow: 0 0 6px var(--night), 0 0 14px var(--night);
+  pointer-events: auto;
+  animation: words-in 1.6s ease both;
+}
+
+.credits__name {
+  width: 384px;
+  margin-bottom: 10px;
+  color: #fbeedd;
+}
+
+.credits__thanks {
+  margin: 10px 0 14px;
+  font-family: var(--serif);
+  font-size: 1.3em;
+  font-style: italic;
+}

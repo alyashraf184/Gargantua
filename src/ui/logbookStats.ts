@@ -6,7 +6,7 @@ import {
   formatFahrenheit,
   formatGravity,
   formatKelvin,
-  formatNumber,
+  formatTimesEarth,
   formatWeight,
   formatYear,
 } from '../logic/format';
@@ -56,14 +56,14 @@ export function statsFor(planet: Planet): Stat[] {
     },
     {
       label: 'Mass',
-      value: `${formatNumber(massEarths.value, 3)} × Earth`,
+      value: formatTimesEarth(massEarths.value),
       notes: ['How much stuff the planet is made of.'],
       tag: 'measured',
       source: massEarths.source,
     },
     {
       label: 'Radius',
-      value: `${formatNumber(radiusEarths.value, 3)} × Earth`,
+      value: formatTimesEarth(radiusEarths.value),
       notes: ['The way from the center to the ground.'],
       tag: 'measured',
       source: radiusEarths.source,

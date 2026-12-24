@@ -7,6 +7,7 @@ import {
   formatGravity,
   formatKelvin,
   formatNumber,
+  formatTimesEarth,
   formatWeight,
   formatYear,
 } from '../src/logic/format';
@@ -19,6 +20,11 @@ describe('numbers', () => {
     expect(formatNumber(41)).toBe('41');
   });
 
+  it('compares with Earth', () => {
+    expect(formatTimesEarth(0.692)).toBe('0.692 × Earth');
+    expect(formatTimesEarth(2.2727, 2)).toBe('2.27 × Earth');
+  });
+
   it('never shows a minus zero', () => {
     expect(formatNumber(-0.4)).toBe('0');
   });
@@ -27,8 +33,8 @@ describe('numbers', () => {
 describe('temperatures', () => {
   it('shows the same temperature in three units', () => {
     expect(formatKelvin(249.7)).toBe('250 K');
-    expect(formatCelsius(249.7)).toBe('-23 °C');
-    expect(formatFahrenheit(249.7)).toBe('-10 °F');
+    expect(formatCelsius(249.7)).toBe('−23 °C');
+    expect(formatFahrenheit(249.7)).toBe('−10 °F');
   });
 
   it('agrees with two temperatures everyone knows', () => {

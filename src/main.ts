@@ -7,6 +7,7 @@ import { Keys } from './input/keys';
 import { SaveStore } from './logic/save';
 import { SettingsStore } from './logic/settings';
 import { browserStorage } from './logic/storage';
+import { EndingScene } from './scenes/endingScene';
 import { LandingScene } from './scenes/landingScene';
 import { StarMapScene } from './scenes/starMapScene';
 import { SurfaceScene } from './scenes/surfaceScene';
@@ -63,7 +64,7 @@ const game = new Phaser.Game({
     width: VIEW.width,
     height: VIEW.height,
   },
-  scene: [TitleScene, StarMapScene, TravelScene, LandingScene, SurfaceScene],
+  scene: [TitleScene, StarMapScene, TravelScene, LandingScene, SurfaceScene, EndingScene],
 });
 
 game.events.once(Phaser.Core.Events.READY, () => {
