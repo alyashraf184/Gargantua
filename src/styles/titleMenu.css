@@ -35,10 +35,10 @@
 
 .title__keys {
   position: absolute;
-  bottom: 24px;
+  bottom: 18px;
+  padding: 0.35em 1.1em;
+  border-radius: 999px;
+  background: rgba(7, 6, 13, 0.72);
   color: var(--ink-soft);
   font-size: 0.86em;
-  text-shadow:
-    0 0 3px var(--night),
-    0 0 10px var(--night);
 }

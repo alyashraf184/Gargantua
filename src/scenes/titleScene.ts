@@ -1,20 +1,30 @@
 import { openTitleMenu } from '../ui/titleMenu';
 import { BaseScene, SCENES } from './baseScene';
+import { TitlePicture } from './titlePicture';
 
 export class TitleScene extends BaseScene {
+  private picture!: TitlePicture;
+
   constructor() {
     super(SCENES.title);
   }
 
   create(): void {
+    const { audio, save, settings } = this.app;
+    audio.setAmbience('title');
+    this.picture = new TitlePicture(this, () => settings.values.reducedMotion);
     const menu = openTitleMenu(this.app, {
       onNewGame: () => {
-        this.app.save.startNewGame();
+        save.startNewGame();
         this.goTo(SCENES.starMap);
       },
       onContinue: () => this.goTo(SCENES.starMap),
     });
     this.onEnd(() => menu.close());
     this.reveal();
+  }
+
+  override update(_time: number, delta: number): void {
+    this.picture.update(delta / 1000);
   }
 }
