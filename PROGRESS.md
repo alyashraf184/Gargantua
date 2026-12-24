@@ -8,7 +8,7 @@ wrong. If work stops halfway, start here and then read `git log`.
 - [x] 1. Setup: project, scene flow, config file, test runner, git
 - [x] 2. Data and logic
 - [x] 3. Movement
-- [ ] 4. Movement check
+- [x] 4. Movement check
 - [ ] 5. Scanning
 - [ ] 6. Logbook and saving
 - [ ] 7. Star map and landing
@@ -20,7 +20,7 @@ wrong. If work stops halfway, start here and then read `git log`.
 
 ## Next
 
-Milestone 4: measure the jumps, and let a test robot walk every planet to look for traps.
+Milestone 5: scanning, with all 15 targets, the progress ring, cards and tags.
 
 ## Known problems
 
