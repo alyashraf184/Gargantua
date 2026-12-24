@@ -61,3 +61,29 @@ text under a second name (`gargantua.save.broken`).
 
 **Why:** the player never sees a crash, and nothing is lost for good if the
 problem turns out to be ours.
+
+## 8. Our own movement code instead of Phaser's physics
+
+Walking and jumping is about 200 lines of plain math in `src/logic/walker.ts`,
+running at a fixed 120 steps per second.
+
+**Why:** Phaser's simple physics only knows boxes, and our hills are slopes.
+Plain code also runs without a browser, so tests can play the levels by
+themselves. Fixed steps make a jump exactly as high on a slow computer as on a
+fast one.
+
+## 9. Small kindnesses in the controls
+
+- You can still jump 0.1 seconds after walking off an edge.
+- Pressing jump up to 0.1 seconds too early still counts.
+- If you miss an edge by 10 pixels or less, you are lifted onto it.
+- W and the up arrow also jump, because many players try them first.
+
+**Why:** this is a calm game. Nobody should fail a jump that felt right.
+
+## 10. Walking speed and grip differ a little between planets
+
+You walk slightly slower where gravity is strong and slightly faster where it is
+weak, and you glide on ice. Jump height comes from the real gravity alone.
+
+**Why:** pillar 1 says each planet must feel different to move on.

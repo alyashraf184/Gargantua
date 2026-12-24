@@ -1,14 +1,15 @@
 import { TRAVEL } from '../config/tuning';
 import { button, el } from '../ui/dom';
 import { BaseScene, SCENES } from './baseScene';
+import type { SurfaceData } from './surfaceScene';
 
 export class TravelScene extends BaseScene {
   constructor() {
     super(SCENES.travel);
   }
 
-  create(): void {
-    const arrive = (): void => this.goTo(SCENES.landing);
+  create(data: SurfaceData): void {
+    const arrive = (): void => this.goTo(SCENES.landing, data);
     const menu = this.app.ui.openMenu(
       el(
         'section',

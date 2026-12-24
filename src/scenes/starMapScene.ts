@@ -1,3 +1,4 @@
+import { PLANETS } from '../data/planets';
 import { button, el } from '../ui/dom';
 import { BaseScene, SCENES } from './baseScene';
 
@@ -15,7 +16,9 @@ export class StarMapScene extends BaseScene {
         el(
           'nav',
           { className: 'menu' },
-          button('Travel', () => this.goTo(SCENES.travel)),
+          ...PLANETS.map((planet) =>
+            button(planet.name, () => this.goTo(SCENES.travel, { planetId: planet.id })),
+          ),
           button('Back to title', () => this.goTo(SCENES.title)),
         ),
       ),

@@ -4,6 +4,7 @@ export type Action =
   | 'right'
   | 'jump'
   | 'thrust'
+  | 'down'
   | 'scan'
   | 'logbook'
   | 'reality'
@@ -21,6 +22,8 @@ const BINDINGS: Readonly<Record<string, readonly Action[]>> = {
   Space: ['jump', 'thrust'],
   KeyW: ['jump', 'thrust'],
   ArrowUp: ['jump', 'thrust'],
+  KeyS: ['down'],
+  ArrowDown: ['down'],
   KeyE: ['scan'],
   KeyL: ['logbook'],
   KeyR: ['reality'],
