@@ -392,11 +392,11 @@ const trappist1h: Planet = {
       title: 'The frozen ground',
       tag: 'theory',
       story: [
-        'Judging by its starlight alone, this planet should be around -100 °C.',
+        'Judging by its starlight alone, this planet should be around −100 °C.',
         'That is easily cold enough for water ice.',
         'Still, no telescope has found ice here, so this lake is a good guess and not a fact.',
       ],
-      compare: 'The coldest air ever measured on Earth, in Antarctica, was about -89 °C.',
+      compare: 'The coldest air ever measured on Earth, in Antarctica, was about −89 °C.',
       sources: ['ducrot2020', 'peacock2026', 'wmoRecords'],
       find: 'easy',
       clue: 'The wide, flat lake after the first gap is worth a closer look.',

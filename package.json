@@ -4,6 +4,9 @@
   "private": true,
   "description": "A cozy 2D exoplanet explorer. Fly, land, walk, scan, and find out what is real.",
   "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc --noEmit",

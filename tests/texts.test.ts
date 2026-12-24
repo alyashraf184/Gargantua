@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { planetById, systemOf } from '../src/data/planets';
+import { formatNumber } from '../src/logic/format';
 import { ENLARGED } from '../src/logic/neighbors';
 import { gravityOf } from './helpers';
 
@@ -88,7 +89,7 @@ describe('numbers in the texts match the data: TRAPPIST-1 h', () => {
 
   it('the frozen ground', () => {
     const text = textOf('trappist-1h/frozen-ground');
-    expect(text).toContain(`around ${near(celsius(h.temperature.value), 10)} °C`);
+    expect(text).toContain(`around ${formatNumber(near(celsius(h.temperature.value), 10))} °C`);
     expect(celsius(h.temperature.value)).toBeLessThan(-89.2);
   });
 
