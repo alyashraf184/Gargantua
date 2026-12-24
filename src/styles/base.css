@@ -84,14 +84,6 @@ body {
   transition: none !important;
 }
 
-.curtain {
-  position: absolute;
-  inset: 0;
-  background: var(--night);
-  opacity: 1;
-  pointer-events: none;
-}
-
 h1,
 h2,
 h3,

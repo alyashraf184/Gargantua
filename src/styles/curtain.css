@@ -1,0 +1,49 @@
+.curtain {
+  position: absolute;
+  inset: 0;
+  background: var(--night);
+  pointer-events: none;
+}
+
+.curtain__stone {
+  position: absolute;
+  inset: 0;
+  width: 76px;
+  height: 76px;
+  margin: auto;
+  opacity: 0;
+}
+
+/* Only appears if the wait is long enough to notice. */
+.curtain--closed .curtain__stone {
+  opacity: 1;
+  animation: curtain-stone-appears 0.6s 0.6s ease backwards;
+}
+
+.curtain__stone .agate-slice {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Only the opacity changes. That is calm, and it keeps going while the
+   processor is busy painting the next world. */
+.curtain--closed .agate-slice + .agate-slice {
+  animation: curtain-stone-glows 1.3s ease-in-out infinite alternate;
+}
+
+@keyframes curtain-stone-appears {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes curtain-stone-glows {
+  from {
+    opacity: 0.1;
+  }
+  to {
+    opacity: 1;
+  }
+}

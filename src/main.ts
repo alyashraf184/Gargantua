@@ -14,7 +14,6 @@ import { TitleScene } from './scenes/titleScene';
 import { TravelScene } from './scenes/travelScene';
 import { provideServices, services } from './services';
 import { Curtain } from './ui/curtain';
-import { el } from './ui/dom';
 import { UiLayer } from './ui/uiLayer';
 
 function pageElement(id: string): HTMLElement {
@@ -24,8 +23,6 @@ function pageElement(id: string): HTMLElement {
 }
 
 const ui = new UiLayer(pageElement('ui'));
-const curtainElement = el('div', { className: 'curtain' });
-pageElement('stage').append(curtainElement);
 
 const storage = browserStorage();
 const audio: GameAudio = new SilentAudio();
@@ -42,7 +39,7 @@ settings.watch(({ volume, largerText, reducedMotion }) => {
 provideServices({
   ui,
   keys: new Keys(() => ui.isMenuOpen),
-  curtain: new Curtain(curtainElement),
+  curtain: new Curtain(pageElement('stage')),
   audio,
   save: new SaveStore(storage),
   settings,
