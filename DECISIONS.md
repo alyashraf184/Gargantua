@@ -35,3 +35,29 @@ playwright-core are only used while developing. Every version is pinned exactly.
 
 **Why:** each package is code written by strangers. Fewer packages means fewer
 ways for something bad to get in, and pinned versions mean no surprise updates.
+
+## 5. Two facts in the brief were corrected
+
+- **TRAPPIST-1 h is 172 K, not 171 K.** The published estimate is 171.7 K
+  (Ducrot and others, 2020), which rounds to 172 K, or about -101 °C.
+- **The nearest known black hole is no longer Gaia BH1.** On 2 December 2026
+  ESA announced Gaia BH21, about 650 light-years away. The ending uses that, with
+  the date in the text, because this record may change again.
+
+**Why:** pillar 2 says never to present a guess as a fact. An outdated fact is no
+better.
+
+## 6. Texts are tested against the data
+
+`tests/texts.test.ts` works out every number on the scan cards again from the
+planet data. Change a measurement, and the test points at the text to update.
+
+**Why:** a number typed into a sentence is easy to forget when the data changes.
+
+## 7. A broken save is put aside, not deleted
+
+If the saved progress cannot be read, the game starts fresh and keeps the broken
+text under a second name (`gargantua.save.broken`).
+
+**Why:** the player never sees a crash, and nothing is lost for good if the
+problem turns out to be ours.

@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { MOVE } from '../src/config/tuning';
+import { planetById, PLANETS } from '../src/data/planets';
+import { jumpHeight } from '../src/logic/gravity';
+import { createWalker, stepWalker } from '../src/logic/walker';
+import { bodyFor, gravityOf, terrainFor, TICK } from './helpers';
+
+const EXPECTED = [
+  { id: 'trappist-1e', gravity: 0.82, jump: 157 },
+  { id: 'trappist-1h', gravity: 0.57, jump: 224 },
+  { id: '55-cancri-e', gravity: 2.27, jump: 56 },
+];
+
+describe.each(EXPECTED)('$id', ({ id, gravity, jump }) => {
+  const planet = planetById(id);
+
+  it(`pulls with ${gravity} g, calculated from mass and radius`, () => {
+    expect(gravityOf(planet)).toBeCloseTo(gravity, 2);
+  });
+
+  it(`gives a jump of about ${jump} px on paper`, () => {
+    expect(jumpHeight(gravityOf(planet))).toBeCloseTo(jump, -0.5);
+  });
+
+  it('jumps that high in the real movement code too', () => {
+    const terrain = terrainFor(planet);
+    const walker = createWalker(terrain, planet.layout.shipX);
+    const startY = walker.y;
+    let highest = startY;
+    stepWalker(walker, { direction: 0, jump: true }, bodyFor(planet), terrain, TICK);
+    while (walker.standingOn === null) {
+      highest = Math.min(highest, walker.y);
+      stepWalker(walker, { direction: 0, jump: false }, bodyFor(planet), terrain, TICK);
+    }
+    expect(startY - highest).toBeGreaterThan(jump - 1);
+    expect(startY - highest).toBeLessThan(jump + 1);
+    expect(walker.y).toBe(startY);
+  });
+});
+
+describe('jumping', () => {
+  it('uses the same takeoff speed on every planet', () => {
+    for (const planet of PLANETS) {
+      const terrain = terrainFor(planet);
+      const walker = createWalker(terrain, planet.layout.shipX);
+      const body = bodyFor(planet);
+      stepWalker(walker, { direction: 0, jump: true }, body, terrain, TICK);
+      expect(walker.vy - body.gravity * TICK).toBeCloseTo(-MOVE.takeoffSpeed, 6);
+    }
+  });
+});
