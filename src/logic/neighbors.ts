@@ -1,0 +1,34 @@
+import type { Planet, StarSystem } from '../data/types';
+
+const EARTH_RADII_PER_SUN = 109.2;
+/** How many Earth radii fit into one AU, the distance from Earth to the Sun. */
+const EARTH_RADII_PER_AU = 23_481;
+
+/** Another planet of the same star, as seen in the sky. */
+export interface Neighbor {
+  name: string;
+  /** Its width compared with the star's width in the same sky, at its closest. */
+  widthInStars: number;
+  /** The farthest it ever gets from the star in the sky, in degrees. */
+  farthestDegrees: number;
+}
+
+/**
+ * Works out how the other planets look from this one, from measured sizes and
+ * orbits. Only planets closer to the star are included: those stay near the star
+ * in the sky, just like Venus does for us.
+ */
+export function innerNeighbors(planet: Planet, system: StarSystem): Neighbor[] {
+  const orbit = planet.orbitAu.value;
+  const starWidth = (system.starRadiusSuns.value * EARTH_RADII_PER_SUN) / (orbit * EARTH_RADII_PER_AU);
+  return system.planets
+    .filter((other) => other.orbitAu < orbit)
+    .map((other) => {
+      const distance = (orbit - other.orbitAu) * EARTH_RADII_PER_AU;
+      return {
+        name: other.name,
+        widthInStars: other.radiusEarths / distance / starWidth,
+        farthestDegrees: (Math.asin(other.orbitAu / orbit) * 180) / Math.PI,
+      };
+    });
+}

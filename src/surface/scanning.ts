@@ -1,0 +1,93 @@
+import type { GameAudio, Loop } from '../audio/gameAudio';
+import { SCAN, SHIP } from '../config/tuning';
+import type { ScanTarget } from '../data/types';
+import { ringInWorld, type ArtKit, type Moment, type ScreenSpot, type TargetView, type WorldArt } from '../art/kit';
+import { DRAW_TARGET } from '../art/targets';
+import { HoldToAct } from '../logic/holdToAct';
+import { findNearby, targetY, type Nearby } from '../logic/nearby';
+import { Beacons } from './beacons';
+import { ScanRing } from './scanRing';
+
+const SHIP_ID = 'ship';
+
+/** Everything the player can hold the scan key for: the targets and the ship. */
+export class Scanning {
+  /** What is within reach right now. */
+  nearby: Nearby | undefined;
+  private readonly views = new Map<string, TargetView>();
+  private readonly hold = new HoldToAct<string>(SCAN.emptySeconds);
+  private readonly ring: ScanRing;
+  private readonly beacons: Beacons;
+
+  constructor(
+    private readonly kit: ArtKit,
+    world: WorldArt,
+    private readonly audio: GameAudio,
+  ) {
+    const { planet, terrain } = kit;
+    const { shipX } = planet.layout;
+    const shipY = terrain.groundY(shipX);
+    const spots = planet.targets.map((target) => ({ target, x: target.x, y: targetY(target, terrain) }));
+    for (const { target, x, y } of spots) {
+      this.views.set(target.id, DRAW_TARGET[target.look]({ kit, target, x, y, world }));
+    }
+    this.views.set(SHIP_ID, { ring: ringInWorld(shipX, shipY - 54, 72) });
+
+    this.ring = new ScanRing(kit);
+    this.beacons = new Beacons(kit, [
+      { id: SHIP_ID, x: shipX, y: shipY - 60 },
+      ...spots.map(({ target, x, y }) => ({ id: target.id, x, y })),
+    ]);
+  }
+
+  /** How full the ring is, from 0 to 1. */
+  get progress(): number {
+    return this.hold.progress;
+  }
+
+  /** @returns the thing whose ring has just been filled, if any. */
+  act(seconds: number, spot: { x: number; y: number }, isHeld: boolean): Nearby | undefined {
+    const { planet, terrain } = this.kit;
+    this.nearby = findNearby(planet, terrain, spot.x, spot.y);
+    const fillSeconds = this.nearby?.kind === 'ship' ? SHIP.boardSeconds : SCAN.seconds;
+    const finished = this.hold.update(seconds, idOf(this.nearby), fillSeconds, isHeld);
+    if (finished === undefined) return undefined;
+    if (finished !== SHIP_ID) this.ring.celebrate();
+    return this.nearby;
+  }
+
+  /** @param isWanted whether something should have a floating sign above it. */
+  draw(moment: Moment, isWanted: (id: ScanTarget['id'] | typeof SHIP_ID) => boolean): void {
+    const near = idOf(this.nearby);
+    for (const target of this.kit.planet.targets) {
+      const view = this.views.get(target.id);
+      const distance = Math.abs(target.x - moment.explorer.x);
+      const closeness = Math.max(0, 1 - distance / SCAN.noticeDistance);
+      view?.update?.(moment, closeness);
+      if (view?.sound) {
+        const { loop, strength } = view.sound;
+        this.audio.setLoop(loop, closeness * (strength?.() ?? 1));
+      }
+    }
+    this.audio.setLoop('scan', this.progress);
+    this.beacons.update(moment, (id) => id !== near && isWanted(id));
+    const shown = near === undefined ? undefined : this.spotOf(near, moment);
+    this.ring.update(moment.seconds, moment.time, shown, this.progress);
+  }
+
+  /** Where a target is on the screen. */
+  spotOf(id: string, moment: Moment): ScreenSpot | undefined {
+    return this.views.get(id)?.ring(moment);
+  }
+
+  /** Stops every sound that belongs to a target. */
+  silence(): void {
+    const loops = new Set<Loop>(['scan']);
+    for (const { sound } of this.views.values()) if (sound) loops.add(sound.loop);
+    for (const loop of loops) this.audio.setLoop(loop, 0);
+  }
+}
+
+function idOf(nearby: Nearby | undefined): string | undefined {
+  return nearby?.kind === 'target' ? nearby.target.id : nearby?.kind;
+}

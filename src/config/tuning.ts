@@ -41,6 +41,9 @@ export const MOVE = {
   /** A jump pressed this long before landing still counts. */
   jumpBufferSeconds: 0.1,
 
+  /** Touching down slower than this makes no sound. */
+  softLanding: 60,
+
   bodyHalfWidth: 13,
   bodyHeight: 62,
   /** Little lips up to this high are walked over without jumping. */
@@ -64,6 +67,8 @@ export const COMFORT = {
   shipSafeRadius: 170,
   /** Standing in lava empties a full meter in this many seconds. */
   poolSeconds: 2.5,
+  /** Below this level the suit gives a soft warning. */
+  warnBelow: 0.35,
 } as const;
 
 export const SCAN = {
@@ -71,8 +76,19 @@ export const SCAN = {
   seconds: 1.5,
   /** How close you must stand, measured along the ground. */
   reach: 95,
+  /** The same for height. A jump next to a target still counts as near. */
+  reachUpAndDown: 170,
   /** How quickly the ring empties again if you let go early. */
   emptySeconds: 0.6,
+  /** From this far away a target starts to react to you. */
+  noticeDistance: 600,
+} as const;
+
+export const SHIP = {
+  /** How close you must stand to climb in. */
+  reach: 80,
+  /** How long the scan key must be held for that. */
+  boardSeconds: 0.8,
 } as const;
 
 export const CAMERA = {

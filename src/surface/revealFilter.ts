@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { registerFilter } from './cameraFilter';
 
 /**
  * A small program for the graphics card. It shows a camera's picture only
@@ -49,7 +50,7 @@ export class RevealFilter extends Phaser.Filters.Controller {
   opacity = 1;
 
   constructor(camera: Phaser.Cameras.Scene2D.Camera) {
-    registerNode(camera);
+    registerFilter(camera, NODE_NAME, RevealNode);
     super(camera, NODE_NAME);
   }
 }
@@ -69,14 +70,5 @@ class RevealNode extends Phaser.Renderer.WebGL.RenderNodes.BaseFilterShader {
     programManager.setUniform('uRadius', controller.radius);
     programManager.setUniform('uOpacity', controller.opacity);
     programManager.setUniform('uTime', controller.camera.scene.game.loop.getDuration() % 1000);
-  }
-}
-
-/** Phaser has to know the program by name before a filter can use it. */
-function registerNode(camera: Phaser.Cameras.Scene2D.Camera): void {
-  const { renderer } = camera.scene.game;
-  if (!(renderer instanceof Phaser.Renderer.WebGL.WebGLRenderer)) return;
-  if (!renderer.renderNodes.hasNode(NODE_NAME)) {
-    renderer.renderNodes.addNodeConstructor(NODE_NAME, RevealNode);
   }
 }
