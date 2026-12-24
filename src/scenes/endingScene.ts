@@ -81,6 +81,7 @@ export class EndingScene extends BaseScene {
     if (this.director.isPaused || this.app.curtain.isBusy) return;
     this.setPaused(true);
     openPauseMenu(this.app, {
+      doing: 'last-flight',
       onResume: () => this.setPaused(false),
       onLeave: () => this.goTo(SCENES.starMap),
       leaveLabel: 'Back to the star map',

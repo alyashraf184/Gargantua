@@ -239,6 +239,7 @@ export class SurfaceScene extends BaseScene {
 
   private showPause(): void {
     openPauseMenu(this.app, {
+      doing: 'walking',
       onResume: () => {},
       onLogbook: () => this.showLogbook(),
       onLeave: () => this.goTo(SCENES.starMap),
