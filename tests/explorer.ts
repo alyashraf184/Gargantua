@@ -14,7 +14,7 @@ import { bodyFor, terrainFor, TICK } from './helpers';
 /** Spots closer together than this count as the same spot. */
 const SPOT_SIZE = 10;
 
-interface Move {
+export interface Move {
   direction: -1 | 1;
   /** Ticks of running before the jump. Undefined means just walk. */
   runUp?: number;
@@ -24,7 +24,7 @@ interface Move {
   brake?: boolean;
 }
 
-const MOVES: readonly Move[] = ([-1, 1] as const).flatMap((direction) => [
+export const MOVES: readonly Move[] = ([-1, 1] as const).flatMap((direction) => [
   { direction },
   ...[0, 30].flatMap((runUp) =>
     [18, 45, 400].flatMap((hold) =>
@@ -33,7 +33,8 @@ const MOVES: readonly Move[] = ([-1, 1] as const).flatMap((direction) => [
   ),
 ]);
 
-interface Step {
+export interface Step {
+  move: Move;
   to: string;
   /** How long the move spends in which kind of place. */
   exposure: { place: Place; seconds: number }[];
@@ -50,18 +51,14 @@ export interface Exploration {
   spots: Map<string, Spot>;
 }
 
-function keyOf(walker: Walker): string {
-  return `${walker.standingOn}:${Math.round(walker.x / SPOT_SIZE)}`;
+export function keyOf({ standingOn, x }: Pick<Walker, 'standingOn' | 'x'>): string {
+  return `${standingOn}:${Math.round(x / SPOT_SIZE)}`;
 }
 
 /** @param clumsy jump only 80% as high and walk a bit slower, to check that levels are forgiving. */
 export function explore(planet: Planet, clumsy = false): Exploration {
   const terrain = terrainFor(planet);
-  const body = bodyFor(planet);
-  if (clumsy) {
-    body.gravity /= 0.8;
-    body.walkSpeed *= 0.92;
-  }
+  const perform = moverOn(planet, clumsy);
   const first = createWalker(terrain, planet.layout.shipX);
   const start = keyOf(first);
   const spots = new Map<string, Spot>([[start, { x: first.x, y: first.y, steps: [] }]]);
@@ -74,7 +71,7 @@ export function explore(planet: Planet, clumsy = false): Exploration {
       const exposure = perform(move, walker);
       if (!exposure) continue;
       const key = keyOf(walker);
-      spot?.steps.push({ to: key, exposure });
+      spot?.steps.push({ move, to: key, exposure });
       if (!spots.has(key)) {
         spots.set(key, { x: walker.x, y: walker.y, steps: [] });
         queue.push({ key, walker });
@@ -82,9 +79,19 @@ export function explore(planet: Planet, clumsy = false): Exploration {
     }
   }
   return { start, spots };
+}
 
-  /** Do one move until the walker stands still again. */
-  function perform(move: Move, walker: Walker): Step['exposure'] | null {
+/** Does one move until the walker stands still again. It changes the walker in place. */
+export type Mover = (move: Move, walker: Walker) => Step['exposure'] | null;
+
+export function moverOn(planet: Planet, clumsy = false): Mover {
+  const terrain = terrainFor(planet);
+  const body = bodyFor(planet);
+  if (clumsy) {
+    body.gravity /= 0.8;
+    body.walkSpeed *= 0.92;
+  }
+  return (move, walker) => {
     const exposure: Step['exposure'] = [];
     const fromX = walker.x;
     let releasedAt = -1;
@@ -109,7 +116,7 @@ export function explore(planet: Planet, clumsy = false): Exploration {
       if (releasedAt >= 0 && isResting && tick > releasedAt) return exposure;
     }
     return null;
-  }
+  };
 }
 
 /** Should the direction key still be held? */
