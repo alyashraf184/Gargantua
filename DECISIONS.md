@@ -87,3 +87,12 @@ You walk slightly slower where gravity is strong and slightly faster where it is
 weak, and you glide on ice. Jump height comes from the real gravity alone.
 
 **Why:** pillar 1 says each planet must feel different to move on.
+
+## 11. Reality View is two cameras looking at the same world
+
+One camera sees the painted world, the other sees the honest wireframe. A
+custom filter opens the second one in a circle that grows from the player.
+Measured things are visible to both cameras, so they simply stay as they are.
+
+**Why:** nothing has to be hidden, swapped or redrawn at the moment you press R,
+so it is instant and the two worlds always line up.

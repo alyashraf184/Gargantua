@@ -1,13 +1,17 @@
 import Phaser from 'phaser';
+import { SilentAudio, type GameAudio } from './audio/gameAudio';
 import { VIEW } from './config/tuning';
 import { Keys } from './input/keys';
+import { SaveStore } from './logic/save';
+import { SettingsStore } from './logic/settings';
+import { browserStorage } from './logic/storage';
 import { LandingScene } from './scenes/landingScene';
 import { StarMapScene } from './scenes/starMapScene';
 import { SurfaceScene } from './scenes/surfaceScene';
 import { TitleScene } from './scenes/titleScene';
 import { TravelScene } from './scenes/travelScene';
 import { provideServices } from './services';
-import './style.css';
+import './styles/base.css';
 import { Curtain } from './ui/curtain';
 import { el } from './ui/dom';
 import { UiLayer } from './ui/uiLayer';
@@ -22,11 +26,29 @@ const ui = new UiLayer(pageElement('ui'));
 const curtainElement = el('div', { className: 'curtain' });
 pageElement('stage').append(curtainElement);
 
+const storage = browserStorage();
+const audio: GameAudio = new SilentAudio();
+const settings = new SettingsStore(
+  storage,
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+);
+settings.watch(({ volume, largerText }) => {
+  audio.setVolume(volume);
+  ui.setLargerText(largerText);
+});
+
 provideServices({
   ui,
   keys: new Keys(() => ui.isMenuOpen),
   curtain: new Curtain(curtainElement),
+  audio,
+  save: new SaveStore(storage),
+  settings,
 });
+
+const unlockAudio = (): void => audio.unlock();
+window.addEventListener('keydown', unlockAudio, { once: true, capture: true });
+window.addEventListener('pointerdown', unlockAudio, { once: true, capture: true });
 
 const game = new Phaser.Game({
   type: Phaser.WEBGL,
@@ -50,3 +72,7 @@ game.events.once(Phaser.Core.Events.READY, () => {
   fit();
   game.scale.on(Phaser.Scale.Events.RESIZE, fit);
 });
+
+// Only on the dev server: lets the automatic playtest look inside the game.
+// The finished build does not contain these lines at all.
+if (import.meta.env.DEV) Object.assign(window, { gargantua: { game } });

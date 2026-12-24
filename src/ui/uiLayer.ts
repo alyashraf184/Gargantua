@@ -87,6 +87,10 @@ export class UiLayer {
     this.root.style.transform = `translate(${box.left}px, ${box.top}px) scale(${scale})`;
   }
 
+  setLargerText(on: boolean): void {
+    this.root.classList.toggle('larger-text', on);
+  }
+
   private focusFirst(element: HTMLElement): void {
     const preferred = element.querySelector<HTMLElement>('[data-autofocus]');
     (preferred ?? element.querySelector<HTMLElement>(FOCUSABLE))?.focus({ preventScroll: true });

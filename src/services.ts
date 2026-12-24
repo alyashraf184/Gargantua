@@ -1,4 +1,7 @@
+import type { GameAudio } from './audio/gameAudio';
 import type { Keys } from './input/keys';
+import type { SaveStore } from './logic/save';
+import type { SettingsStore } from './logic/settings';
 import type { Curtain } from './ui/curtain';
 import type { UiLayer } from './ui/uiLayer';
 
@@ -7,6 +10,9 @@ export interface Services {
   ui: UiLayer;
   keys: Keys;
   curtain: Curtain;
+  audio: GameAudio;
+  save: SaveStore;
+  settings: SettingsStore;
 }
 
 let current: Services | undefined;

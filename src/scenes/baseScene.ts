@@ -7,6 +7,7 @@ export const SCENES = {
   travel: 'Travel',
   landing: 'Landing',
   surface: 'Surface',
+  ending: 'Ending',
 } as const;
 
 export type SceneKey = (typeof SCENES)[keyof typeof SCENES];
