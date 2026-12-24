@@ -1,0 +1,129 @@
+.settings {
+  width: 37em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7em;
+}
+
+.settings > .button {
+  align-self: flex-end;
+  min-width: 9em;
+}
+
+.setting {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  min-height: 3.6em;
+  padding: 0.45em 0;
+  border-top: 1px solid var(--line-soft);
+}
+
+.setting:first-child {
+  border-top: 0;
+}
+
+.setting__words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.setting__name {
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.setting__hint {
+  color: var(--ink-soft);
+  font-size: 0.84em;
+  line-height: 1.4;
+}
+
+/* As wide as its longest word, so nothing moves when it changes. */
+.setting__value {
+  width: 3.3em;
+  font-weight: 600;
+  text-align: right;
+}
+
+/* The slider: a thin line with a small polished stone to drag. */
+.slider {
+  --filled: 50%;
+  width: 11em;
+  height: 32px;
+  margin: 0;
+  background: transparent;
+  border-radius: 999px;
+  appearance: none;
+  cursor: pointer;
+}
+
+.slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent) var(--filled), rgba(248, 241, 231, 0.28) 0);
+}
+
+.slider::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent) var(--filled), rgba(248, 241, 231, 0.28) 0);
+}
+
+.slider::-webkit-slider-thumb {
+  width: 24px;
+  height: 24px;
+  margin-top: -9px;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff0dc 18%, #8a5560 20% 34%, #ffd2a6 36% 56%, #a8553f 58%);
+  appearance: none;
+}
+
+.slider::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff0dc 18%, #8a5560 20% 34%, #ffd2a6 36% 56%, #a8553f 58%);
+}
+
+/* The on/off switches. The word next to them says the same thing. */
+.switch {
+  position: relative;
+  flex: none;
+  width: 58px;
+  height: 32px;
+  margin: 0;
+  border: 2px solid var(--ink-soft);
+  border-radius: 999px;
+  background: transparent;
+  appearance: none;
+  cursor: pointer;
+  transition:
+    background 0.15s ease-out,
+    border-color 0.15s ease-out;
+}
+
+.switch::before {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--ink-soft);
+  content: '';
+  transition: transform 0.15s ease-out;
+}
+
+.switch:checked {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+.switch:checked::before {
+  background: #20101a;
+  transform: translateX(26px);
+}

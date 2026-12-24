@@ -62,6 +62,28 @@ body {
   --text-scale: 1.25;
 }
 
+/* The two soft movements every window and card can use. */
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* The "reduced motion" setting: things simply appear. */
+#ui.reduced-motion *,
+#ui.reduced-motion *::before,
+#ui.reduced-motion *::after {
+  animation: none !important;
+  transition: none !important;
+}
+
 .curtain {
   position: absolute;
   inset: 0;
@@ -73,6 +95,7 @@ body {
 h1,
 h2,
 h3,
+h4,
 p,
 ul,
 dl,

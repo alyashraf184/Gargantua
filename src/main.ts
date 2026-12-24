@@ -1,3 +1,5 @@
+// First, so that every other style file can build on it.
+import './styles/base.css';
 import Phaser from 'phaser';
 import { SilentAudio, type GameAudio } from './audio/gameAudio';
 import { VIEW } from './config/tuning';
@@ -10,8 +12,7 @@ import { StarMapScene } from './scenes/starMapScene';
 import { SurfaceScene } from './scenes/surfaceScene';
 import { TitleScene } from './scenes/titleScene';
 import { TravelScene } from './scenes/travelScene';
-import { provideServices } from './services';
-import './styles/base.css';
+import { provideServices, services } from './services';
 import { Curtain } from './ui/curtain';
 import { el } from './ui/dom';
 import { UiLayer } from './ui/uiLayer';
@@ -32,9 +33,10 @@ const settings = new SettingsStore(
   storage,
   window.matchMedia('(prefers-reduced-motion: reduce)').matches,
 );
-settings.watch(({ volume, largerText }) => {
+settings.watch(({ volume, largerText, reducedMotion }) => {
   audio.setVolume(volume);
   ui.setLargerText(largerText);
+  ui.setReducedMotion(reducedMotion);
 });
 
 provideServices({
@@ -75,4 +77,6 @@ game.events.once(Phaser.Core.Events.READY, () => {
 
 // Only on the dev server: lets the automatic playtest look inside the game.
 // The finished build does not contain these lines at all.
-if (import.meta.env.DEV) Object.assign(window, { gargantua: { game } });
+if (import.meta.env.DEV) {
+  Object.assign(window, { gargantua: { game, services: services() } });
+}

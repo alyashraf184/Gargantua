@@ -1,0 +1,110 @@
+.logbook {
+  width: 1170px;
+  height: 676px;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 26px 16px;
+}
+
+/* The bands would cross the tabs and the text here. */
+.logbook .agate-corner--bottom-left {
+  display: none;
+}
+
+.logbook__top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.logbook__tabs {
+  display: flex;
+  gap: 6px;
+}
+
+.logbook__tab {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  min-height: 44px;
+  padding: 0.35em 0.85em 0.35em 0.6em;
+  border: 1px solid var(--line-soft);
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  background: rgba(248, 241, 231, 0.05);
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 0.94em;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.logbook__tab .agate-slice {
+  width: 1.5em;
+  height: 1.5em;
+  opacity: 0.7;
+}
+
+.logbook__tab:hover {
+  color: var(--ink);
+}
+
+/* The thick line on top shows the open page without relying on color. */
+.logbook__tab[aria-selected='true'] {
+  border-color: var(--line);
+  background: rgba(248, 241, 231, 0.13);
+  box-shadow: inset 0 3px 0 var(--accent);
+  color: var(--ink);
+}
+
+.logbook__tab[aria-selected='true'] .agate-slice {
+  opacity: 1;
+}
+
+.logbook__count {
+  font-size: 0.86em;
+  font-weight: 400;
+}
+
+.logbook__count:empty {
+  display: none;
+}
+
+.logbook__top .button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7em;
+  margin-bottom: 8px;
+}
+
+.logbook__paper {
+  flex: 1;
+  min-height: 0;
+  padding: 26px 26px 34px 4px;
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+  scrollbar-color: rgba(255, 178, 122, 0.65) rgba(248, 241, 231, 0.08);
+  /* The text fades out at the bottom, so you can see that there is more. */
+  mask-image: linear-gradient(#000 calc(100% - 34px), transparent);
+}
+
+/* A line instead of a ring, because this is most of the window. */
+.logbook__paper:focus-visible {
+  border-top-color: var(--accent);
+  outline: none;
+  box-shadow: inset 0 2px 0 var(--accent);
+}
+
+.logbook__keys {
+  display: flex;
+  gap: 1.8em;
+  padding-top: 8px;
+  color: var(--ink-soft);
+  font-size: 0.84em;
+}
+
+.logbook__keys kbd {
+  margin-right: 0.35em;
+}

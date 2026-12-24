@@ -1,0 +1,224 @@
+.page {
+  display: grid;
+  grid-template-columns: 21em minmax(0, 1fr);
+  gap: 1.6em 2.6em;
+  animation: fade 0.25s ease-out;
+}
+
+.page__header,
+.page > .agate-divider {
+  grid-column: 1 / -1;
+}
+
+.page__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.page__header .lettering {
+  height: 2.5em;
+  margin-left: -0.15em;
+}
+
+/* Only the big stone, not the pebbles in the same header. */
+.page__header > .agate-slice {
+  width: 6.4em;
+  height: 6.4em;
+  margin-right: 0.6em;
+}
+
+.page__nickname {
+  margin: 0.25em 0 0.3em;
+  font-family: var(--serif);
+  font-size: 1.3em;
+  font-style: italic;
+  line-height: 1.3;
+}
+
+.page__progress {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+}
+
+.page__title {
+  margin-bottom: 0.5em;
+}
+
+/* The numbers */
+
+.stat {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 0.8em;
+  padding: 0.65em 0 0.75em;
+  border-top: 1px solid var(--line-soft);
+}
+
+.stat dt {
+  align-self: center;
+  color: var(--ink-soft);
+  font-size: 0.9em;
+}
+
+.stat__value {
+  grid-row: 2;
+  font-size: 1.35em;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.stat__also {
+  display: block;
+  font-size: 0.68em;
+  font-weight: 400;
+}
+
+.stat__proof {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.stat__note {
+  grid-column: 1 / -1;
+  color: var(--ink-soft);
+  font-size: 0.86em;
+}
+
+.stat__note + .stat__note {
+  margin-top: 0.4em;
+}
+
+.source-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font-size: 0.82em;
+}
+
+/* Discoveries */
+
+.entry {
+  display: flex;
+  gap: 1.3em;
+  padding: 1em 0 1.2em;
+  border-top: 1px solid var(--line-soft);
+}
+
+.entry--hidden {
+  align-items: center;
+}
+
+.entry .framed-look {
+  font-size: 0.72em;
+}
+
+.entry__words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.3em;
+}
+
+.entry__proof {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 1em;
+  min-height: 32px;
+}
+
+.entry .heading {
+  font-size: 1.4em;
+}
+
+.entry .story {
+  font-size: 1.04em;
+}
+
+.entry__compare {
+  margin-top: 0.35em;
+  padding: 0.35em 0.9em 0.45em;
+  border-left: 3px solid var(--accent);
+  border-radius: 3px 10px 10px 3px;
+  background: rgba(255, 178, 122, 0.11);
+}
+
+.entry--hidden .story {
+  color: var(--ink-soft);
+}
+
+/* The notes */
+
+.page__facts {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5em;
+}
+
+.page__notes p {
+  font-size: 0.94em;
+}
+
+.page__notes p + p {
+  margin-top: 0.6em;
+}
+
+.page__tags {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7em;
+  padding: 1em 1.2em 1.1em;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: rgba(248, 241, 231, 0.05);
+}
+
+.page__tags .page__title {
+  margin-bottom: 0;
+}
+
+.page__tags p {
+  font-size: 0.9em;
+}
+
+.page__tags .tag {
+  font-size: 0.95em;
+}
+
+.page__sources {
+  grid-column: 1 / -1;
+}
+
+.page__sources > .soft {
+  margin-top: 0.8em;
+  font-size: 0.9em;
+}
+
+.sources {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6em 2.6em;
+  margin: 0;
+  padding: 0;
+}
+
+.sources li {
+  margin-left: 1.6em;
+  font-size: 0.94em;
+}
+
+.sources__name {
+  display: inline-flex;
+  padding-block: 0.24em;
+}
+
+.sources__use {
+  color: var(--ink-soft);
+  font-size: 0.88em;
+  line-height: 1.4;
+}

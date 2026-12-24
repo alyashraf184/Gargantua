@@ -1,0 +1,46 @@
+.pause {
+  display: flex;
+  gap: 2.4em;
+}
+
+.pause__menu {
+  width: 16em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+}
+
+.pause__menu .menu {
+  margin-top: 1em;
+}
+
+.pause__controls {
+  display: flex;
+  flex-direction: column;
+  gap: 1em;
+  padding-left: 2.4em;
+  border-left: 1px solid var(--line-soft);
+}
+
+.controls {
+  margin-top: 0.4em;
+}
+
+.controls__row {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  min-height: 2em;
+}
+
+.controls dt {
+  display: flex;
+  gap: 0.3em;
+  width: 4.6em;
+  font-size: 0.88em;
+}
+
+.pause__tip {
+  color: var(--ink-soft);
+  font-size: 0.84em;
+}

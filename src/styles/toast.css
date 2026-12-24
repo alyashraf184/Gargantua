@@ -1,0 +1,26 @@
+.toast {
+  position: absolute;
+  /* Below the buttons, the planet box and the suit meter. Those grow with the
+     text size, so most of this distance is in em and grows with them. */
+  top: calc(43px + 6.9em);
+  right: 0;
+  left: 0;
+  width: fit-content;
+  max-width: 34em;
+  margin-inline: auto;
+  padding: 14px 26px;
+  text-align: center;
+  text-wrap: balance;
+  /* The blur keeps the words readable when a name tag floats by behind them. */
+  backdrop-filter: blur(16px);
+  /* The mouse goes straight through, so a message never blocks a button. */
+  pointer-events: none;
+}
+
+.toast:empty {
+  opacity: 0;
+}
+
+.toast:not(:empty) {
+  animation: fade 0.3s ease-out;
+}

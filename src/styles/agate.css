@@ -1,0 +1,87 @@
+/* The agate motif: thin wavy bands, like in a polished slice of stone. */
+
+.agate-slice {
+  display: block;
+  overflow: visible;
+}
+
+/* Sits between a panel's background and its text, inside the thin inner line. */
+.agate-corner {
+  position: absolute;
+  z-index: -1;
+  top: 6px;
+  right: 6px;
+  width: 150px;
+  height: 150px;
+  border-top-left-radius: 10px;
+  overflow: hidden;
+  /* It is drawn for the top left corner, then mirrored. */
+  transform: scaleX(-1);
+  pointer-events: none;
+}
+
+.agate-corner--bottom-left {
+  top: auto;
+  right: auto;
+  bottom: 6px;
+  left: 6px;
+  transform: scaleY(-1);
+}
+
+.agate-corner__band {
+  fill: none;
+  stroke: rgba(255, 178, 122, 0.5);
+  stroke-width: 0.8;
+}
+
+.agate-corner__band--1 {
+  stroke: rgba(205, 189, 255, 0.36);
+  stroke-width: 0.6;
+}
+
+.agate-corner__band--2 {
+  stroke: rgba(170, 88, 110, 0.5);
+  stroke-width: 2.4;
+}
+
+.agate-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.agate-divider::before,
+.agate-divider::after {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--line));
+  content: '';
+}
+
+.agate-divider::after {
+  background: linear-gradient(90deg, var(--line), transparent);
+}
+
+.agate-divider .agate-slice {
+  width: 18px;
+  height: 18px;
+}
+
+.pebbles {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+}
+
+.pebble {
+  width: 1.15em;
+  height: 1.15em;
+}
+
+.pebble--missing {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 7;
+  overflow: visible;
+  opacity: 0.75;
+}

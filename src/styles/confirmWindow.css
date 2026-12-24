@@ -1,0 +1,18 @@
+.confirm {
+  width: 30em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9em;
+}
+
+.confirm__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 0.5em;
+}
+
+.confirm__buttons .button {
+  flex: 1;
+  min-width: max-content;
+}

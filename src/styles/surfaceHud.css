@@ -1,0 +1,125 @@
+.hud {
+  position: absolute;
+  inset: 0;
+  animation: fade 0.5s ease-out;
+}
+
+/* Browsers hide [hidden] elements, unless a "display" rule says otherwise. */
+.hud[hidden],
+.hud__legend[hidden],
+.hud__prompt[hidden] {
+  display: none;
+}
+
+/* One small dark box. The dark background keeps text readable on any sky. */
+.hud-box {
+  padding: 0.55em 0.95em;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(13, 11, 26, 0.82);
+}
+
+.hud__corner {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.hud__corner .lettering {
+  height: 1.35em;
+  margin: 0.1em 0 0.35em -0.1em;
+  stroke-width: 8.5;
+}
+
+.hud__scans {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  font-size: 0.9em;
+}
+
+.hud__buttons {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  display: flex;
+  gap: 8px;
+}
+
+.hud__button {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  min-height: 36px;
+  padding: 0.35em 0.6em 0.35em 0.95em;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.86em;
+  font-weight: 600;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.hud__button:hover {
+  border-color: var(--accent);
+  background: #2a1c26;
+}
+
+/* On: dark words on a light button, so it does not depend on the color. */
+.hud__button[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #1a1226;
+}
+
+.hud__button[aria-pressed='true'] kbd {
+  border-color: rgba(26, 18, 38, 0.5);
+  background: rgba(26, 18, 38, 0.1);
+  color: inherit;
+}
+
+.hud__legend {
+  position: absolute;
+  bottom: 18px;
+  left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25em;
+  padding: 0.7em 1.1em 0.8em;
+  animation: rise 0.5s ease-out;
+}
+
+.hud__legend-row {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+}
+
+/* All three words take the same room, so the explanations line up. */
+.hud__legend .tag {
+  width: 8.6em;
+}
+
+.hud__prompt {
+  position: absolute;
+  bottom: 40px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.6em 1.2em;
+  border-radius: 999px;
+  font-size: 1.05em;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: fade 0.25s ease-out;
+}
+
+.hud__prompt kbd:last-of-type {
+  margin-right: 0.35em;
+}

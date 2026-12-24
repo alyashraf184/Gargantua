@@ -5,6 +5,11 @@ export interface MenuOptions {
   onEscape?: () => void;
   /** Extra keys this menu listens to. Return true if the key was used. */
   onKey?: (code: string) => boolean;
+  /**
+   * A long part that scrolls, if there is one. It needs tabindex="0". The up
+   * and down keys then scroll it instead of moving between buttons.
+   */
+  scrollArea?: HTMLElement;
 }
 
 export interface MenuHandle {
@@ -19,7 +24,10 @@ interface OpenMenu extends MenuOptions {
   previousFocus: Element | null;
 }
 
-const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled])';
+const FOCUSABLE =
+  'button:not([disabled]), a[href], input:not([disabled]), [tabindex="0"]:not(button)';
+
+const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End']);
 
 const ARROWS: Record<string, { x: number; y: number }> = {
   ArrowLeft: { x: -1, y: 0 },
@@ -91,6 +99,11 @@ export class UiLayer {
     this.root.classList.toggle('larger-text', on);
   }
 
+  /** Switches off every fade and movement in the menus. */
+  setReducedMotion(on: boolean): void {
+    this.root.classList.toggle('reduced-motion', on);
+  }
+
   private focusFirst(element: HTMLElement): void {
     const preferred = element.querySelector<HTMLElement>('[data-autofocus]');
     (preferred ?? element.querySelector<HTMLElement>(FOCUSABLE))?.focus({ preventScroll: true });
@@ -114,6 +127,14 @@ export class UiLayer {
 
     if (!event.repeat && menu.onKey?.(event.code)) {
       event.preventDefault();
+      return;
+    }
+
+    if (menu.scrollArea && SCROLL_KEYS.has(event.code)) {
+      // The browser scrolls whatever has the focus, and it does so smoothly.
+      if (!menu.scrollArea.contains(document.activeElement)) {
+        menu.scrollArea.focus({ preventScroll: true });
+      }
       return;
     }
 

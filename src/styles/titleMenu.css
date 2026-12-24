@@ -1,0 +1,44 @@
+.title {
+  justify-content: flex-start;
+  gap: 0;
+  padding-top: 104px;
+}
+
+.title__name {
+  width: 800px;
+}
+
+.title__note {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  max-width: 34em;
+  margin-top: 28px;
+  font-family: var(--serif);
+  font-size: 1.15em;
+  text-align: center;
+  text-wrap: balance;
+  /* A dark glow, so the words stay readable on any part of the picture. */
+  text-shadow:
+    0 0 3px var(--night),
+    0 0 10px var(--night),
+    0 0 20px var(--night);
+}
+
+.title__menu {
+  margin-top: 40px;
+}
+
+.title__menu .button {
+  min-width: 260px;
+}
+
+.title__keys {
+  position: absolute;
+  bottom: 24px;
+  color: var(--ink-soft);
+  font-size: 0.86em;
+  text-shadow:
+    0 0 3px var(--night),
+    0 0 10px var(--night);
+}

@@ -1,0 +1,78 @@
+import type { Hazard } from '../data/types';
+import type { Place } from '../logic/comfort';
+import '../styles/suitMeter.css';
+import { el } from './dom';
+import { picture, svg } from './svg';
+
+interface Feeling {
+  /** Used while the meter is above this level. */
+  above: number;
+  word: string;
+}
+
+const FEELINGS: Readonly<Record<Hazard['kind'], readonly Feeling[]>> = {
+  cold: [
+    { above: 0.75, word: 'Cozy' },
+    { above: 0.35, word: 'Chilly' },
+    { above: -1, word: 'Too cold' },
+  ],
+  heat: [
+    { above: 0.75, word: 'Warm' },
+    { above: 0.35, word: 'Hot' },
+    { above: -1, word: 'Too hot' },
+  ],
+};
+
+const RECOVERING: Readonly<Record<Hazard['kind'], string>> = {
+  cold: 'Warming up',
+  heat: 'Cooling down',
+};
+
+/** Below this level the meter glows softly to ask for attention. */
+const LOW_LEVEL = 0.35;
+
+/** The words next to the bar, so nobody has to judge it by its color. */
+export function feelingWord(level: number, place: Place, kind: Hazard['kind']): string {
+  if (place === 'safe') return RECOVERING[kind];
+  if (place === 'pool') return 'Hot feet!';
+  return FEELINGS[kind].find(({ above }) => level > above)?.word ?? '';
+}
+
+/** A small bar that shows how comfortable the suit is. Hidden when all is well. */
+export class SuitMeter {
+  readonly element: HTMLElement;
+  private readonly bar = el('span', { className: 'suit__fill' });
+  private readonly word = el('span', { className: 'suit__word' });
+  private shown = '';
+
+  constructor(private readonly kind: Hazard['kind']) {
+    const helmet = picture(
+      '0 0 24 24',
+      'suit__icon',
+      svg('path', { d: 'M4 13a8 8 0 0 1 16 0v3a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4Z' }),
+      svg('path', { d: 'M8 13a4 4 0 0 1 8 0v1a1.5 1.5 0 0 1-1.5 1.5h-5A1.5 1.5 0 0 1 8 14Z' }),
+    );
+    this.element = el(
+      'div',
+      { className: `hud-box suit suit--${kind}`, attributes: { role: 'group', 'aria-label': 'Suit' } },
+      helmet,
+      el('span', { className: 'suit__bar' }, this.bar),
+      this.word,
+    );
+    this.element.hidden = true;
+  }
+
+  set(level: number, place: Place): void {
+    const percent = Math.round(level * 100);
+    const word = feelingWord(level, place, this.kind);
+    const next = `${percent} ${word}`;
+    // This runs on every frame, so only touch the page if something changed.
+    if (next === this.shown) return;
+    this.shown = next;
+
+    this.element.hidden = percent === 100 && place === 'safe';
+    this.element.classList.toggle('suit--low', level < LOW_LEVEL && place !== 'safe');
+    this.bar.style.transform = `scaleX(${percent / 100})`;
+    if (this.word.textContent !== word) this.word.textContent = word;
+  }
+}

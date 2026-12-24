@@ -1,0 +1,55 @@
+.suit {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  animation: fade 0.4s ease-out;
+}
+
+.suit[hidden] {
+  display: none;
+}
+
+.suit__icon {
+  width: 1.5em;
+  height: 1.5em;
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.7;
+}
+
+.suit__bar {
+  width: 8.5em;
+  height: 0.6em;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(248, 241, 231, 0.22);
+}
+
+.suit__fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #7f9fe0, #d5e6ff);
+  transform-origin: 0 50%;
+}
+
+.suit--heat .suit__fill {
+  background: linear-gradient(90deg, #ff7f50, #ffd9a0);
+}
+
+/* As wide as the longest word, so the box does not jump around. */
+.suit__word {
+  min-width: 6em;
+  font-weight: 600;
+}
+
+.suit--low {
+  animation: suit-glow 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes suit-glow {
+  to {
+    border-color: var(--accent);
+    box-shadow: 0 0 18px rgba(255, 178, 122, 0.45);
+  }
+}

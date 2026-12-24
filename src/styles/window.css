@@ -1,0 +1,17 @@
+/* The frame shared by the settings, pause, confirm and logbook windows. */
+
+.screen--dim {
+  animation: fade 0.2s ease-out;
+}
+
+.window {
+  position: relative;
+  /* Keeps the agate corners in front of the panel but behind its text. */
+  isolation: isolate;
+  background: rgba(14, 12, 28, 0.9);
+  /* Blurs whatever is behind, so old text never shines through the new text. */
+  backdrop-filter: blur(16px);
+  max-width: 1220px;
+  max-height: 696px;
+  animation: rise 0.28s ease-out;
+}

@@ -1,11 +1,19 @@
 /** Things that can be put inside an element. Empty values are skipped. */
-type Child = Node | string | null | undefined | false;
+export type Child = Node | string | null | undefined | false;
 
 interface ElementOptions {
   className?: string;
   text?: string;
   attributes?: Record<string, string>;
   onClick?: () => void;
+}
+
+/**
+ * Keeps a number and its unit on one line, such as "450 °C" or "10 kg", by
+ * swapping the space between them for one that never breaks.
+ */
+export function keepUnitsTogether(text: string): string {
+  return text.replace(/(\d) (?=(?:°[CF]|K|g|kg|cm|km)\b)/g, '$1\u00a0');
 }
 
 /**
@@ -21,13 +29,13 @@ export function el<K extends keyof HTMLElementTagNameMap>(
 ): HTMLElementTagNameMap[K] {
   const element = document.createElement(tag);
   if (options.className) element.className = options.className;
-  if (options.text !== undefined) element.textContent = options.text;
+  if (options.text !== undefined) element.textContent = keepUnitsTogether(options.text);
   for (const [name, value] of Object.entries(options.attributes ?? {})) {
     element.setAttribute(name, value);
   }
   if (options.onClick) element.addEventListener('click', options.onClick);
   for (const child of children) {
-    if (child) element.append(child);
+    if (child) element.append(typeof child === 'string' ? keepUnitsTogether(child) : child);
   }
   return element;
 }
