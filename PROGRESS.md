@@ -14,15 +14,15 @@ wrong. If work stops halfway, start here and then read `git log`.
 - [x] 7. Star map and landing
 - [x] 8. Reality View
 - [x] 9. Art
-- [ ] 10. Sound and ending
+- [x] 10. Sound and ending
 - [ ] 11. Accessibility and performance
 - [ ] 12. Final playthrough and release
 
 ## Next
 
-Milestone 10: connect the sound engine, compose real music for every place, and check the ending with sound.
+Milestone 11: settings, reduced motion, larger text, contrast and speed on every screen.
 
 ## Known problems
 
-- Sound is written but not connected yet. It arrives in milestone 10.
+- The music was measured and drawn as pictures, but a person still has to judge it by ear.
 - W and the up arrow also jump, because many players try them first.

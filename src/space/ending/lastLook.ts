@@ -48,8 +48,10 @@ export async function lookThrough(stage: Stage): Promise<void> {
   stage.onEnd(removeLabels);
 
   app.audio.play('reality-on');
+  // The orchestra starts to rise, still thin and far away. It opens up at the
+  // very moment the wires go, further down.
+  app.audio.setAmbience('finale', 4);
   app.audio.setRealityView(true);
-  app.audio.setAmbienceLevel(0.55, ENDING.revealSeconds);
 
   const end = revealAt(ENDING.revealSeconds);
   if (isStill) {

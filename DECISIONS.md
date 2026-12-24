@@ -188,3 +188,36 @@ All pictures are painted by code when you arrive somewhere. On a slow computer t
 takes a few seconds, so a small stone starts to glow on the dark screen.
 
 **Why:** a black screen that does nothing looks broken.
+
+## 23. Real music, and one melody that ties the game together
+
+The first version only had quiet background chords. Now every place has composed
+music. The title plays the main theme, and each planet has its own piece with the
+same small rhythm hidden inside: long, short, short, long. The flight to Gargantua
+lets the instruments of all three planets say goodbye, and the whole orchestra comes
+back after the last Reality View.
+
+**Why:** a tune you remember is what makes a place feel like somewhere you have been.
+
+## 24. Every discovery adds an instrument
+
+A planet starts with a few instruments. Each scan brings in one more, and with five of
+five the whole orchestra plays.
+
+**Why:** curiosity is the reward (pillar 3), so finding things should also sound good.
+
+## 25. The instruments are calculated, not recorded
+
+A helper program next to the game (a "worker") calculates strings, a choir, a piano, a
+harp and bells from pure math in about a second. Fourteen violins that are all slightly
+out of tune sound warm, and one perfect tone sounds like a computer, so we calculate
+the small mistakes as well.
+
+**Why:** the brief wants all sound made in code, and this way nothing stutters.
+
+## 26. The music is tested like the rest of the code
+
+The notes are written as text, and tests check every bar: the right number of beats, no
+long note that clashes with its chord, and something new for every discovery.
+
+**Why:** a wrong note is a bug, and a test finds it even when nobody is listening.

@@ -1,7 +1,7 @@
 // First, so that every other style file can build on it.
 import './styles/base.css';
 import Phaser from 'phaser';
-import { SilentAudio, type GameAudio } from './audio/gameAudio';
+import { WebAudio } from './audio/webAudio';
 import { VIEW } from './config/tuning';
 import { Keys } from './input/keys';
 import { SaveStore } from './logic/save';
@@ -26,7 +26,7 @@ function pageElement(id: string): HTMLElement {
 const ui = new UiLayer(pageElement('ui'));
 
 const storage = browserStorage();
-const audio: GameAudio = new SilentAudio();
+const audio = new WebAudio();
 const settings = new SettingsStore(
   storage,
   window.matchMedia('(prefers-reduced-motion: reduce)').matches,

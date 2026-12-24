@@ -93,6 +93,7 @@ export class SurfaceScene extends BaseScene {
     this.hud.setScans(countFound(planet, this.app.save.scans), planet.targets.length);
 
     audio.setAmbience(planet.terrain);
+    this.playForDiscoveries();
     this.onEnd(() => {
       this.scanning.silence();
       audio.setRealityView(false);
@@ -192,6 +193,7 @@ export class SurfaceScene extends BaseScene {
     const isNew = !save.scans.has(target.id);
     if (isNew) save.addScan(target.id);
     audio.play('scan-done');
+    this.playForDiscoveries();
 
     const found = countFound(planet, save.scans);
     const total = planet.targets.length;
@@ -205,6 +207,13 @@ export class SurfaceScene extends BaseScene {
       }
     };
     openScanCard(this.app, target, { found, total, isNew, onClose });
+  }
+
+  /** Every discovery adds another voice to the music of the planet. */
+  private playForDiscoveries(): void {
+    const { planet } = this.kit;
+    const { save, audio } = this.app;
+    audio.setDiscoveries(countFound(planet, save.scans) / planet.targets.length);
   }
 
   /** Climb in and take off. The star map is waiting. */

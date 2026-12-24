@@ -32,7 +32,7 @@ export function rollCredits(stage: Stage): Promise<void> {
         { className: 'credits', attributes: { 'aria-label': 'Credits' } },
         lettering('GARGANTUA', { className: 'credits__name' }),
         el('p', { text: 'Made with Phaser, Vite and TypeScript.' }),
-        el('p', { text: 'Every picture and every sound in here is made by code.' }),
+        el('p', { text: 'Every picture, every sound and every note of the music is made by code.' }),
         el('p', {
           text: 'The real numbers come from the NASA Exoplanet Archive and from the papers listed in your logbook.',
         }),
