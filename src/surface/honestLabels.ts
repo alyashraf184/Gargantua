@@ -22,7 +22,8 @@ export function honestLabels(
 
   for (const target of planet.targets) {
     const spot = spotOf(target);
-    if (!spot) continue;
+    // Without a thing in the picture, a name tag would point at nothing.
+    if (!spot || spot.y + spot.radius < 0) continue;
     add({
       id: target.id,
       text: isFound(target) ? target.title : 'Not scanned yet',
@@ -38,12 +39,8 @@ export function honestLabels(
   const onScreen = (x: number, y: number) => ({ x: x - scrollX, y: y - scrollY });
   // Below the feet, where it can never cover the explorer.
   add({ id: 'you', text: 'You', tag: 'imagined', ...onScreen(explorer.x, explorer.y + 62) });
-  add({
-    id: 'ship',
-    text: 'Your ship',
-    tag: 'imagined',
-    ...onScreen(shipX, terrain.groundY(shipX) - 112),
-  });
+  const ship = onScreen(shipX, terrain.groundY(shipX));
+  if (ship.y > 0) add({ id: 'ship', text: 'Your ship', tag: 'imagined', x: ship.x, y: ship.y - 112 });
   add({ id: 'land', text: 'This landscape', tag: 'imagined', x: 200, y: VIEW.height - 60 });
   return labels;
 }

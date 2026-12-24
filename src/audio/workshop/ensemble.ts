@@ -86,7 +86,20 @@ const basses: Ensemble = {
   width: 0.25,
 };
 
-export const ENSEMBLES = { strings, choir, halo, basses } as const;
+/** Six horns at the far end of the hall. Round, golden, and never loud. */
+const horns: Ensemble = {
+  players: 6,
+  overtone(n, frequency) {
+    const pitch = n * frequency;
+    return (1 + 0.7 * bump(pitch, 420, 0.5)) / n ** 1.15 / (1 + (pitch / 1250) ** 3);
+  },
+  detuneCents: 5,
+  vibrato: { rate: 4.4, cents: 3 },
+  breath: 0.006,
+  width: 0.5,
+};
+
+export const ENSEMBLES = { strings, choir, halo, basses, horns } as const;
 
 const LOOP_SECONDS = 4.6;
 /** The end of the loop melts into its start, so nobody hears it repeat. */
@@ -115,6 +128,7 @@ export function renderEnsemble(
     };
     addPlayer(sample, wave, ensemble, frequency, place, random);
   }
+  calm(sample);
   evenOut(sample, frequency, 0, BLEND_SECONDS + LOOP_SECONDS);
   addBreath(sample, ensemble.breath, random);
   meltLoop(sample.left);
@@ -177,6 +191,37 @@ function addPlayer(
     right[i] += value * toRight;
     position += advance;
     if (position >= WAVE_POINTS) position -= WAVE_POINTS;
+  }
+}
+
+/** The loudness is measured in windows of this many seconds. */
+const WINDOW_SECONDS = 0.12;
+/** 0 changes nothing, 1 makes every moment equally loud. */
+const CALMNESS = 0.85;
+
+/**
+ * Players who are not quite in tune cancel each other now and then, and the note
+ * seems to pump. This turns up the quiet moments and turns down the loud ones.
+ */
+function calm({ left, right }: Sample): void {
+  const size = Math.floor(WINDOW_SECONDS * SAMPLE_RATE);
+  const count = Math.ceil(left.length / size);
+  const loudness = Array.from({ length: count }, (_, window) => {
+    const from = window * size;
+    const to = Math.min(left.length, from + size);
+    let energy = 0;
+    for (let i = from; i < to; i++) energy += left[i] ** 2 + right[i] ** 2;
+    return Math.sqrt(energy / (to - from));
+  });
+  const average = loudness.reduce((sum, value) => sum + value, 0) / count;
+  const push = loudness.map((value) => (average / Math.max(value, average * 0.08)) ** CALMNESS);
+  for (let i = 0; i < left.length; i++) {
+    // In between the middles of two windows, it changes smoothly.
+    const place = Math.max(0, Math.min(count - 1.001, i / size - 0.5));
+    const window = Math.floor(place);
+    const gain = push[window] + (push[window + 1] - push[window]) * (place - window);
+    left[i] *= gain;
+    right[i] *= gain;
   }
 }
 

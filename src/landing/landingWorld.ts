@@ -41,7 +41,7 @@ export class LandingWorld {
     this.air = new Airflow(scene, look, startHeight);
     this.lamps = new Lamps(scene);
     this.effects = new GroundEffects(scene, look.dust);
-    this.ship = createShip(scene, { style: 'painted', calm: isCalm() })
+    this.ship = createShip(scene, { style: 'painted', calm: isCalm })
       .setDepth(1)
       .setPilot(true)
       .setStarlight(look.shipLight, look.lightFrom, 0.8);

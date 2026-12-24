@@ -40,7 +40,7 @@ function allPages(app: Services, extraPages: LogbookOptions['extraPages'] = []):
       label: planet.name,
       progress: `${countFound(planet, scans)}/${planet.targets.length}`,
       stone: agateSlice(STONE[planet.terrain], planet.visitOrder * 1.9),
-      build: () => planetPage(planet, scans),
+      build: () => planetPage(planet, app.save),
     })),
     ...extraPages.map((page) => ({
       ...page,

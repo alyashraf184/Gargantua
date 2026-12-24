@@ -1,0 +1,19 @@
+/* This page has no game picture to be scaled with, so it brings its own size. */
+.no-picture {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1em;
+  padding: 2rem;
+  color: var(--ink);
+  font-size: 18px;
+  text-align: center;
+}
+
+.no-picture p {
+  max-width: 34em;
+  margin: 0;
+  line-height: 1.5;
+}

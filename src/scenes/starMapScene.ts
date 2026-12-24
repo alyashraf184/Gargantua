@@ -81,7 +81,7 @@ export class StarMapScene extends BaseScene {
 
   override update(_time: number, delta: number): void {
     // The far stars drift by very slowly, unless everything should be still.
-    if (!this.isStill) this.view.scroll.x += (STAR_MAP.driftSpeed * delta) / 1000;
+    if (!this.isStill) this.view.scroll.x += STAR_MAP.driftSpeed * this.secondsOf(delta);
   }
 
   private revealSecret(systems: readonly SystemSpot[], map: MapMenu): void {

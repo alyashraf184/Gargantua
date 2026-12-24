@@ -153,6 +153,7 @@
 .star-label--left {
   left: -286px;
   align-items: flex-end;
+  text-align: right;
 }
 
 .star-labels__note {

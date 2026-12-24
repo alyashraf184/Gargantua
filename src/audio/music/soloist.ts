@@ -7,6 +7,8 @@ export interface SungNote {
   key: number;
   at: number;
   seconds: number;
+  /** 0 to about 1: how much weight this note has in the tune. */
+  force: number;
 }
 
 /** What makes the difference between a singer and a cello. */
@@ -17,8 +19,11 @@ interface Character {
   overtones: readonly number[];
   /** The pitches that a mouth, or a wooden body, makes stronger. */
   body: readonly { pitch: number; boost: number; q: number }[];
-  /** Everything above this is muffled. */
-  brightness: number;
+  /**
+   * Everything above this is muffled. A quiet voice is nearly closed ("oo") and
+   * opens on long and strong notes ("ah").
+   */
+  brightness: { closed: number; open: number };
   /** Trembling of a long note: how often per second, how far, and how soon. */
   vibrato: { rate: number; cents: number; after: number };
   /** How quickly it slides to the next note, and how softly it begins. In seconds. */
@@ -40,7 +45,7 @@ const CHARACTERS: Readonly<Record<Soloist, Character>> = {
       { pitch: 1150, boost: 5, q: 2 },
       { pitch: 2900, boost: 9, q: 3 },
     ],
-    brightness: 3800,
+    brightness: { closed: 1900, open: 4600 },
     vibrato: { rate: 5.3, cents: 27, after: 0.45 },
     slide: 0.055,
     attack: 0.32,
@@ -55,11 +60,25 @@ const CHARACTERS: Readonly<Record<Soloist, Character>> = {
       { pitch: 900, boost: -5, q: 1.4 },
       { pitch: 1700, boost: 3, q: 1.5 },
     ],
-    brightness: 2300,
+    brightness: { closed: 1500, open: 3000 },
     vibrato: { rate: 5, cents: 15, after: 0.28 },
     slide: 0.035,
     attack: 0.13,
     breath: { pitch: 1900, level: 0.014 },
+  },
+  // A wooden flute. More air than tone when it is quiet.
+  flute: {
+    level: 0.4,
+    overtones: [1, 0.3, 0.2, 0.06, 0.035, 0.012],
+    body: [
+      { pitch: 820, boost: 3, q: 1 },
+      { pitch: 2300, boost: 4, q: 1.4 },
+    ],
+    brightness: { closed: 1700, open: 5200 },
+    vibrato: { rate: 4.7, cents: 13, after: 0.5 },
+    slide: 0.022,
+    attack: 0.1,
+    breath: { pitch: 2100, level: 0.075 },
   },
 };
 
@@ -86,7 +105,7 @@ export function playPhrase(
   const over = end + LAST_BREATH * 1.6;
 
   const loudness = new GainNode(context, { gain: 0 });
-  const output = new BiquadFilterNode(context, { type: 'lowpass', frequency: brightness, Q: 0.3 });
+  const output = new BiquadFilterNode(context, { type: 'lowpass', frequency: brightness.closed, Q: 0.3 });
   output.connect(new GainNode(context, { gain: level })).connect(target);
   const shaped = body.reduce<AudioNode>((from, { pitch, boost, q }) => {
     const part = new BiquadFilterNode(context, {
@@ -136,14 +155,19 @@ export function playPhrase(
   }
 
   loudness.gain.setValueAtTime(0, first.at);
-  for (const { at, seconds } of notes) {
+  const openTo = (share: number): number => brightness.closed * (brightness.open / brightness.closed) ** share;
+  for (const { at, seconds, force } of notes) {
     const isFirst = at === first.at;
     const rise = isFirst ? attack : 0.1;
-    if (!isFirst) loudness.gain.setTargetAtTime(0.72, at - 0.05, 0.03);
-    loudness.gain.setTargetAtTime(0.86, at, rise / 2);
+    if (!isFirst) loudness.gain.setTargetAtTime(0.76 * force, at - 0.05, 0.03);
+    loudness.gain.setTargetAtTime(0.92 * force, at, rise / 2);
+    output.frequency.setTargetAtTime(openTo(force * 0.6), at, 0.08);
     if (seconds > 0.9) {
-      loudness.gain.setTargetAtTime(1, at + rise, seconds * 0.18);
-      loudness.gain.setTargetAtTime(0.74, at + seconds * 0.62, seconds * 0.16);
+      // The long note is the heart of singing: it blooms, opens, and lets go.
+      loudness.gain.setTargetAtTime(1.12 * force, at + rise, seconds * 0.18);
+      output.frequency.setTargetAtTime(openTo(force), at + rise, seconds * 0.2);
+      loudness.gain.setTargetAtTime(0.76 * force, at + seconds * 0.62, seconds * 0.16);
+      output.frequency.setTargetAtTime(openTo(0.35), at + seconds * 0.62, seconds * 0.2);
     }
     trembleDepth.gain.setTargetAtTime(vibrato.cents * 0.15, at, 0.06);
     if (seconds > vibrato.after) {

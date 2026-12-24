@@ -4,6 +4,7 @@ import type { ScanTarget } from '../data/types';
 import { ringInWorld, type ArtKit, type Moment, type ScreenSpot, type TargetView, type WorldArt } from '../art/kit';
 import { DRAW_TARGET } from '../art/targets';
 import { HoldToAct } from '../logic/holdToAct';
+import type { Scans } from '../logic/progress';
 import { findNearby, targetY, type Nearby } from '../logic/nearby';
 import { Beacons } from './beacons';
 import { ScanRing } from './scanRing';
@@ -56,13 +57,28 @@ export class Scanning {
     return this.nearby;
   }
 
+  /**
+   * How much the music may give away about the next discovery: 0 is far away,
+   * 1 is next to it. In a few steps, because music does not need more.
+   */
+  hintFor(scans: Scans, x: number): number {
+    const distances = this.kit.planet.targets
+      .filter(({ id }) => !scans.has(id))
+      .map((target) => Math.abs(target.x - x));
+    const closeness = Math.max(0, 1 - Math.min(...distances) / SCAN.hintDistance);
+    return Math.round(closeness * 5) / 5;
+  }
+
   /** The player turns to something else, so the ring goes away. */
   letGo(): void {
     this.nearby = undefined;
   }
 
-  /** @param isWanted whether something should have a floating sign above it. */
-  draw(moment: Moment, isWanted: (id: ScanTarget['id'] | typeof SHIP_ID) => boolean): void {
+  /**
+   * @param isWanted whether something should have a floating sign above it
+   * @param isPaused true while a window is open, so nobody is scanning
+   */
+  draw(moment: Moment, isWanted: (id: ScanTarget['id'] | typeof SHIP_ID) => boolean, isPaused: boolean): void {
     const near = idOf(this.nearby);
     for (const target of this.kit.planet.targets) {
       const view = this.views.get(target.id);
@@ -74,7 +90,7 @@ export class Scanning {
         this.audio.setLoop(loop, closeness * (strength?.() ?? 1));
       }
     }
-    this.audio.setLoop('scan', this.progress);
+    this.audio.setLoop('scan', isPaused ? 0 : this.progress);
     this.beacons.update(moment, (id) => id !== near && isWanted(id));
     const shown = near === undefined ? undefined : this.spotOf(near, moment);
     this.ring.update(moment.seconds, moment.time, shown, this.progress);

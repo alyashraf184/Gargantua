@@ -1,6 +1,7 @@
 import type { Delivery, Instrument, Order } from '../workshop/craft';
 import { isHeld } from '../workshop/craft';
 import { SAMPLE_RATE } from '../workshop/sample';
+import { replyKeysOf } from './replies';
 import { keysOf, type Piece } from './score';
 
 /** A finished note of an instrument, ready to be played. */
@@ -45,16 +46,11 @@ export class Orchestra {
     for (const section of piece.sections) {
       for (const part of section.parts) {
         if (!('on' in part) || part.play === 'solo') continue;
-        for (const key of keysOf(part, section, piece)) {
-          const made = nearestMade(key);
-          const name = nameOf(part.on, made);
-          if (!this.notes.has(name)) missing.add(name);
-          if (this.ordered.has(name)) continue;
-          this.ordered.add(name);
-          this.order({ make: 'note', instrument: part.on, key: made });
-        }
+        for (const key of keysOf(part, section, piece)) this.orderNote(part.on, key, missing);
       }
     }
+    if (!piece.answers) return;
+    for (const { on, key } of replyKeysOf(piece)) this.orderNote(on, key, missing);
   }
 
   isReady(piece: Piece): boolean {
@@ -74,6 +70,15 @@ export class Orchestra {
     const ready: ReadyNote = { buffer: note.buffer, speed: 2 ** ((key - made) / 12) };
     if (isHeld(instrument)) ready.loop = note.loop;
     return ready;
+  }
+
+  private orderNote(instrument: Instrument, key: number, missing: Set<string>): void {
+    const made = nearestMade(key);
+    const name = nameOf(instrument, made);
+    if (!this.notes.has(name)) missing.add(name);
+    if (this.ordered.has(name)) return;
+    this.ordered.add(name);
+    this.order({ make: 'note', instrument, key: made });
   }
 
   private order(order: Order): void {

@@ -48,25 +48,27 @@ export class LandingScene extends BaseScene {
   private bumps = 0;
   /** The card, hint or banner that is listening to the keyboard, if any. */
   private card: MenuHandle | null = null;
+  private pauseMenu: MenuHandle | null = null;
 
   constructor() {
     super(SCENES.landing);
   }
 
   create({ planetId }: SurfaceData): void {
-    const { ui, keys, settings, audio } = this.app;
+    const { ui, keys, settings, audio, save } = this.app;
     this.planet = planetById(planetId);
     this.gravity = relativeGravity(this.planet.massEarths.value, this.planet.radiusEarths.value);
     this.bumps = 0;
     this.bounce = null;
     this.card = null;
+    this.pauseMenu = null;
 
     this.cockpit = new Cockpit(keys, this.gravity);
     this.startDescent(false);
     const isCalm = (): boolean => settings.values.reducedMotion;
     this.world = new LandingWorld(this, this.planet, startHeight(this.gravity), isCalm);
     this.hud = new LandingHud(ui, this.planet.name, this.gravity);
-    this.sounds = new LandingSounds(audio, this.planet);
+    this.sounds = new LandingSounds(audio, this.planet, save);
     this.world.draw(this.flyingPose(), 0, Infinity);
 
     const pauseWhenAway = (): void => {
@@ -82,11 +84,13 @@ export class LandingScene extends BaseScene {
       this.world.destroy();
     });
     this.reveal();
+    // Somebody may have gone to another window while the land was being painted.
+    if (!document.hasFocus()) pauseWhenAway();
   }
 
   override update(_time: number, delta: number): void {
     if (this.app.keys.takePress('pause')) return this.pause();
-    const seconds = Math.min(delta / 1000, 0.1);
+    const seconds = this.secondsOf(delta);
     this.stageSeconds += seconds;
     if (this.stage === 'flying') this.fly(seconds);
     else if (this.stage === 'lifting') this.lift(seconds);
@@ -232,14 +236,15 @@ export class LandingScene extends BaseScene {
 
   private pause(): void {
     const { keys, settings, curtain } = this.app;
-    // During a fade the next scene is already on its way.
-    if (this.scene.isPaused() || curtain.isBusy) return;
+    // During a fade the next scene is already on its way. And leaving a tab is
+    // reported twice at once, before Phaser has really paused.
+    if (this.pauseMenu?.isOpen || curtain.isBusy) return;
     this.sounds.engineOff();
     keys.releaseAll();
     this.scene.pause();
 
     const before = settings.values.autoLand;
-    openPauseMenu(this.app, {
+    this.pauseMenu = openPauseMenu(this.app, {
       doing: 'landing',
       leaveLabel: 'Back to the star map',
       onLeave: () => this.goTo(SCENES.starMap),
@@ -247,7 +252,8 @@ export class LandingScene extends BaseScene {
       onResume: () => {
         this.scene.resume();
         const { autoLand } = settings.values;
-        if (autoLand === before || this.stage !== 'flying') return;
+        const isInTheAir = this.stage === 'flying' || this.stage === 'lifting';
+        if (autoLand === before || !isInTheAir) return;
         this.closeCard();
         this.cockpit.changePilot(autoLand);
       },

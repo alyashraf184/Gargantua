@@ -91,7 +91,7 @@ export const drawOrbitRhythm: DrawTarget = ({ kit, x, y }) => {
         const latest = Math.floor(trips) % beats;
         const age = (trips % 1) * seconds;
         beads.forEach((bead, i) => {
-          const flash = i === latest ? Math.exp(-age * 2.2) : 0;
+          const flash = i === latest && !kit.isStill() ? Math.exp(-age * 2.2) : 0;
           // Without motion, all beads simply stay lit: 2 against 3.
           bead.setAlpha(kit.isStill() ? 0.9 : i <= latest ? 0.55 + flash * 0.45 : 0.2);
           bead.setDisplaySize(20 + flash * 14, 20 + flash * 14);

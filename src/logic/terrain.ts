@@ -62,17 +62,6 @@ export class Terrain {
     return y0 + (y1 - y0) * t;
   }
 
-  /** The highest thing to stand on at or below a height. Used to place objects. */
-  surfaceBelow(x: number, y: number): number {
-    let best = this.groundY(x);
-    for (const ledge of this.ledges) {
-      if (!isOverLedge(ledge, x)) continue;
-      const top = ledgeY(ledge, x);
-      if (top >= y - 1 && top < best) best = top;
-    }
-    return best;
-  }
-
   private slopeAt(x: number): Slope {
     // Halve the search range until one piece of ground is left.
     let low = 0;

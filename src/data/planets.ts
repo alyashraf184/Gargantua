@@ -202,7 +202,21 @@ const trappist1e: Planet = {
     harsh: [{ from: 90, to: 640 }, { from: 6000, to: 6310 }],
     shelters: [],
     pools: [],
+    stones: [
+      { x: 430, width: 96, height: 210, lean: -34 },
+      { x: 2150, width: 84, height: 250, lean: 26 },
+      { x: 3800, width: 110, height: 230, lean: -22 },
+      { x: 5010, width: 92, height: 200, lean: 30 },
+      { x: 6060, width: 80, height: 180, lean: -28 },
+    ],
   },
+  thoughts: [
+    { from: 2600, to: 2900, text: 'My tea is still warm in there.' },
+    { from: 900, to: 1200, above: 460, text: 'I keep waiting for the sun to set.' },
+    { from: 4480, to: 4690, text: 'It gets quieter over there.' },
+    { from: 5340, to: 5900, text: 'I wish somebody else could see this.' },
+    { from: 6120, to: 6300, text: 'Back there it is still evening. Here it is already night.' },
+  ],
   targets: [
     {
       id: 'trappist-1e/footsteps',
@@ -287,6 +301,7 @@ const trappist1e: Planet = {
   ],
   notes: [],
   artNotes: [
+    'Nobody has seen the ground here. The landscape and its singing stones are our invention.',
     'We drew the star larger than life. In the real sky it would look about 4 times as wide as our Sun does from Earth.',
   ],
   noteSources: ['nasaGreenhouse', 'agol2021', 'nasaSun'],
@@ -353,7 +368,21 @@ const trappist1h: Planet = {
     harsh: [{ from: 2380, to: 3180 }, { from: 4900, to: 6120 }],
     shelters: [],
     pools: [],
+    stones: [
+      { x: 300, width: 110, height: 250, lean: 24 },
+      { x: 2260, width: 90, height: 190, lean: -28 },
+      { x: 3300, width: 100, height: 240, lean: 30 },
+      { x: 5320, width: 84, height: 170, lean: -20 },
+      { x: 6260, width: 120, height: 270, lean: 34 },
+    ],
   },
+  thoughts: [
+    { from: 120, to: 460, text: 'So quiet. I can hear my own heart.' },
+    { from: 1420, to: 1550, text: 'That is far. But I am light today.' },
+    { from: 2620, to: 2950, text: 'Please hold. Please hold.' },
+    { from: 4350, to: 4650, above: 260, text: 'From up here, my ship looks like a toy.' },
+    { from: 6560, to: 6940, text: 'If anyone asks: I went all the way to the end.' },
+  ],
   targets: [
     {
       id: 'trappist-1h/neighbors',
@@ -439,6 +468,7 @@ const trappist1h: Planet = {
   ],
   notes: [],
   artNotes: [
+    'Nobody has seen the ground here. The landscape and its singing stones are our invention.',
     'We drew the star larger than life. In the real sky it would look about twice as wide as our Sun does from Earth.',
     'Next to the star, we made the other planets about twice as wide as they would look. Nobody has seen their surfaces, so their colors are ours.',
   ],
@@ -515,7 +545,21 @@ const cancri55e: Planet = {
       { from: 4900, to: 4955, y: 712 },
       { from: 5060, to: 5115, y: 712 },
     ],
+    stones: [
+      { x: 250, width: 120, height: 270, lean: 30 },
+      { x: 1640, width: 80, height: 150, lean: -22 },
+      { x: 2830, width: 74, height: 180, lean: 20 },
+      { x: 4640, width: 84, height: 190, lean: 26 },
+      { x: 5480, width: 78, height: 170, lean: -24 },
+    ],
   },
+  thoughts: [
+    { from: 620, to: 860, text: 'Everything is heavier here. Even this thought.' },
+    { from: 2040, to: 2250, text: 'Five more minutes in the shade.' },
+    { from: 2760, to: 2920, text: 'It is beautiful. It would also eat my boots.' },
+    { from: 3740, to: 3930, above: 345, text: 'Worth every heavy step.' },
+    { from: 6120, to: 6290, text: 'I can see my face in the glass. I look happy.' },
+  ],
   targets: [
     {
       id: '55-cancri-e/heavy-boots',
@@ -603,6 +647,7 @@ const cancri55e: Planet = {
     'Studies do not fully agree on how heavy this planet is. Some find up to about 9.4 Earth masses, which would make gravity about 2.7 times as strong as at home.',
   ],
   artNotes: [
+    'Nobody has seen the ground here. The landscape and its singing stones are our invention.',
     'We turned the light down a lot. Real starlight here would be more than 2,000 times as strong as sunlight on Earth.',
     'Astronomers know of five planets around this star. You can only visit this one.',
   ],

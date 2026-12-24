@@ -1,6 +1,8 @@
 import type { GameAudio } from '../audio/gameAudio';
 import { LANDING } from '../config/tuning';
 import type { Planet } from '../data/types';
+import { moodOf } from '../logic/mood';
+import type { SaveStore } from '../logic/save';
 import { closenessToGround } from './landingCamera';
 
 /** What you hear on the way down. */
@@ -11,7 +13,11 @@ export class LandingSounds {
   constructor(
     private readonly audio: GameAudio,
     private readonly planet: Planet,
+    { scans, stones }: SaveStore,
   ) {
+    // The music of the planet starts up here already. It must not promise voices
+    // that are gone again when you step outside.
+    audio.setMood(moodOf(planet, scans, stones));
     audio.setAmbience('space');
   }
 

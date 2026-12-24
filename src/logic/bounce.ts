@@ -6,6 +6,8 @@ const MOST_HOP_SPEED = 95;
 const SPRINGINESS = 0.42;
 /** Hops slower than this are too small to see. */
 const LEAST_HOP_SPEED = 12;
+/** Always the same small steps, so a slow computer sees the same hops. */
+const STEP_SECONDS = 1 / 120;
 /** Hops fall faster than a descent. Otherwise they would take forever. */
 const HOP_PULL = 3;
 
@@ -35,8 +37,15 @@ export class Bounce {
     this.wobble = Math.abs(impact.tilt) > 7 ? impact.tilt : 7;
   }
 
-  /** Returns how fast the feet hit the ground in this step, or 0 if they did not. */
+  /** Returns how fast the feet hit the ground meanwhile, or 0 if they did not. */
   step(seconds: number): number {
+    const count = Math.max(1, Math.round(seconds / STEP_SECONDS));
+    let hardest = 0;
+    for (let i = 0; i < count; i++) hardest = Math.max(hardest, this.move(seconds / count));
+    return hardest;
+  }
+
+  private move(seconds: number): number {
     if (this.isResting) return 0;
     this.seconds += seconds;
 

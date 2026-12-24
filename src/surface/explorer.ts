@@ -23,6 +23,8 @@ export interface ExplorerNews {
 export class Explorer {
   readonly walker: Walker;
   readonly body: WalkerBody;
+  /** Compared with Earth. */
+  readonly gravity: number;
   private readonly clock = new FixedClock(MOVE.ticksPerSecond);
   private before: { x: number; y: number };
 
@@ -30,8 +32,8 @@ export class Explorer {
     planet: Planet,
     private readonly terrain: Terrain,
   ) {
-    const gravity = relativeGravity(planet.massEarths.value, planet.radiusEarths.value);
-    this.body = createBody(gravity, GRIP[planet.terrain]);
+    this.gravity = relativeGravity(planet.massEarths.value, planet.radiusEarths.value);
+    this.body = createBody(this.gravity, GRIP[planet.terrain]);
     this.walker = createWalker(terrain, planet.layout.shipX);
     this.before = { x: this.walker.x, y: this.walker.y };
   }
@@ -53,7 +55,7 @@ export class Explorer {
       this.before = { x: this.walker.x, y: this.walker.y };
       const events = stepWalker(
         this.walker,
-        { direction, jump: keys.takePress('jump') },
+        { direction, jump: keys.takePress('jump'), holdsJump: keys.isDown('jump') },
         this.body,
         this.terrain,
         this.clock.tick,

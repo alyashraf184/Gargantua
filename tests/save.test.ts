@@ -101,6 +101,8 @@ describe('damaged saves', () => {
     ['a version from the future', JSON.stringify({ ...good, version: SAVE_VERSION + 1 })],
     ['scans that are not a list', JSON.stringify({ ...good, scans: 'a' })],
     ['scans that are not text', JSON.stringify({ ...good, scans: [1] })],
+    ['stones that are not a list', JSON.stringify({ ...good, stones: 'a' })],
+    ['stones that are not text', JSON.stringify({ ...good, stones: [1] })],
     ['a wrong ending value', JSON.stringify({ ...good, endingSeen: 'yes' })],
   ];
 
@@ -114,6 +116,22 @@ describe('damaged saves', () => {
     save.startNewGame();
     save.addScan('b');
     expect([...new SaveStore(storage).scans]).toEqual(['b']);
+  });
+
+  it('reads a save from before the stones could sing', () => {
+    const save = new SaveStore(storageWith(JSON.stringify(good)));
+    expect(save.loadStatus).not.toBe('broken');
+    expect([...save.scans]).toEqual(['a']);
+    expect(save.stones.size).toBe(0);
+  });
+
+  it('remembers which stones are awake, until a new game', () => {
+    const storage = storageWith(JSON.stringify(good));
+    new SaveStore(storage).wakeStone('x/stone-1');
+    const again = new SaveStore(storage);
+    expect([...again.stones]).toEqual(['x/stone-1']);
+    again.startNewGame();
+    expect(new SaveStore(storage).stones.size).toBe(0);
   });
 
   it('counts a repeated scan once', () => {

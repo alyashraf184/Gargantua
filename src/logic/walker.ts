@@ -11,6 +11,8 @@ export interface WalkerInput {
   direction: -1 | 0 | 1;
   /** True only on the tick when jump was pressed. */
   jump: boolean;
+  /** True as long as the jump key is held. Letting go early makes a smaller jump. */
+  holdsJump: boolean;
 }
 
 export interface Walker {
@@ -27,6 +29,8 @@ export interface Walker {
   coyote: number;
   /** Seconds left in which an early jump press still counts. */
   jumpBuffer: number;
+  /** Where the feet left the ground in the latest jump. */
+  jumpedFrom: number;
 }
 
 /** How one planet makes you move. */
@@ -70,6 +74,7 @@ export function createWalker(terrain: Terrain, x: number): Walker {
     standingOn: 'ground',
     coyote: 0,
     jumpBuffer: 0,
+    jumpedFrom: terrain.groundY(x),
   };
 }
 
@@ -94,6 +99,7 @@ export function stepWalker(
   if (walker.jumpBuffer > 0 && walker.coyote > 0) {
     walker.vy = -MOVE.takeoffSpeed;
     walker.standingOn = null;
+    walker.jumpedFrom = walker.y;
     walker.coyote = 0;
     walker.jumpBuffer = 0;
     events.jumped = true;
@@ -106,9 +112,12 @@ export function stepWalker(
   stopAtWorldEdge(walker, terrain);
 
   if (walker.standingOn === null) {
+    const isHighEnough = walker.jumpedFrom - walker.y > MOVE.shortestJump;
+    const endsEarly = !input.holdsJump && walker.vy < 0 && isHighEnough;
+    const gravity = body.gravity * (endsEarly ? MOVE.shortJumpPull : 1);
     // The extra half-step keeps the jump height exact at any tick rate.
-    walker.y += walker.vy * seconds + 0.5 * body.gravity * seconds ** 2;
-    walker.vy += body.gravity * seconds;
+    walker.y += walker.vy * seconds + 0.5 * gravity * seconds ** 2;
+    walker.vy += gravity * seconds;
     events.landingSpeed = tryToLand(walker, terrain, fromX, fromY);
   } else {
     followSurface(walker, terrain);

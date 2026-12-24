@@ -60,7 +60,7 @@ export class EndingScene extends BaseScene {
 
   override update(_time: number, delta: number): void {
     if (this.app.keys.takePress('pause')) this.pause();
-    this.director.update(Math.min(delta, 100) / 1000);
+    this.director.update(this.secondsOf(delta));
   }
 
   /** The whole story, in order. If the scene ends early, it simply stops. */

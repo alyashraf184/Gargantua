@@ -19,6 +19,8 @@ export interface Situation {
   nearby: 'new-target' | 'known-target' | 'ship' | undefined;
   /** True in front of a step that is too high to walk over. */
   isAtStep: boolean;
+  /** False where you are so heavy that every jump is a small one. */
+  canJumpHigher: boolean;
   isPlanetComplete: boolean;
 }
 
@@ -37,7 +39,7 @@ const LESSONS = {
  * its keys: one at a time, at the moment each of them becomes useful.
  */
 export function choosePrompt(situation: Situation, practice: Practice): Prompt | null {
-  const { totalScans, nearby, isAtStep, isPlanetComplete } = situation;
+  const { totalScans, nearby, isAtStep, canJumpHigher, isPlanetComplete } = situation;
   const isTimeFor = ({ from, to }: { from: number; to: number }): boolean =>
     totalScans >= from && totalScans <= to;
 
@@ -45,7 +47,7 @@ export function choosePrompt(situation: Situation, practice: Practice): Prompt |
   if (nearby === 'new-target') return { keys: ['E'], text: 'Hold to scan' };
   if (nearby === 'ship') return { keys: ['E'], text: 'Hold to fly back to the star map' };
   if (isTimeFor(LESSONS.basics) && !practice.jumped && isAtStep) {
-    return { keys: ['Space'], text: 'Jump' };
+    return { keys: ['Space'], text: canJumpHigher ? 'Jump. Hold it to go higher.' : 'Jump' };
   }
   if (isTimeFor(LESSONS.logbook) && !practice.openedLogbook) {
     return { keys: ['L'], text: 'Read your logbook' };

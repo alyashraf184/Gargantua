@@ -5,7 +5,7 @@ import type { Studio } from './studio';
 import { glide, Voice, type Outlets } from './voice';
 
 /** How loud the nature of each planet is, compared with its music. */
-const LOUDNESS: Readonly<Record<Ground, number>> = { twilight: 0.4, ice: 0.7, lava: 0.34 };
+const LOUDNESS: Readonly<Record<Ground, number>> = { twilight: 1.1, ice: 2.2, lava: 0.34 };
 
 /** In space there is no air, so there is nothing to hear but the music. */
 const hasNature = (place: Ambience): place is Ground => place in PLACES;
@@ -15,12 +15,16 @@ const FADES_UNTIL_GONE = 2.4;
 /** Even a fade of zero seconds needs this long, or it would be a click. */
 const SHORTEST_GOODBYE = 0.15;
 
+/** A gust of wind: it gets louder and also climbs in pitch. */
+const GUST = { pitch: [300, 820], gain: 0.62, seconds: 0.35 } as const;
+
 /** One place that can be heard right now, with everything that belongs to it. */
 class PlayingPlace {
   /** All sounds of the place go through these doors, so they can fade together. */
   private readonly doors: { dry: GainNode; reverb: GainNode; echo: GainNode };
   private readonly voices = new Set<Voice>();
   private readonly timers: readonly HappeningTimer[];
+  private readonly gust: { pitch: AudioParam; loudness: AudioParam };
   private level = 1;
   private goneAt = Infinity;
 
@@ -43,11 +47,14 @@ class PlayingPlace {
     };
     this.fadeTo(1, fadeSeconds);
 
-    const happenings = PLACES[place]((placement) => {
+    const begin: Parameters<(typeof PLACES)[Ground]>[0] = (placement) => {
       const voice = new Voice(studio, this.doors, placement);
       this.voices.add(voice);
       return voice;
-    });
+    };
+    const happenings = PLACES[place](begin);
+    const filter = { type: 'bandpass', frequency: GUST.pitch[0], q: 1.1 } as const;
+    this.gust = begin({ dry: 0.8, wet: 0.3 }).hiss({ color: 'pink', filter, gain: 0 });
     this.timers = happenings.map((it) => new HappeningTimer(it, context.currentTime));
   }
 
@@ -57,6 +64,14 @@ class PlayingPlace {
     if (level === this.level) return;
     this.level = level;
     this.fadeTo(level, fadeSeconds);
+  }
+
+  /** @param strength 0 is calm air and 1 a strong gust. */
+  setWind(strength: number): void {
+    const now = this.studio.context.currentTime;
+    const [low, high] = GUST.pitch;
+    glide(this.gust.loudness, GUST.gain * strength, now, GUST.seconds);
+    glide(this.gust.pitch, low + (high - low) * strength, now, GUST.seconds);
   }
 
   /** Starts to fade out. Keep calling tick() until it says that all is gone. */
@@ -108,6 +123,10 @@ export class AmbiencePlayer {
 
   setLevel(level: number, fadeSeconds: number): void {
     this.current?.setLevel(level, fadeSeconds);
+  }
+
+  setWind(strength: number): void {
+    this.current?.setWind(strength);
   }
 
   tick(now: number): void {

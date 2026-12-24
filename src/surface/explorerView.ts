@@ -10,6 +10,23 @@ const SCALE = 2;
 const PICTURE = { width: 110, height: 100, feetX: 55, feetY: 92 };
 const SCARF_PIECES = 7;
 const SCARF_PIECE_LENGTH = 4.2;
+/** The share of its speed that the scarf keeps in a sixtieth of a second. */
+const SCARF_KEEPS = 0.9;
+
+/** What the figure needs to know besides where the explorer is. */
+export interface Doing {
+  isScanning: boolean;
+  /** 0 is standing, 1 is sitting down. */
+  rest: number;
+  /** The wind, from 0 to 1. */
+  gust: number;
+}
+
+/**
+ * Painting the figure is the most work in a frame. On a fast screen, every second
+ * frame is enough for that. It still moves in every single one.
+ */
+const SHORTEST_PAINT = 1 / 75;
 
 /** Turns what the explorer does into a living figure. */
 export class ExplorerView {
@@ -19,6 +36,10 @@ export class ExplorerView {
   private readonly pose: Pose;
   /** The scarf in world coordinates, so it lags behind when you move. */
   private readonly scarf: (Point & { oldX: number; oldY: number })[] = [];
+  /** Seconds since the figure was last painted. */
+  private paintedAgo = Infinity;
+  /** Length of the frame before this one. */
+  private lastFrame = 1 / 60;
 
   constructor(
     private readonly kit: ArtKit,
@@ -48,6 +69,7 @@ export class ExplorerView {
       squash: 0,
       weight: Math.min(1, Math.max(0, (gravity - 0.55) / 1.6)),
       scan: 0,
+      rest: 0,
       time: 0,
       scarf: [],
     };
@@ -67,7 +89,7 @@ export class ExplorerView {
   }
 
   /** @returns true at the moment a boot touches the ground. */
-  update(seconds: number, news: ExplorerNews, isScanning: boolean): boolean {
+  update(seconds: number, news: ExplorerNews, { isScanning, rest, gust }: Doing): boolean {
     const { pose, explorer } = this;
     const { walker, body } = explorer;
     const flying = walker.standingOn === null;
@@ -82,6 +104,7 @@ export class ExplorerView {
     pose.scan = toward(pose.scan, isScanning ? 1 : 0, 12);
     if (news.landingSpeed > MOVE.softLanding) pose.squash = Math.min(1, news.landingSpeed / 520);
     pose.squash = toward(pose.squash, 0, 9);
+    pose.rest = toward(pose.rest, rest, 12);
 
     // Light worlds give long, slow steps and heavy ones give short, quick steps.
     const cycleLength = 92 - pose.weight * 34;
@@ -89,29 +112,41 @@ export class ExplorerView {
     if (!flying) pose.step = (pose.step + (Math.abs(walker.vx) * seconds) / cycleLength) % 1;
     const stepped = !flying && pace > 0.15 && Math.floor(before * 2) !== Math.floor(pose.step * 2);
 
-    this.moveScarf(seconds);
-    this.draw();
+    this.moveScarf(seconds, gust);
+    this.place();
+    this.paintedAgo += seconds;
+    if (this.paintedAgo >= SHORTEST_PAINT) {
+      this.paintedAgo = 0;
+      this.paint();
+    }
     return stepped;
   }
 
   /** Each piece keeps moving on its own and is then pulled back to its neighbor. */
-  private moveScarf(seconds: number): void {
+  private moveScarf(seconds: number, gust: number): void {
     const { drawX, drawY, walker, body } = this.explorer;
     const { scarf, pose } = this;
-    const dt = Math.min(seconds, 1 / 30);
-    const wind = this.kit.isStill() ? 0 : Math.sin(pose.time * 2.1) * 60 + Math.sin(pose.time * 5.3) * 45;
+    // Never zero, because the length of a frame is also used to divide.
+    const dt = Math.max(1 / 1000, Math.min(seconds, 1 / 30));
+    // The same flowing scarf at any frame rate.
+    const keep = SCARF_KEEPS ** (dt * 60) * (dt / this.lastFrame);
+    this.lastFrame = dt;
+    const breeze = Math.sin(pose.time * 2.1) * 60 + Math.sin(pose.time * 5.3) * 45;
+    const isStill = this.kit.isStill();
+    const flutter = isStill ? 0 : 90 + gust * 520;
+    const wind = isStill ? 0 : breeze + gust * (620 + Math.sin(pose.time * 17) * 210);
     scarf.forEach((piece, i) => {
       if (i === 0) {
-        piece.x = drawX - walker.facing * 4;
-        piece.y = drawY - 35.5 + pose.squash * 7;
+        piece.x = drawX - walker.facing * (4 + pose.rest * 5);
+        piece.y = drawY - 35.5 + pose.squash * 7 + pose.rest * 12;
         return;
       }
-      const dx = (piece.x - piece.oldX) * 0.9;
-      const dy = (piece.y - piece.oldY) * 0.9;
+      const dx = (piece.x - piece.oldX) * keep;
+      const dy = (piece.y - piece.oldY) * keep;
       piece.oldX = piece.x;
       piece.oldY = piece.y;
       piece.x += dx + (wind - walker.facing * 130) * dt * dt * (i / 2);
-      piece.y += dy + (body.gravity * 0.3 + Math.sin(pose.time * 7 + i) * 90) * dt * dt;
+      piece.y += dy + (body.gravity * 0.3 + Math.sin(pose.time * 7 + i) * flutter) * dt * dt;
       const last = scarf[i - 1];
       const gapX = piece.x - last.x;
       const gapY = piece.y - last.y;
@@ -122,7 +157,7 @@ export class ExplorerView {
     pose.scarf = scarf.map(({ x, y }) => ({ x: (x - drawX) * walker.facing, y: y - drawY }));
   }
 
-  private draw(): void {
+  private place(): void {
     const { drawX, drawY, walker } = this.explorer;
     for (const image of this.images) {
       image.setPosition(drawX, drawY).setFlipX(walker.facing < 0);
@@ -131,6 +166,9 @@ export class ExplorerView {
         PICTURE.feetY / PICTURE.height,
       );
     }
+  }
+
+  private paint(): void {
     const amount = this.kit.stage.realityAmount;
     if (amount < 1) this.redraw(this.painted, PAINTED_SUIT);
     if (amount > 0) this.redraw(this.honest, WIRE_SUIT);

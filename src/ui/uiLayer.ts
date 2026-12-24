@@ -10,7 +10,15 @@ export interface MenuOptions {
    * and down keys then scroll it instead of moving between buttons.
    */
   scrollArea?: HTMLElement;
+  /**
+   * For windows that open by surprise: for this long they ignore every key, so
+   * that somebody who was just steering cannot close them unseen.
+   */
+  settleMs?: number;
 }
+
+/** The second half of a double click must not press something in a new window. */
+const IGNORE_CLICKS_MS = 300;
 
 export interface MenuHandle {
   readonly element: HTMLElement;
@@ -22,10 +30,15 @@ interface OpenMenu extends MenuOptions {
   element: HTMLElement;
   /** What had keyboard focus before, so we can give it back on close. */
   previousFocus: Element | null;
+  openedAt: number;
+  close(): void;
 }
 
 const FOCUSABLE =
   'button:not([disabled]), a[href], input:not([disabled]), [tabindex="0"]:not(button)';
+
+/** These press the button that has the focus. */
+const PRESSING_KEYS = new Set(['Space', 'Enter', 'NumpadEnter']);
 
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End']);
 
@@ -48,11 +61,26 @@ export class UiLayer {
   constructor(private readonly root: HTMLElement) {
     // "capture" means we see each key before the game does.
     window.addEventListener('keydown', this.handleKey, { capture: true });
+    root.addEventListener('click', this.handleClick, { capture: true });
   }
 
   /** While a menu is open, the game itself must not react to keys. */
   get isMenuOpen(): boolean {
     return this.menus.length > 0;
+  }
+
+  /** While the next scene is on its way, no key and no click does anything. */
+  get isAsleep(): boolean {
+    return this.root.inert;
+  }
+
+  setAsleep(isAsleep: boolean): void {
+    // "inert" is how a browser switches off a part of a page.
+    this.root.inert = isAsleep;
+  }
+
+  closeAll(): void {
+    for (const menu of [...this.menus].reverse()) menu.close();
   }
 
   /** Show something that never takes the keyboard, like the scan counter. */
@@ -63,11 +91,6 @@ export class UiLayer {
 
   /** Show a menu, card or window. The newest one gets the keyboard. */
   openMenu(element: HTMLElement, options: MenuOptions = {}): MenuHandle {
-    const menu: OpenMenu = { ...options, element, previousFocus: document.activeElement };
-    this.menus.push(menu);
-    this.root.append(element);
-    this.focusFirst(element);
-
     const close = (): void => {
       const index = this.menus.indexOf(menu);
       if (index === -1) return;
@@ -77,6 +100,16 @@ export class UiLayer {
         menu.previousFocus.focus({ preventScroll: true });
       }
     };
+    const menu: OpenMenu = {
+      ...options,
+      element,
+      previousFocus: document.activeElement,
+      openedAt: performance.now(),
+      close,
+    };
+    this.menus.push(menu);
+    this.root.append(element);
+    this.focusFirst(element);
 
     const menus = this.menus;
     return {
@@ -109,12 +142,23 @@ export class UiLayer {
     (preferred ?? element.querySelector<HTMLElement>(FOCUSABLE))?.focus({ preventScroll: true });
   }
 
+  private readonly handleClick = (event: MouseEvent): void => {
+    const menu = this.menus.at(-1);
+    if (!menu) return;
+    // A click made with Enter or Space has no "detail". It cannot be a double click.
+    const settle = Math.max(menu.settleMs ?? 0, event.detail > 0 ? IGNORE_CLICKS_MS : 0);
+    if (performance.now() - menu.openedAt >= settle) return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+
   private readonly handleKey = (event: KeyboardEvent): void => {
     const menu = this.menus.at(-1);
-    if (!menu || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (!menu || this.isAsleep || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (performance.now() - menu.openedAt < (menu.settleMs ?? 0)) return;
 
     // A key held down since before the menu opened must not press its buttons.
-    if (event.repeat && (event.code === 'Space' || event.code === 'Enter')) {
+    if (event.repeat && PRESSING_KEYS.has(event.code)) {
       event.preventDefault();
       return;
     }
@@ -139,9 +183,15 @@ export class UiLayer {
     }
 
     const direction = ARROWS[event.code];
+    // Left and right turn pages here. Holding them does nothing more.
+    if (menu.scrollArea && event.repeat && direction) {
+      event.preventDefault();
+      return;
+    }
     const onSlider = event.target instanceof HTMLInputElement && event.target.type === 'range';
     if (direction && !(onSlider && direction.x !== 0)) {
-      if (this.moveFocus(menu.element, direction)) event.preventDefault();
+      // The browser would use up and down to change a slider.
+      if (this.moveFocus(menu.element, direction) || onSlider) event.preventDefault();
       return;
     }
 

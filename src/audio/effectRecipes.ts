@@ -187,10 +187,11 @@ export const RECIPES: Readonly<Record<Sound, Recipe>> = {
     }
   },
 
-  touchdown(begin, { ground }) {
+  touchdown(begin, { ground, strength }) {
     const voice = begin({ wet: 0.2 });
-    GROUND_CONTACT[ground](voice, 0.7);
-    thump(voice, { frequency: 96, gain: 1 }, 0.45);
+    const weight = 0.5 + 0.5 * strength;
+    GROUND_CONTACT[ground](voice, 0.7 * weight);
+    thump(voice, { frequency: 96, gain: weight }, 0.45);
     // The legs of the lander let out their air.
     voice.hiss({
       color: 'white',
@@ -204,13 +205,14 @@ export const RECIPES: Readonly<Record<Sound, Recipe>> = {
     kalimba(arrived, { frequency: frequencyOf('A4'), gain: 0.4, delay: 0.8 });
   },
 
-  bump(begin) {
+  bump(begin, { strength }) {
     const voice = begin({ wet: 0.12 });
-    thump(voice, { frequency: between(105, 120), gain: 0.9 }, 0.2);
+    const weight = 0.2 + 0.8 * strength;
+    thump(voice, { frequency: between(105, 120), gain: 0.9 * weight }, 0.2);
     voice.hiss({
       color: 'pink',
       filter: { type: 'bandpass', frequency: 520, q: 0.8, glideTo: 260 },
-      gain: 3,
+      gain: 3 * weight,
       envelope: { attack: 0.004, release: 0.12 },
     });
   },

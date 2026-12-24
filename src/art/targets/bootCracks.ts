@@ -5,7 +5,9 @@ import { Random } from '../random';
 import { Trail } from '../trail';
 
 const WIDTH = 78;
-const HEIGHT = 46;
+const HEIGHT = 54;
+/** Here is the ground in the picture. The lines need a little room above it. */
+const GROUND_Y = 12;
 const VARIATIONS = 5;
 
 /** The ground breaks a little under every step, because you weigh so much here. */
@@ -35,7 +37,7 @@ export const drawBootCracks: DrawTarget = ({ kit, x, y }) => {
     });
   });
 
-  const trail = new Trail(kit, { x, y }, { pictures, reach: 280, most: 40, sink: HEIGHT / 2 - 4 });
+  const trail = new Trail(kit, { x, y }, { pictures, reach: 280, most: 40, sink: HEIGHT / 2 - GROUND_Y });
   // Somebody heavy was here before: a few cracks to notice from far away.
   for (const offset of [-78, 6, 84]) trail.addMark(x + offset);
   return {
@@ -60,7 +62,7 @@ function growCracks(random: Random): Path2D {
       path.moveTo(at.x, at.y);
     }
   };
-  const start = { x: WIDTH / 2, y: 4 };
+  const start = { x: WIDTH / 2, y: GROUND_Y };
   grow(start, random.between(1.3, 1.85), 5);
   grow(start, random.between(0.25, 0.5), 4);
   grow(start, Math.PI - random.between(0.25, 0.5), 4);

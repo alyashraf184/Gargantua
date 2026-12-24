@@ -53,7 +53,7 @@ export class TravelPicture {
     this.planet = new Marble(scene, destination, PLANET_PLACE, 1);
     this.planet.spin = isStill ? 0 : 0.05;
     this.wake = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
-    this.ship = createShip(scene, { style: 'painted', calm: isStill })
+    this.ship = createShip(scene, { style: 'painted', calm: () => isStill })
       .setScale(SHIP_SCALE)
       .setLegs(0)
       .setPilot(true)

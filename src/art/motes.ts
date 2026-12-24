@@ -13,6 +13,8 @@ export interface MotesLook {
   opacity: readonly [number, number];
   /** Average speed in pixels per second. */
   drift: { x: number; y: number };
+  /** How much faster a gust of wind carries them. */
+  gustSpeed: number;
   /** How far they swing from side to side. */
   sway: number;
   /** True for things that shine, such as sparks. */
@@ -38,6 +40,8 @@ export class Motes {
   private readonly motes: Mote[] = [];
   /** Stops growing while the player wants less motion. */
   private time = 0;
+  /** How far all gusts together have carried them so far. */
+  private blown = 0;
   private readonly isStill: () => boolean;
 
   constructor(
@@ -71,14 +75,18 @@ export class Motes {
     }
   }
 
-  update({ seconds, scrollX, scrollY }: Moment): void {
+  update({ seconds, scrollX, scrollY, gust }: Moment): void {
     if (!this.isStill()) this.time += seconds;
+    this.blown += gust * this.look.gustSpeed * seconds;
     const { drift, sway, opacity } = this.look;
     const { time } = this;
     for (const { image, x, y, closeness, pace, phase } of this.motes) {
       const swing = Math.sin(time * 0.5 * pace + phase);
       image.setPosition(
-        wrap(x + drift.x * pace * time + swing * sway - scrollX * closeness, VIEW.width),
+        wrap(
+          x + drift.x * pace * time + this.blown * closeness + swing * sway - scrollX * closeness,
+          VIEW.width,
+        ),
         wrap(y + drift.y * pace * time + swing * sway * 0.3 - scrollY * closeness, VIEW.height),
       );
       const twinkle = 0.5 + 0.5 * Math.sin(time * 1.3 * pace + phase * 3);

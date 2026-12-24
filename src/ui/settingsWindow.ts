@@ -159,7 +159,8 @@ export function openSettings(app: Services, options: SettingsOptions = {}): Menu
     onKey: (code) => {
       // Browsers only flip a switch with Space. Enter feels natural too.
       const active = document.activeElement;
-      if (code !== 'Enter' || !(active instanceof HTMLInputElement)) return false;
+      const isEnter = code === 'Enter' || code === 'NumpadEnter';
+      if (!isEnter || !(active instanceof HTMLInputElement)) return false;
       if (active.type === 'checkbox') active.click();
       return true;
     },

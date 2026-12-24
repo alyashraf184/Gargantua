@@ -49,6 +49,25 @@ export interface Pool extends Stretch {
   y: number;
 }
 
+/** A tall stone that wakes up and sings when somebody touches it. */
+export interface SingingStone {
+  /** Middle of its foot. It stands on the ground, behind the path. */
+  x: number;
+  width: number;
+  height: number;
+  /** How far the top leans to the right. Below zero is left. */
+  lean: number;
+}
+
+/** Something the explorer thinks at a certain place. Feelings, never facts. */
+export interface Thought {
+  from: number;
+  to: number;
+  /** Only when standing at least this high up. */
+  above?: number;
+  text: string;
+}
+
 export interface Layout {
   /** World size. The screen shows 1280 x 720 of it at a time. */
   width: number;
@@ -65,6 +84,7 @@ export interface Layout {
   /** Shade or cover inside harsh stretches, where the suit recovers. */
   shelters: readonly Stretch[];
   pools: readonly Pool[];
+  stones: readonly SingingStone[];
 }
 
 /** The pictures the game knows how to draw for a scan target. */
@@ -149,6 +169,7 @@ export interface Planet {
   hazard: Hazard;
   layout: Layout;
   targets: readonly ScanTarget[];
+  thoughts: readonly Thought[];
   /** What is still uncertain about the numbers, said openly in the logbook. */
   notes: readonly string[];
   /** What we drew differently from real life, also in the logbook. */

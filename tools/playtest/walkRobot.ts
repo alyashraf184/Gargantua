@@ -99,17 +99,22 @@ export class WalkRobot {
     this.statistics.jumps++;
     await this.hold(direction);
     await this.pass(runUp);
-    await this.page.keyboard.press('Space', { delay: 60 });
+    await this.page.keyboard.down('Space');
+    this.down.add('Space');
     const from = performance.now();
     for (;;) {
       const { walker } = await this.look();
       const ticks = (performance.now() - from) / 1000 / SECONDS_PER_TICK;
       if (ticks >= hold || (walker.standingOn !== null && ticks > 8)) break;
     }
-    await this.letGo();
-    if (!brake) return;
-    await this.hold(direction === 1 ? -1 : 1);
-    while ((await this.look()).walker.vx * direction > 40);
+    await this.letGoOfDirection();
+    if (brake) {
+      await this.hold(direction === 1 ? -1 : 1);
+      while ((await this.look()).walker.vx * direction > 40);
+      await this.letGoOfDirection();
+    }
+    // The robot always jumps as high as it can, so it holds the key until the top.
+    while ((await this.look()).walker.vy < 0);
     await this.letGo();
   }
 
@@ -123,6 +128,12 @@ export class WalkRobot {
     const key = direction === 1 ? 'KeyD' : 'KeyA';
     await this.page.keyboard.down(key);
     this.down.add(key);
+  }
+
+  private async letGoOfDirection(): Promise<void> {
+    for (const key of ['KeyA', 'KeyD'] as const) {
+      if (this.down.delete(key)) await this.page.keyboard.up(key);
+    }
   }
 
   private async letGo(): Promise<void> {

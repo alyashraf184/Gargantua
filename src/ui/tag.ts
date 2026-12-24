@@ -22,7 +22,7 @@ export const TAG_INFO: Readonly<Record<Tag, { label: string; meaning: string }>>
  * The little picture of a tag: a full disc, a dashed ring or a wire triangle.
  * They match how things look in Reality View, and they work without color.
  */
-export function tagIcon(tag: Tag): SVGSVGElement {
+function tagIcon(tag: Tag): SVGSVGElement {
   const line = { fill: 'none', stroke: 'currentColor' };
   const circle = { cx: 12, cy: 12, r: 9 };
   const wires = 'M12 3 22 20H2Z M12 3 12 13 M2 20 12 13 M22 20 12 13';

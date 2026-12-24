@@ -1,6 +1,8 @@
 import { systemOf } from '../data/planets';
 import type { Planet, ScanTarget, Tag } from '../data/types';
-import { countFound, type Scans } from '../logic/progress';
+import { countFound } from '../logic/progress';
+import type { SaveStore } from '../logic/save';
+import { countAwake } from '../logic/stones';
 import '../styles/logbookPage.css';
 import { agateDivider, agateSlice, pebbles, STONE } from './agate';
 import { el, type Child } from './dom';
@@ -92,7 +94,18 @@ function tagGuide(): HTMLElement {
   );
 }
 
-function header(planet: Planet, found: number, total: number): HTMLElement {
+/** The stones stay a secret until the first one sings. */
+function songLine(planet: Planet, awake: ReadonlySet<string>): HTMLElement | null {
+  const singing = countAwake(planet, awake);
+  if (singing === 0) return null;
+  const { length } = planet.layout.stones;
+  const text = singing === length ? 'All of its stones sing' : `${singing} of ${length} stones sing`;
+  return el('p', { className: 'page__song', text });
+}
+
+function header(planet: Planet, save: Pick<SaveStore, 'scans' | 'stones'>): HTMLElement {
+  const found = countFound(planet, save.scans);
+  const total = planet.targets.length;
   return el(
     'header',
     { className: 'page__header' },
@@ -102,13 +115,15 @@ function header(planet: Planet, found: number, total: number): HTMLElement {
       el('h2', {}, lettering(planet.name)),
       el('p', { className: 'page__nickname', text: planet.nickname }),
       el('p', { className: 'page__progress' }, pebbles(found, total), `${found} of ${total} found`),
+      songLine(planet, save.stones),
     ),
     agateSlice(STONE[planet.terrain], planet.visitOrder * 1.9),
   );
 }
 
 /** Everything we know, and do not know, about one planet. */
-export function planetPage(planet: Planet, scans: Scans): HTMLElement {
+export function planetPage(planet: Planet, save: Pick<SaveStore, 'scans' | 'stones'>): HTMLElement {
+  const { scans } = save;
   const sources = new PageSources();
   const found = countFound(planet, scans);
   const total = planet.targets.length;
@@ -127,7 +142,7 @@ export function planetPage(planet: Planet, scans: Scans): HTMLElement {
   return el(
     'article',
     { className: 'page' },
-    header(planet, found, total),
+    header(planet, save),
     el(
       'div',
       { className: 'page__facts' },

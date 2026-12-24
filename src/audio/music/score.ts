@@ -1,9 +1,9 @@
 import type { Random } from '../workshop/sample';
 import type { Instrument } from '../workshop/craft';
-import { countBars, readHarmony, readTune, type Chord } from './notation';
+import { countBars, readHarmony, readTune, type Chord, type TuneNote } from './notation';
 
 /** One instrument alone, played live so it can slide from note to note. */
-export type Soloist = 'voice' | 'cello';
+export type Soloist = 'voice' | 'cello' | 'flute';
 
 interface PartBasics {
   /** 1 is a normal loudness. Two numbers mean: grow from the first to the second. */
@@ -17,12 +17,24 @@ interface PartBasics {
    * five scans on. That is how every discovery adds a voice to the music.
    */
   from?: number;
+  /**
+   * Only at special times: while the player sits and listens, or once all the
+   * stones of the planet sing.
+   */
+  when?: 'resting' | 'chorus';
+  /** This one walks with the player: soft while they stand, clear while they go. */
+  walks?: boolean;
 }
 
 /** What one player does during a section. */
 export type Part = PartBasics &
   (
-    | { play: 'chords'; on: Instrument }
+    | {
+        play: 'chords';
+        on: Instrument;
+        /** "wide" and "high" leave room in the middle, where the tune is. */
+        voicing?: 'wide' | 'high';
+      }
     | { play: 'bass'; on: Instrument }
     | {
         play: 'pattern';
@@ -44,6 +56,10 @@ export type Part = PartBasics &
 
 export interface Section {
   harmony: string;
+  /** Hold back in the last two bars. 0.1 makes them a tenth longer. */
+  slowing?: number;
+  /** The great moment everything before was leading to. Its chords come at once. */
+  arrives?: boolean;
   parts: readonly Part[];
 }
 
@@ -55,6 +71,10 @@ export interface Piece {
   sections: readonly Section[];
   /** After the last section it continues with this one. */
   repeatFrom: number;
+  /** How freely the tempo breathes inside a phrase. 0 is a strict machine. */
+  breath?: number;
+  /** True if the orchestra answers what the player does. */
+  answers?: boolean;
 }
 
 /** One note, ready to be played. Beats are counted from the start of the section. */
@@ -64,6 +84,17 @@ export interface PlannedNote {
   beats: number;
   /** 0 to about 1, inside its part. */
   force: number;
+}
+
+/**
+ * If all sections play the same four notes, they cover each other. Moving some of
+ * them up an octave opens the chord, like stepping from a room into a church.
+ */
+function spread(keys: readonly number[], voicing: 'wide' | 'high' | undefined): readonly number[] {
+  const moves = (index: number): boolean =>
+    voicing === 'wide' ? index === 1 : voicing === 'high' && index >= keys.length - 2;
+  const spreadOut = keys.map((key, index) => (moves(index) ? key + 12 : key));
+  return [...new Set(spreadOut)];
 }
 
 /** Drums and waves have no real pitch, but every note needs a key. */
@@ -88,14 +119,16 @@ export function planPart(
 
   switch (part.play) {
     case 'chords':
-      return higher(tieTogether(chords.map(({ keys, ...time }) => ({ ...time, keys }))));
+      return higher(
+        tieTogether(chords.map(({ keys, ...time }) => ({ ...time, keys: spread(keys, part.voicing) }))),
+      );
     case 'bass':
       return higher(tieTogether(chords.map(({ bass, ...time }) => ({ ...time, keys: [bass] }))));
     case 'pattern':
-      return higher(planPattern(chords, part.order, beatsPerBar / part.steps, random));
+      return higher(planPattern(chords, part.order, beatsPerBar / part.steps, beatsPerBar * 4, random));
     case 'tune':
     case 'solo':
-      return higher(readTune(part.notes, beatsPerBar).map((note) => ({ ...note, force: 1 })));
+      return higher(shapeTune(readTune(part.notes, beatsPerBar), beatsPerBar));
     case 'sparkle':
       return higher(planSparkle(chords, part.perBar / beatsPerBar, random));
     case 'drum':
@@ -142,8 +175,29 @@ function tieTogether(
   return notes;
 }
 
+/**
+ * Gives every note of a tune its own weight, the way a singer would: higher
+ * notes are a little stronger, quick notes between two others are light, the
+ * first beat of a bar carries, and the end of a phrase lets go.
+ */
+function shapeTune(notes: readonly TuneNote[], beatsPerBar: number): PlannedNote[] {
+  const keys = notes.map(({ key }) => key);
+  const lowest = Math.min(...keys);
+  const range = Math.max(1, Math.max(...keys) - lowest);
+  return notes.map((note, i) => {
+    const height = (note.key - lowest) / range;
+    const isQuick = note.beats < 1;
+    const isFirstOfBar = note.beat % beatsPerBar < 0.001;
+    const next = notes[i + 1];
+    const isLast = !next || next.beat > note.beat + note.beats + 0.001;
+    const force =
+      0.72 + 0.2 * height + (isFirstOfBar ? 0.08 : 0) - (isQuick ? 0.1 : 0) - (isLast ? 0.1 : 0);
+    return { ...note, force };
+  });
+}
+
 /** Picks a note of the chord by number. After the highest one it goes on an octave up. */
-function noteOfChord({ keys }: Chord, index: number): number {
+export function noteOfChord({ keys }: Chord, index: number): number {
   return keys[index % keys.length] + 12 * Math.floor(index / keys.length);
 }
 
@@ -155,6 +209,7 @@ function planPattern(
   chords: readonly Chord[],
   order: readonly (number | null)[],
   stepBeats: number,
+  phraseBeats: number,
   random: Random,
 ): PlannedNote[] {
   const last = chords[chords.length - 1];
@@ -164,13 +219,15 @@ function planPattern(
     const index = order[step % order.length];
     if (index === null) continue;
     const beat = step * stepBeats;
-    // Nobody plucks every note equally hard. The first of each round leads.
-    const accent = step % order.length === 0 ? 1 : 0.72;
+    // Nobody plucks every note equally hard. The first of each round leads, and
+    // over four bars the whole pattern slowly comes closer and moves away again.
+    const wave = 0.5 - 0.5 * Math.cos((beat / phraseBeats) * Math.PI * 2);
+    const accent = (step % order.length === 0 ? 1 : 0.7) * (0.82 + 0.26 * wave);
     notes.push({
       key: noteOfChord(chordAt(chords, beat), index),
       beat,
       beats: stepBeats,
-      force: accent * (0.85 + 0.3 * random()),
+      force: accent * (0.86 + 0.22 * random()),
     });
   }
   return notes;

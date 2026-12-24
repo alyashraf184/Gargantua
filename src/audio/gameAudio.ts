@@ -42,6 +42,26 @@ export interface SoundOptions {
   ground?: Ground;
 }
 
+/** What the music knows about the player. All of it opens or closes extra voices. */
+export interface Mood {
+  /** The share of things found on this planet, from 0 to 1. */
+  discoveries: number;
+  /** The share of the stones here that sing, from 0 to 1. */
+  stones: number;
+  /** True while the player just sits and listens. */
+  isResting: boolean;
+  /** 0 standing still, 1 walking. Some players of the orchestra walk along. */
+  pace: number;
+  /**
+   * How close the next undiscovered thing is, from 0 to 1. You can already
+   * hear a little of the voice that it will bring.
+   */
+  hint: number;
+}
+
+/** Before anybody has set foot on a planet. */
+export const NO_MOOD: Mood = { discoveries: 0, stones: 0, isResting: false, pace: 0, hint: 0 };
+
 /** Everything the game can ask of its sound. */
 export interface GameAudio {
   /** Browsers only allow sound after the player has pressed or clicked something. */
@@ -53,12 +73,21 @@ export interface GameAudio {
    * starts clean: all loops at 0, Reality View off and the ambience level at 1.
    */
   setAmbience(name: Ambience, fadeSeconds?: number): void;
+  /** Lets the music follow the player. Only the planets listen to this. */
+  setMood(mood: Mood): void;
   /**
-   * The share of things found on this planet, from 0 to 1. Every discovery adds
-   * another voice to the music. Only the planets listen to this.
+   * A stone sings. Its note always fits the chord the music is playing.
+   * @param voice the number of the stone. Each one has its own place in the chord.
+   * @param isChorus true when it is the last one, and all of them answer
    */
-  setDiscoveries(share: number): void;
+  singStone(voice: number, isChorus: boolean): void;
+  /** How strongly the wind blows, from 0 to 1. Call as often as you like. */
+  setWind(gust: number): void;
   play(sound: Sound, options?: SoundOptions): void;
+  /** Lets a short sound that is still playing fade away early. */
+  hush(sound: Sound): void;
+  /** The great moment of the finale. The music jumps there with the next bar. */
+  arrive(): void;
   /** Call as often as you like. Zero fades the loop out. */
   setLoop(loop: Loop, level: number): void;
   /** Makes the ambience thin and far away while Reality View is on. */

@@ -17,6 +17,7 @@ function situation(changes: Partial<Situation> = {}): Situation {
     totalScans: 0,
     nearby: undefined,
     isAtStep: false,
+    canJumpHigher: true,
     isPlanetComplete: false,
     ...changes,
   };

@@ -1,14 +1,19 @@
 import { VIEW } from '../../config/tuning';
 import { Agate, type AgateLook } from '../agate';
-import { DEPTH, type ArtKit, type Living, type Moment, type WorldArt } from '../kit';
+import { Aurora } from '../aurora';
+import { Foreground } from '../foreground';
+import { DEPTH, type ArtKit, type Living, type Moment, type SkyArt, type WorldArt } from '../kit';
 import { addLand, addLedges, addStone } from '../land';
 import { Motes } from '../motes';
+import { Puffs } from '../puffs';
 import { Random } from '../random';
 import { addRidge, type RidgeLook } from '../ridges';
+import { SingingStones } from '../singingStones';
 import { paintSky, paintStars, SKY_SCALE } from '../sky';
 import { Star } from '../star';
 import { STAR_LOOKS } from '../starLooks';
 import { boulder, scatterStones, standingStone } from '../stones';
+import { ShootingStars, Veils } from '../weather';
 
 /**
  * TRAPPIST-1 h: dark, blue and still. The star is small and far, and the sky
@@ -132,6 +137,22 @@ export function createIce(kit: ArtKit): WorldArt {
   const parts: Living[] = [sky];
   RIDGES.forEach((ridge, order) => addRidge(kit, ridge, order));
   addSpires(kit);
+  const stones = new SingingStones(
+    kit,
+    SPIRES,
+    { seam: '#8ff0ff', body: '#0d3a5c' },
+    new Random('ice singers'),
+  );
+  const chorus = new Aurora(kit, {
+    low: '#58ffc0',
+    high: '#5a58ff',
+    curtains: [
+      { y: 250, height: 360, strength: 0.62, closeness: 0.02 },
+      { y: 345, height: 300, strength: 0.42, closeness: 0.05 },
+    ],
+  });
+  const puffs = new Puffs(kit, { color: '#eef8ff', size: 40, seconds: 1.3, opacity: 0.55 });
+  parts.push(stones, chorus, puffs, new ShootingStars(kit));
 
   const ground = new Agate(GROUND);
   addLand(kit, ground);
@@ -148,16 +169,20 @@ export function createIce(kit: ArtKit): WorldArt {
         size: [1.5, 5],
         opacity: [0.15, 0.7],
         drift: { x: -9, y: 15 },
+        gustSpeed: 130,
         sway: 16,
         shines: false,
       },
       DEPTH.air,
     ),
+    new Veils(kit, '#dcefff', 0.26),
+    new Foreground(kit, { color: '#060b1f', isSharp: true }),
   );
-  return { star: sky.star, update: (moment) => parts.forEach((part) => part.update(moment)) };
+  const update = (moment: Moment): void => parts.forEach((part) => part.update(moment));
+  return { star: sky.star, update, stones, chorus, puffs };
 }
 
-function addSky({ scene, stage, pictures, terrain, isStill }: ArtKit): WorldArt {
+function addSky({ scene, stage, pictures, terrain, isStill }: ArtKit): SkyArt {
   const picture = pictures.paint(SKY.width / SKY_SCALE, SKY.height / SKY_SCALE, (context) =>
     paintSky(context, {
       seed: 'quiet ice',
@@ -212,14 +237,9 @@ function addSpires(kit: ArtKit): void {
   spire(4560, 130, 662, 0);
   spire(4140, 110, 300, -30);
 
-  spire(300, 110, 250, 24);
   spire(210, 80, 150, -18);
   lump(980, 170, 80);
-  spire(2260, 90, 190, -28);
-  spire(3300, 100, 240, 30);
   lump(3230, 140, 74);
-  spire(5320, 84, 170, -20);
-  spire(6260, 120, 270, 34);
   spire(6400, 86, 160, -22);
   lump(6700, 210, 110);
 }

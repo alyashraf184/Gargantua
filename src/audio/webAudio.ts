@@ -1,4 +1,12 @@
-import type { Ambience, GameAudio, Loop, Sound, SoundOptions } from './gameAudio';
+import {
+  NO_MOOD,
+  type Ambience,
+  type GameAudio,
+  type Loop,
+  type Mood,
+  type Sound,
+  type SoundOptions,
+} from './gameAudio';
 import { PIECES } from './music/musicPlayer';
 import { Orchestra } from './music/orchestra';
 import { toUnit } from './noteMath';
@@ -10,7 +18,19 @@ const TICK_MS = 200;
 const FALL_ASLEEP_MS = 300;
 
 const AMBIENCE_FADE_SECONDS = 3;
+const WIND_STEP = 0.04;
 const LEVEL_FADE_SECONDS = 1;
+
+/** The game tells its mood every frame. Only changes are worth any work. */
+function isSame(a: Mood, b: Mood): boolean {
+  return (
+    a.isResting === b.isResting &&
+    a.discoveries === b.discoveries &&
+    a.stones === b.stones &&
+    a.pace === b.pace &&
+    a.hint === b.hint
+  );
+}
 
 /** The browser may refuse to start or pause the sound. Then nothing changes. */
 const ignoreRefusal = (): void => {};
@@ -37,7 +57,8 @@ export class WebAudio implements GameAudio {
   private volume = 1;
   private ambience: Ambience = 'silence';
   private ambienceLevel = 1;
-  private discoveries = 1;
+  private mood = NO_MOOD;
+  private wind = 0;
   private realityView = false;
   private readonly loops = new Map<Loop, number>();
 
@@ -79,6 +100,7 @@ export class WebAudio implements GameAudio {
     for (const loop of this.loops.keys()) this.setLoop(loop, 0);
     this.setRealityView(false);
     this.ambienceLevel = 1;
+    this.wind = 0;
     this.ambience = name;
     this.tell((engine) => engine.setAmbience(name, fadeSeconds));
   }
@@ -90,9 +112,21 @@ export class WebAudio implements GameAudio {
     this.tell((engine) => engine.setAmbienceLevel(wanted, fadeSeconds));
   }
 
-  setDiscoveries(share: number): void {
-    this.discoveries = toUnit(share);
-    this.tell((engine) => engine.setDiscoveries(this.discoveries));
+  setMood(mood: Mood): void {
+    if (isSame(mood, this.mood)) return;
+    this.mood = mood;
+    this.tell((engine) => engine.setMood(mood));
+  }
+
+  singStone(voice: number, isChorus: boolean): void {
+    this.tell((engine) => engine.singStone(voice, isChorus));
+  }
+
+  setWind(gust: number): void {
+    // Nobody hears a difference smaller than this, so it is not worth any work.
+    if (Math.abs(gust - this.wind) < WIND_STEP) return;
+    this.wind = gust;
+    this.tell((engine) => engine.setWind(gust));
   }
 
   setRealityView(on: boolean): void {
@@ -112,6 +146,14 @@ export class WebAudio implements GameAudio {
   /** A short sound that nobody could hear is simply left out. */
   play(sound: Sound, options: SoundOptions = {}): void {
     this.tell((engine) => engine.play(sound, options));
+  }
+
+  hush(sound: Sound): void {
+    this.tell((engine) => engine.hush(sound));
+  }
+
+  arrive(): void {
+    this.tell((engine) => engine.arrive());
   }
 
   /** Sound is never worth a crash. If something breaks, the rest is silence. */
@@ -145,7 +187,7 @@ export class WebAudio implements GameAudio {
   private catchUp(engine: SoundEngine): void {
     engine.setVolume(this.volume);
     engine.setRealityView(this.realityView);
-    engine.setDiscoveries(this.discoveries);
+    engine.setMood(this.mood);
     engine.setAmbience(this.ambience, AMBIENCE_FADE_SECONDS);
     engine.setAmbienceLevel(this.ambienceLevel, AMBIENCE_FADE_SECONDS);
     for (const [loop, level] of this.loops) engine.setLoop(loop, level);

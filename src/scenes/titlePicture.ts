@@ -129,7 +129,7 @@ export class TitlePicture {
   private addShip(): void {
     // The hill is a little steep here, so the ship leans with it.
     const slope = (hillY(SHIP.x + 30) - hillY(SHIP.x - 30)) / 60;
-    createShip(this.scene, { style: 'painted', calm: this.isStill() })
+    createShip(this.scene, { style: 'painted', calm: this.isStill })
       .setPosition(SHIP.x, hillY(SHIP.x) + 3)
       .setRotation(Math.atan(slope))
       .setScale(SHIP.scale)
@@ -157,6 +157,7 @@ export class TitlePicture {
       squash: 0,
       weight: 0.1,
       scan: 0,
+      rest: 0,
       time,
       scarf: scarfInWind(time),
     };

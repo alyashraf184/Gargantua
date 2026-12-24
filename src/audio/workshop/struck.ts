@@ -102,7 +102,30 @@ const bells: Struck = {
   touch: { level: 0.08, muffle: 0.6, seconds: 0.004 },
 };
 
-export const STRUCK = { piano, harp, kalimba, bells } as const;
+/**
+ * A singing bowl made of bronze. Its two halves shake against each other, so the
+ * tone slowly throbs. It rings for a very long time.
+ */
+const bowls: Struck = {
+  rings(frequency) {
+    const slowness = 3.4 * (330 / frequency) ** 0.3;
+    const throb = 0.9 / frequency;
+    return [
+      { ratio: 1, level: 0.62, decay: slowness, pan: -0.45 },
+      { ratio: 1 + throb, level: 0.46, decay: slowness * 0.95, pan: 0.45 },
+      { ratio: 2, level: 0.2, decay: slowness * 0.6, pan: 0.5 },
+      { ratio: 2 + throb * 1.7, level: 0.15, decay: slowness * 0.55, pan: -0.5 },
+      { ratio: 2.997, level: 0.1, decay: slowness * 0.36, pan: 0.15 },
+      { ratio: 4.02, level: 0.05, decay: slowness * 0.2, pan: -0.2 },
+      { ratio: 5.37, level: 0.045, decay: 0.3, pan: 0.3 },
+    ];
+  },
+  // The stick has a head of soft wool.
+  onset: 0.014,
+  touch: { level: 0.14, muffle: 0.03, seconds: 0.03 },
+};
+
+export const STRUCK = { piano, harp, kalimba, bells, bowls } as const;
 
 /** After this many decays a tone is down to less than a hundredth. */
 const DECAYS_UNTIL_GONE = 5;

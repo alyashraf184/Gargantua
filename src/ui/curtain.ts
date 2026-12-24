@@ -11,6 +11,8 @@ import { el } from './dom';
 export class Curtain {
   private readonly element: HTMLElement;
   private busy = false;
+  /** Counts up, so that an old fade cannot finish the work of a newer one. */
+  private moves = 0;
 
   constructor(parent: HTMLElement) {
     const stone = el('div', { className: 'curtain__stone', attributes: { 'aria-hidden': 'true' } });
@@ -20,13 +22,14 @@ export class Curtain {
     parent.append(this.element);
   }
 
-  /** True from the moment it starts closing until it has fully opened again. */
+  /** True from the moment it starts closing until it begins to open again. */
   get isBusy(): boolean {
     return this.busy;
   }
 
   async close(): Promise<void> {
     this.busy = true;
+    this.moves++;
     await this.fade(1, SCENE_FADE.outSeconds);
     this.element.classList.add('curtain--closed');
     // Painting a world blocks everything else, so let the stone start first.
@@ -34,9 +37,10 @@ export class Curtain {
   }
 
   async open(): Promise<void> {
-    await this.fade(0, SCENE_FADE.inSeconds);
-    this.element.classList.remove('curtain--closed');
     this.busy = false;
+    const move = ++this.moves;
+    await this.fade(0, SCENE_FADE.inSeconds);
+    if (move === this.moves) this.element.classList.remove('curtain--closed');
   }
 
   private fade(opacity: number, seconds: number): Promise<void> {

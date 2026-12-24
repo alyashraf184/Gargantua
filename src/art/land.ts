@@ -50,14 +50,23 @@ export function addStone(
 ): void {
   const { scene, stage, pictures } = kit;
   const area = areaAround(points, 8);
-  const cut = stone.cut(fieldInside(points, area));
-  const painted = pictures.paint(area.width, area.height, (context) => cut(context, area));
+  const painted = pictures.paint(area.width, area.height, paintStone(stone, points, area));
   const honest = pictures.paint(area.width, area.height, (context) => {
     context.translate(-area.x, -area.y);
     drawWireStone(context, points);
   });
   stage.addPainted(scene.add.image(area.x, area.y, painted).setOrigin(0), depth);
   stage.addHonest(scene.add.image(area.x, area.y, honest).setOrigin(0), depth);
+}
+
+/** Gets ready to paint one closed shape into a picture of the size of the area. */
+export function paintStone(
+  stone: Agate,
+  points: readonly Point[],
+  area: Area,
+): (context: CanvasRenderingContext2D) => void {
+  const cut = stone.cut(fieldInside(points, area));
+  return (context) => cut(context, area);
 }
 
 /** The outline of a shape, and lines from its corners to a point inside. */

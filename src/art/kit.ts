@@ -4,6 +4,8 @@ import type { Planet, ScanTarget } from '../data/types';
 import type { Terrain } from '../logic/terrain';
 import type { Stage } from '../surface/stage';
 import type { Pictures } from './pictures';
+import type { Puffs } from './puffs';
+import type { SingingStones } from './singingStones';
 
 /** Everything an artist needs to draw a planet's surface. */
 export interface ArtKit {
@@ -27,6 +29,8 @@ export interface Moment {
   scrollY: number;
   /** How far the view is along the world: 0 at the left end, 1 at the right. */
   along: number;
+  /** The wind, from 0 (calm) to 1 (a strong gust). Always calm for less motion. */
+  gust: number;
   explorer: {
     x: number;
     y: number;
@@ -47,10 +51,18 @@ export interface Living {
   update(moment: Moment): void;
 }
 
-/** The scenery of one kind of world. */
-export interface WorldArt extends Living {
+/** A sky with its star. */
+export interface SkyArt extends Living {
   /** Where the star is right now. */
   star(): ScreenSpot;
+}
+
+/** The scenery of one kind of world. */
+export interface WorldArt extends SkyArt {
+  readonly stones: SingingStones;
+  /** What the sky does once all stones sing. Its strength runs from 0 to 1. */
+  readonly chorus: { strength: number };
+  readonly puffs: Puffs;
 }
 
 /** What someone needs to know to draw a scan target. */

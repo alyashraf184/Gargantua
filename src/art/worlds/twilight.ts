@@ -1,16 +1,21 @@
 import Phaser from 'phaser';
 import { VIEW } from '../../config/tuning';
 import { Agate, type AgateLook } from '../agate';
+import { Aurora } from '../aurora';
 import { css, mixColors, rgb, type Rgb } from '../color';
-import { DEPTH, type ArtKit, type Living, type Moment, type WorldArt } from '../kit';
+import { Foreground } from '../foreground';
+import { DEPTH, type ArtKit, type Living, type Moment, type SkyArt, type WorldArt } from '../kit';
 import { addLand, addLedges, addStone } from '../land';
 import { Motes } from '../motes';
+import { Puffs } from '../puffs';
 import { Random } from '../random';
 import { addRidge, type RidgeLook } from '../ridges';
+import { SingingStones } from '../singingStones';
 import { paintSky, paintStars, SKY_SCALE } from '../sky';
 import { Star } from '../star';
 import { STAR_LOOKS } from '../starLooks';
 import { pillar, scatterStones, standingStone, boulder } from '../stones';
+import { Veils } from '../weather';
 
 /**
  * TRAPPIST-1 e: a permanent sunset. The left end of the world is on the bright
@@ -136,6 +141,22 @@ export function createTwilight(kit: ArtKit): WorldArt {
   RIDGES.forEach((ridge, order) => addRidge(kit, ridge, order));
   parts.push(addNight(kit));
   addLandmarks(kit);
+  const stones = new SingingStones(
+    kit,
+    LANDMARK,
+    { seam: '#ffcf7a', body: '#94501f' },
+    new Random('twilight singers'),
+  );
+  const chorus = new Aurora(kit, {
+    low: '#7dffd0',
+    high: '#a04fd8',
+    curtains: [
+      { y: 262, height: 330, strength: 0.5, closeness: 0.03 },
+      { y: 330, height: 250, strength: 0.32, closeness: 0.06 },
+    ],
+  });
+  const puffs = new Puffs(kit, { color: '#e8b48c', size: 46, seconds: 0.8, opacity: 0.5 });
+  parts.push(stones, chorus, puffs);
 
   const ground = new Agate(GROUND);
   addLand(kit, ground);
@@ -152,13 +173,17 @@ export function createTwilight(kit: ArtKit): WorldArt {
         size: [2, 5],
         opacity: [0.05, 0.5],
         drift: { x: 16, y: -3 },
+        gustSpeed: 210,
         sway: 14,
         shines: true,
       },
       DEPTH.air,
     ),
+    new Veils(kit, '#f0b890', 0.34),
+    new Foreground(kit, { color: '#1b0d1d', isSharp: false }),
   );
-  return { star: sky.star, update: (moment) => parts.forEach((part) => part.update(moment)) };
+  const update = (moment: Moment): void => parts.forEach((part) => part.update(moment));
+  return { star: sky.star, update, stones, chorus, puffs };
 }
 
 /** Warm light on the bright side, dim blue light on the dark side. */
@@ -171,7 +196,7 @@ function dayToNight(x: number): Rgb {
 /** The sky picture is a bit larger than the view, because it moves slightly. */
 const SKY = { width: 1560, height: 1000, starX: 520, starY: 470, starRadius: 106 };
 
-function addSky({ scene, stage, pictures, isStill }: ArtKit): WorldArt {
+function addSky({ scene, stage, pictures, isStill }: ArtKit): SkyArt {
   const picture = pictures.paint(SKY.width / SKY_SCALE, SKY.height / SKY_SCALE, (context) =>
     paintSky(context, {
       seed: 'twilight',
@@ -206,6 +231,9 @@ function addSky({ scene, stage, pictures, isStill }: ArtKit): WorldArt {
   };
 }
 
+/** The stars slide this far while you walk through the whole world. */
+const STARS_DRIFT = 40;
+
 /** Darkness and stars that come up as you walk away from the light. */
 function addNight({ scene, stage, pictures }: ArtKit): Living {
   const dark = pictures.paint(VIEW.width / 4, VIEW.height / 4, (context) => {
@@ -217,8 +245,8 @@ function addNight({ scene, stage, pictures }: ArtKit): Living {
     context.fillStyle = fade;
     context.fillRect(0, 0, width, height);
   });
-  const stars = pictures.paint(VIEW.width, 460, (context) =>
-    paintStars(context, new Random('twilight stars'), 420, (x, y) => x ** 1.5 * (1 - y * 0.85)),
+  const stars = pictures.paint(VIEW.width + STARS_DRIFT, 460, (context) =>
+    paintStars(context, new Random('twilight stars'), 430, (x, y) => x ** 1.5 * (1 - y * 0.85)),
   );
   const veil = stage.addPainted(
     scene.add.image(0, 0, dark).setOrigin(0).setScale(4).setScrollFactor(0),
@@ -231,7 +259,7 @@ function addNight({ scene, stage, pictures }: ArtKit): Living {
   return {
     update({ along }: Moment): void {
       veil.setAlpha(Phaser.Math.SmoothStep(along, 0.25, 1) * 0.8);
-      sparks.setAlpha(Phaser.Math.SmoothStep(along, 0.2, 0.9)).setX(-along * 40);
+      sparks.setAlpha(Phaser.Math.SmoothStep(along, 0.2, 0.9)).setX(-along * STARS_DRIFT);
     },
   };
 }
@@ -244,15 +272,10 @@ function addLandmarks(kit: ArtKit): void {
   const place = (x: number, points: (y: number) => ReturnType<typeof boulder>): void =>
     addStone(kit, stone, points(terrain.groundY(x)), DEPTH.behindLand);
 
-  place(430, (y) => standingStone(random, 430, y, 96, 210, -34));
   place(1700, (y) => boulder(random, 1700, y, 190, 120));
-  place(2150, (y) => standingStone(random, 2150, y, 84, 250, 26));
   place(2230, (y) => standingStone(random, 2230, y, 60, 140, 34));
   place(3390, (y) => boulder(random, 3390, y, 150, 96));
-  place(3800, (y) => standingStone(random, 3800, y, 110, 230, -22));
-  place(5010, (y) => standingStone(random, 5010, y, 92, 200, 30));
   place(5110, (y) => boulder(random, 5110, y, 130, 76));
-  place(6060, (y) => standingStone(random, 6060, y, 80, 180, -28));
 
   for (const [x, width] of [[5462, 62], [5668, 54]] as const) {
     place(x, (y) => pillar(random, x, 808, y + 10, width));

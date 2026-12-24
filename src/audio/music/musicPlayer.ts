@@ -1,4 +1,4 @@
-import type { Ambience } from '../gameAudio';
+import { NO_MOOD, type Ambience, type Mood } from '../gameAudio';
 import type { Studio } from '../studio';
 import type { Orchestra } from './orchestra';
 import { Concert } from './concert';
@@ -7,6 +7,7 @@ import { ice } from './pieces/ice';
 import { lava } from './pieces/lava';
 import { theme, THEME_FINALE } from './pieces/theme';
 import { twilight } from './pieces/twilight';
+import type { Occasion } from './replies';
 import type { Piece } from './score';
 
 interface Choice {
@@ -35,10 +36,11 @@ export const PIECES: readonly Piece[] = [theme, twilight, ice, lava, approach];
 /** Plays the music of one place and crossfades to the next. */
 export class MusicPlayer {
   private playing: Concert | null = null;
+  private place: Ambience = 'silence';
   private readonly leaving = new Set<Concert>();
   /** Where each piece stopped, so it can go on there. */
   private readonly bookmarks = new Map<Piece, number>();
-  private discoveries = 1;
+  private mood = NO_MOOD;
 
   constructor(
     private readonly studio: Studio,
@@ -47,6 +49,10 @@ export class MusicPlayer {
   ) {}
 
   play(place: Ambience, fadeSeconds: number): void {
+    // Coming back from another tab asks for the same place again. Without this,
+    // the finale would start a second time on top of itself.
+    if (place === this.place) return;
+    this.place = place;
     const choice = place === 'silence' ? null : PROGRAM[place];
     const isSamePiece = choice !== null && choice.piece === this.playing?.piece;
     if (isSamePiece && choice.from === undefined) return;
@@ -65,7 +71,7 @@ export class MusicPlayer {
       piece,
       from,
       loudness,
-      this.discoveries,
+      this.mood,
       fadeSeconds,
     );
   }
@@ -74,10 +80,19 @@ export class MusicPlayer {
     this.playing?.setLevel(level, fadeSeconds);
   }
 
-  /** The share of things the player has found, from 0 to 1. More of it, more voices. */
-  setDiscoveries(share: number): void {
-    this.discoveries = share;
-    this.playing?.setDiscoveries(share);
+  setMood(mood: Mood): void {
+    this.mood = mood;
+    this.playing?.setMood(mood);
+  }
+
+  /** @returns false if there is no music that could answer. */
+  answer(occasion: Occasion, voice = 0): boolean {
+    return this.playing?.answer(occasion, voice) ?? false;
+  }
+
+  /** Jumps to the great moment of the piece, on the next bar. */
+  arrive(): void {
+    this.playing?.arrive();
   }
 
   tick(now: number): void {

@@ -230,3 +230,63 @@ plain color, and Phaser draws one picture at a time (`maxTextures: 1`) so that i
 fewer little graphics programs. The longest frame went from 125 to 7 milliseconds.
 
 **Why:** a steady picture matters more than a pretty bar.
+
+## 28. Singing stones: something to find that nobody asks you to find
+
+Every planet has five tall stones. Touch one and it lights up from the inside, sings a
+note, and stays awake. When all five sing, the sky answers. No list mentions them before
+you find the first one, and they do not count toward the 15 discoveries.
+
+**Why:** scanning is the plan, but a world feels alive when it also answers without being
+asked. The stones are invented, and the logbook says so.
+
+## 29. A short press is a small hop, holding the key is a full jump
+
+The full jump is exactly as high as before, so every number in the brief still holds.
+Letting go early just ends the climb sooner. On 55 Cancri e every jump is so low that
+there is no difference, and the hint on the screen does not promise one.
+
+**Why:** being able to choose is what makes a jump feel like yours.
+
+## 30. If you do nothing, the game does something nice
+
+Stand still for nine seconds and the explorer sits down, the boxes fade away, the view
+rises to the sky, and a lonely instrument remembers the main theme. Any key or a mouse
+movement ends it at once. It never happens in a harsh place, before your first steps, or
+in Reality View, where there is something to read.
+
+**Why:** in a cozy game, stopping to look is not a pause from playing. It is playing.
+
+## 31. The music listens to the player
+
+- The kalimba and the harps walk along: clear while you walk, soft while you stand.
+- Close to something new you can faintly hear the instrument you are about to win.
+- A finished scan and a singing stone are answered in the chord that sounds at that very
+  moment. Before, the same little tune was always in one key, and it often clashed.
+- The tempo breathes a little, every tune has loud and soft notes and room for a breath,
+  and each planet has sections with almost no music at all.
+
+**Why:** music that runs next to the game is a radio. Music that answers belongs to you.
+
+## 32. Nothing listens while the screen fades
+
+When one screen fades into the next, keys and clicks are switched off, and every open
+window is closed. Before, a fast double click could open a window that then followed you
+through the game and blocked the engine in the next landing.
+
+**Why:** one rule in one place is safer than remembering it on every screen.
+
+## 33. Two tabs do not erase each other
+
+Before the game saves a scan, it first reads what is stored and adds it. So somebody who
+has the game open twice keeps the discoveries of both tabs.
+
+**Why:** "no lost progress" has to be true in the unusual cases as well.
+
+## 34. Time runs at the same speed on every computer
+
+Phaser smooths the length of the frames by default. On a slow computer that played the
+game at half speed for a while after every return to the window. We switched it off, and
+no frame counts for more than a tenth of a second.
+
+**Why:** a jump has to take the same time on an old laptop and on a gaming computer.

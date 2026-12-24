@@ -114,8 +114,9 @@ export class SurfaceHud {
     this.realityButton.setAttribute('aria-pressed', String(on));
   }
 
-  setVisible(visible: boolean): void {
-    this.root.hidden = !visible;
+  /** Fades everything away for a quiet moment, and brings it back. */
+  setQuiet(isQuiet: boolean): void {
+    this.root.classList.toggle('hud--quiet', isQuiet);
   }
 
   destroy(): void {

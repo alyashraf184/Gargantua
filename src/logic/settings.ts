@@ -1,6 +1,6 @@
 import { parseObject, readText, writeText, type TextStorage } from './storage';
 
-export const SETTINGS_KEY = 'gargantua.settings';
+const SETTINGS_KEY = 'gargantua.settings';
 
 export interface Settings {
   /** 0 is silent, 1 is full volume. */

@@ -106,7 +106,7 @@ export function moverOn(planet: Planet, clumsy = false): Mover {
         direction = move.direction === 1 ? -1 : 1;
       }
 
-      stepWalker(walker, { direction, jump }, body, terrain, TICK);
+      stepWalker(walker, { direction, jump, holdsJump: true }, body, terrain, TICK);
       const place = placeAt(planet.layout, walker.x, walker.y);
       const last = exposure.at(-1);
       if (last?.place === place) last.seconds += TICK;

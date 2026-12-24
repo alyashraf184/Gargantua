@@ -1,8 +1,9 @@
 import { TRAVEL } from '../config/tuning';
-import { planetById } from '../data/planets';
+import { planetById, systemOf } from '../data/planets';
 import { crossfade } from '../space/crossfade';
 import { TravelPicture } from '../space/travelPicture';
 import '../styles/travel.css';
+import { onAnyKey } from '../ui/anyKey';
 import { el } from '../ui/dom';
 import { BaseScene, SCENES } from './baseScene';
 import type { SurfaceData } from './surfaceScene';
@@ -23,6 +24,7 @@ export class TravelScene extends BaseScene {
     const { audio, settings, ui } = this.app;
     const isStill = settings.values.reducedMotion;
     const planet = planetById(data.planetId);
+    const lightYears = Math.round(systemOf(planet).distanceLightYears.value);
     this.trip = data;
     this.elapsed = 0;
     this.wantsToArrive = false;
@@ -41,24 +43,22 @@ export class TravelScene extends BaseScene {
         'section',
         { className: 'travel', attributes: { 'aria-label': 'Traveling' }, onClick: skip },
         el('p', { className: 'travel__goal', text: `On the way to ${planet.name}` }),
+        el('p', { className: 'travel__fact', text: `Light from Earth needs about ${lightYears} years to get there.` }),
         el('p', { className: 'travel__hint', text: 'Press any key or click to skip' }),
       ),
-      {
-        onEscape: skip,
-        onKey: () => {
-          skip();
-          return true;
-        },
-      },
+      { onEscape: skip, onKey: onAnyKey(skip) },
     );
-    this.onEnd(() => menu.close());
+    this.onEnd(() => {
+      menu.close();
+      // Somebody in a hurry should not hear the flight during the landing.
+      audio.hush('travel');
+    });
     this.reveal();
   }
 
   override update(_time: number, delta: number): void {
-    this.elapsed += delta / 1000;
+    this.elapsed += this.secondsOf(delta);
     this.moving?.show(Math.min(1, this.elapsed / TRAVEL.seconds));
-    // goTo() does nothing until the screen has fully opened, so keep asking.
     if (this.wantsToArrive || this.elapsed >= TRAVEL.seconds) {
       this.goTo(SCENES.landing, this.trip);
     }

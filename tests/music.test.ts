@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { PIECES } from '../src/audio/music/musicPlayer';
 import { readHarmony, readTune } from '../src/audio/music/notation';
+import { replyKeysOf, replyTo, type Cue, type Occasion } from '../src/audio/music/replies';
+import { clockOf } from '../src/audio/music/tempo';
 import { beatsOf, keysOf, planPart, type Part, type Piece, type Section } from '../src/audio/music/score';
 import { renderEnsemble, ENSEMBLES } from '../src/audio/workshop/ensemble';
 import { renderStruck, STRUCK } from '../src/audio/workshop/struck';
@@ -110,6 +112,68 @@ describe('the pieces', () => {
     for (const { sections } of [twilight, ice, lava]) {
       const steps = new Set(sections.flatMap(({ parts }) => parts.map(({ from }) => from ?? 0)));
       expect([...steps].sort()).toEqual([0, 0.2, 0.4, 0.6, 0.8, 1]);
+    }
+  });
+});
+
+describe('the tempo', () => {
+  const sections = PIECES.flatMap((piece) => piece.sections.map((section) => ({ piece, section })));
+
+  it('always runs forward, and never changes much', () => {
+    for (const { piece, section } of sections) {
+      const clock = clockOf(section, piece);
+      expect(clock(0)).toBe(0);
+      for (let beat = 0; beat < beatsOf(section, piece); beat += 0.25) {
+        const speed = (clock(beat + 0.25) - clock(beat)) / (0.25 * piece.beatSeconds);
+        expect(speed).toBeGreaterThan(0.9);
+        expect(speed).toBeLessThan(1.55);
+      }
+    }
+  });
+
+  it('gives back at the end of a phrase what it took at the start', () => {
+    for (const { piece, section } of sections) {
+      const beats = beatsOf(section, piece);
+      const extra = (section.slowing ?? 0) * 2 * piece.beatsPerBar;
+      expect(clockOf(section, piece)(beats)).toBeCloseTo((beats + extra) * piece.beatSeconds);
+    }
+  });
+});
+
+describe('answers to the player', () => {
+  const occasions: Occasion[] = ['stone', 'scan', 'planet', 'chorus'];
+  const answering = PIECES.filter(({ answers }) => answers);
+  const [chord, next] = readHarmony('G2: B3 D4 G4 | C2: Eb3 G3 C4', 4);
+  const cue: Cue = { chord, next, untilPulse: 0.2, pulse: 0.4, untilNext: 1.5 };
+
+  it('only uses notes of the chord that sounds at that moment', () => {
+    for (const occasion of occasions) {
+      for (const { key, delay } of replyTo(occasion, cue, 3)) {
+        const { bass, keys } = delay < cue.untilNext ? chord : next;
+        const names = [bass, ...keys].map((it) => it % 12);
+        expect(names, `${occasion} after ${delay} s`).toContain(key % 12);
+      }
+    }
+  });
+
+  it('gives every stone its own voice', () => {
+    const lowest = [0, 1, 2, 3, 4].map((voice) => replyTo('stone', cue, voice)[0]!.key);
+    expect(new Set(lowest).size).toBeGreaterThanOrEqual(4);
+  });
+
+  it('needs no note that was not prepared', () => {
+    expect(answering).toHaveLength(3);
+    for (const piece of answering) {
+      const prepared = new Set(replyKeysOf(piece).map(({ on, key }) => `${on} ${key}`));
+      for (const { harmony } of piece.sections) {
+        const chords = readHarmony(harmony, piece.beatsPerBar);
+        chords.forEach((it, i) => {
+          const now = { ...cue, chord: it, next: chords[(i + 1) % chords.length]! };
+          for (const occasion of occasions) {
+            for (const { on, key } of replyTo(occasion, now, 4)) expect(prepared).toContain(`${on} ${key}`);
+          }
+        });
+      }
     }
   });
 });

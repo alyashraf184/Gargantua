@@ -41,11 +41,12 @@ not work, because browsers only load game code from a web address.
 | | Keys |
 |---|---|
 | Walk | A and D, or the left and right arrows |
-| Jump | Space (W and the up arrow work too) |
+| Jump | Space (W and the up arrow work too). Hold it to go higher |
 | Scan, or board the ship | Hold E |
 | Logbook | L |
 | Reality View | R |
 | Pause | Esc |
+| Sit down and enjoy the view | Press nothing for a moment |
 | Landing: turn the ship | A and D, or the left and right arrows |
 | Landing: fire the engine | W, the up arrow or Space |
 
@@ -98,7 +99,9 @@ you only touch `src/data/planets.ts`:
 5. **Write five scan targets.** Three `easy` ones and two to `explore`. Every
    target needs a tag: `measured`, `theory` or `imagined`. For `look`, pick one of
    the pictures listed under `TargetLook` in `src/data/types.ts`.
-6. **Add it to the `PLANETS` list** at the bottom of the file.
+6. **Place five singing stones** (`stones`) and write a few `thoughts`: short lines that
+   the explorer thinks at a certain place.
+7. **Add it to the `PLANETS` list** at the bottom of the file.
 
 Then run `npm test`. It tells you if a tag or a source is missing, if an id is
 used twice, if a target cannot be reached, or if a spot would trap the player. The
@@ -127,7 +130,7 @@ is updated and a sentence no longer fits, a test fails.
   data anywhere.
 - Your progress is stored in your own browser (in `localStorage`, a small notebook
   that browsers keep for each website). It holds the names of the things you have
-  scanned and your settings, nothing about you.
+  scanned, the stones you woke and your settings, nothing about you.
 
 ## Made with
 

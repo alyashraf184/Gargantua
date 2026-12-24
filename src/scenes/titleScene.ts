@@ -25,6 +25,6 @@ export class TitleScene extends BaseScene {
   }
 
   override update(_time: number, delta: number): void {
-    this.picture.update(delta / 1000);
+    this.picture.update(this.secondsOf(delta));
   }
 }

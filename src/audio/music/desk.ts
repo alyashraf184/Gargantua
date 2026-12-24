@@ -1,54 +1,27 @@
+import type { Mood } from '../gameAudio';
 import type { Instrument } from '../workshop/craft';
 import type { Studio } from '../studio';
 import { glide } from '../voice';
 import type { Orchestra } from './orchestra';
+import { type Touch, BLOOM, CLEAR, LOW, playNote, TOGETHER } from './playNote';
+import { takeSeat, type MusicOutlets } from './seats';
 import { playPhrase } from './soloist';
-import { beatsOf, planPart, type Part, type Piece, type PlannedNote, type Section, type Soloist } from './score';
-
-/** Where the sound of a desk goes: straight ahead, into the hall, and to the echo. */
-export interface MusicOutlets {
-  dry: AudioNode;
-  hall: AudioNode;
-  echo: AudioNode;
-}
-
-/** Where a player sits. More hall means farther away. */
-interface Seat {
-  dry: number;
-  hall: number;
-  echo?: number;
-  /** -1 is left, 1 is right. */
-  pan?: number;
-  /** Takes away everything below this pitch. Two basses at once would be mud. */
-  cutBelow?: number;
-}
-
-const SEATS: Readonly<Record<Instrument | Soloist | 'drum' | 'surge', Seat>> = {
-  strings: { dry: 0.62, hall: 0.55, cutBelow: 150 },
-  choir: { dry: 0.34, hall: 0.85, cutBelow: 170 },
-  halo: { dry: 0.5, hall: 0.6, cutBelow: 150 },
-  basses: { dry: 0.9, hall: 0.14 },
-  piano: { dry: 0.72, hall: 0.42, echo: 0.14, pan: 0.08, cutBelow: 80 },
-  harp: { dry: 0.5, hall: 0.4, echo: 0.34, pan: -0.22, cutBelow: 90 },
-  kalimba: { dry: 0.62, hall: 0.36, echo: 0.36, pan: 0.2, cutBelow: 120 },
-  bells: { dry: 0.34, hall: 0.7, echo: 0.36, cutBelow: 250 },
-  voice: { dry: 0.42, hall: 0.8, echo: 0.2, cutBelow: 180 },
-  cello: { dry: 0.72, hall: 0.5, echo: 0.08, pan: -0.1, cutBelow: 60 },
-  drum: { dry: 0.75, hall: 0.35 },
-  surge: { dry: 0.5, hall: 0.6 },
-};
-
-/** How a note begins and ends, in seconds. Chords bloom, tunes are clearer. */
-const BLOOM = { attack: 1.5, release: 2.6 };
-const CLEAR = { attack: 0.16, release: 0.9 };
-const LOW = { attack: 0.35, release: 1.6 };
-/** Struck notes begin by themselves. After their length they are gently damped. */
-const DAMP = 1.8;
+import { beatsOf, planPart, type Part, type Piece, type PlannedNote, type Section } from './score';
+import type { Clock } from './tempo';
 
 /** Nobody in an orchestra plays exactly on time. This is how many seconds off. */
 const HUMAN = 0.012;
-/** A new voice joins the music this slowly. */
-const JOIN_SECONDS = 4;
+/** A voice joins the music this quickly, and leaves it this slowly. */
+const JOIN_SECONDS = 2.5;
+const LEAVE_SECONDS = 6;
+/** New chords begin a bit early, while the old one fades. So there is no gap. */
+const EARLY = 0.4;
+/** What is left of a walking part while the player stands still. */
+const STANDING = 0.3;
+/** How loud the next voice can be heard next to the thing that will bring it. */
+const HINT = 0.38;
+/** One discovery is a fifth of a planet. A bit more, because of rounding. */
+const ONE_DISCOVERY = 0.201;
 /** After the last note a desk needs this long until nothing rings any more. */
 const RING_OUT = 9;
 /** Later than this and a note is left out instead of played too late. */
@@ -62,10 +35,15 @@ export class Desk {
   private readonly input: GainNode;
   /** Closed until the player has discovered enough. */
   private readonly gate: GainNode;
-  private readonly outputs: AudioNode[] = [];
+  private readonly leaveSeat: () => void;
   private readonly plan: PlannedNote[];
   private next = 0;
-  private readonly end: number;
+  private end: number;
+  private readonly touch: Touch;
+  /** How open the gate is, or will be in a moment. */
+  private openness: number;
+  /** Since when nobody can hear this desk. Infinity while it is part of the music. */
+  private silentSince: number;
 
   constructor(
     private readonly studio: Studio,
@@ -73,20 +51,25 @@ export class Desk {
     outlets: MusicOutlets,
     private readonly part: Part,
     section: Section,
-    private readonly piece: Piece,
+    piece: Piece,
+    private readonly clock: Clock,
     private readonly start: number,
-    discoveries: number,
+    mood: Mood,
   ) {
     const { context } = studio;
     this.plan = planPart(part, section, piece).sort((a, b) => a.beat - b.beat);
-    this.end = start + beatsOf(section, piece) * piece.beatSeconds;
+    this.end = start + clock(beatsOf(section, piece));
 
-    const seat = SEATS['on' in part ? part.on : part.play];
     const [quiet, loud] = range(part.gain);
     this.input = new GainNode(context, { gain: quiet });
     this.input.gain.setValueAtTime(quiet, start);
     this.input.gain.linearRampToValueAtTime(loud, this.end);
-    this.gate = new GainNode(context, { gain: this.isWelcome(discoveries) ? 1 : 0 });
+    this.openness = this.opennessFor(mood);
+    this.gate = new GainNode(context, { gain: this.openness });
+    this.silentSince = this.openness > 0 ? Infinity : -Infinity;
+    const { play } = part;
+    const chords = section.arrives ? TOGETHER : BLOOM;
+    this.touch = play === 'chords' ? chords : play === 'bass' ? LOW : CLEAR;
 
     let last: AudioNode = this.input.connect(this.gate);
     if (part.tone !== undefined) {
@@ -96,98 +79,83 @@ export class Desk {
       tone.frequency.exponentialRampToValueAtTime(bright, this.end);
       last = last.connect(tone);
     }
-    if (seat.cutBelow !== undefined) {
-      last = last.connect(
-        new BiquadFilterNode(context, { type: 'highpass', frequency: seat.cutBelow, Q: 0.5 }),
-      );
-    }
-    if (seat.pan !== undefined) {
-      last = last.connect(new StereoPannerNode(context, { pan: seat.pan }));
-    }
-    const send = (outlet: AudioNode, amount: number): void => {
-      if (amount === 0) return;
-      const gain = new GainNode(context, { gain: amount });
-      last.connect(gain).connect(outlet);
-      this.outputs.push(gain);
-    };
-    send(outlets.dry, seat.dry);
-    send(outlets.hall, seat.hall);
-    send(outlets.echo, seat.echo ?? 0);
+    this.leaveSeat = takeSeat(last, 'on' in part ? part.on : part.play, outlets);
   }
 
-  setDiscoveries(share: number): void {
-    const gain = this.isWelcome(share) ? 1 : 0;
-    glide(this.gate.gain, gain, this.studio.context.currentTime, JOIN_SECONDS);
+  setMood(mood: Mood): void {
+    const openness = this.opennessFor(mood);
+    if (openness === this.openness) return;
+    const now = this.studio.context.currentTime;
+    this.silentSince = openness > 0 ? Infinity : Math.min(this.silentSince, now + LEAVE_SECONDS);
+    glide(this.gate.gain, openness, now, openness > this.openness ? JOIN_SECONDS : LEAVE_SECONDS);
+    this.openness = openness;
+  }
+
+  /** The piece jumps somewhere else at this time. What sounds may ring out. */
+  stopAt(time: number): void {
+    this.next = this.plan.length;
+    this.end = Math.min(this.end, time);
+    const { gain } = this.gate;
+    gain.setTargetAtTime(0, Math.max(time - 0.1, this.studio.context.currentTime), 0.12);
   }
 
   /** Plays everything that starts before `until`. Returns true when all is over. */
   tick(now: number, until: number): boolean {
-    while (this.next < this.plan.length && this.timeOf(this.plan[this.next]) < until) {
+    // A closed desk stays close to the present, so it can join in at any moment.
+    const horizon = now > this.silentSince ? now : until;
+    while (this.next < this.plan.length && this.timeOf(this.plan[this.next].beat) < horizon) {
       this.next += this.playFrom(this.next, now);
     }
     if (now < this.end + RING_OUT) return false;
-    for (const output of this.outputs) output.disconnect();
+    this.leaveSeat();
     return true;
   }
 
-  private isWelcome(discoveries: number): boolean {
-    return discoveries >= (this.part.from ?? 0) - 0.001;
+  private opennessFor({ discoveries, stones, isResting, pace, hint }: Mood): number {
+    const { from = 0, when, walks } = this.part;
+    if (when === 'resting' && !isResting) return 0;
+    if (when === 'chorus' && stones < 1) return 0;
+    const missing = from - discoveries;
+    if (missing > ONE_DISCOVERY) return 0;
+    const loudness = walks ? STANDING + (1 - STANDING) * pace : 1;
+    return missing > 0.001 ? loudness * HINT * hint : loudness;
   }
 
-  private timeOf({ beat }: PlannedNote): number {
-    return this.start + beat * this.piece.beatSeconds;
+  private timeOf(beat: number): number {
+    return this.start + this.clock(beat);
   }
 
   /** Returns how many notes were used up. */
   private playFrom(index: number, now: number): number {
-    const { part, plan, piece } = this;
+    const { part, plan } = this;
     const note = plan[index];
-    const at = this.timeOf(note);
+    const at = this.timeOf(note.beat);
     if (part.play === 'solo') {
       const phrase = phraseFrom(plan, index);
-      if (at >= now) {
-        const sung = phrase.map(({ key, beats, ...it }) => ({
-          key,
-          at: this.timeOf({ key, beats, ...it }),
-          seconds: beats * piece.beatSeconds,
-        }));
+      if (at >= now && now <= this.silentSince) {
+        const sung = phrase.map(({ key, beat, beats, force }) => {
+          const start = this.timeOf(beat);
+          return { key, at: start, seconds: this.timeOf(beat + beats) - start, force };
+        });
         playPhrase(this.studio, this.input, part.on, sung);
       }
       return phrase.length;
     }
-    if (at < now - TOO_LATE) return 1;
+    // Notes behind a closed gate would only keep the computer busy.
+    if (at < now - TOO_LATE || now > this.silentSince) return 1;
+    const end = this.timeOf(note.beat + note.beats);
     if (part.play === 'drum') this.beatDrum(at, note.force);
-    else if (part.play === 'surge') this.surge(at, note.beats * piece.beatSeconds);
-    else this.playNote(part, note, Math.max(now, at + Math.random() * HUMAN));
+    else if (part.play === 'surge') this.surge(at, end - at);
+    else {
+      const isBlooming = this.touch === BLOOM && note.beat > 0;
+      const begin = at + Math.random() * HUMAN - (isBlooming ? EARLY : 0);
+      this.play(part, note, Math.max(now, begin), end);
+    }
     return 1;
   }
 
-  private playNote(part: Part & { on: Instrument }, note: PlannedNote, at: number): void {
-    const { context } = this.studio;
-    const ready = this.orchestra.note(part.on, note.key);
-    if (!ready) return;
-    const { buffer, speed, loop } = ready;
-    const source = new AudioBufferSourceNode(context, { buffer, playbackRate: speed });
-    const volume = new GainNode(context, { gain: note.force });
-    source.connect(volume).connect(this.input);
-    const end = at + note.beats * this.piece.beatSeconds;
-
-    if (!loop) {
-      volume.gain.setTargetAtTime(0, end + DAMP * 0.4, DAMP / 3);
-      source.start(at);
-      source.stop(end + DAMP * 2.4);
-      return;
-    }
-    const { attack, release } = part.play === 'chords' ? BLOOM : part.play === 'bass' ? LOW : CLEAR;
-    source.loop = true;
-    source.loopStart = loop.start;
-    source.loopEnd = loop.end;
-    volume.gain.setValueAtTime(0, at);
-    volume.gain.linearRampToValueAtTime(note.force, at + Math.min(attack, end - at));
-    volume.gain.setTargetAtTime(0, end, release / 4);
-    // Starting anywhere in the loop means that no two notes tremble alike.
-    source.start(at, Math.random() * loop.end);
-    source.stop(end + release * 1.7);
+  private play(part: Part & { on: Instrument }, { key, force }: PlannedNote, at: number, end: number): void {
+    playNote(this.orchestra, this.input, { on: part.on, key, at, end, force, touch: this.touch });
   }
 
   /** So deep that you feel it more than you hear it. */

@@ -19,7 +19,7 @@ export type ShipStyle = 'painted' | 'wire';
 export interface ShipOptions {
   style: ShipStyle;
   /** Keeps the flame steady. For the "reduced motion" setting. */
-  calm?: boolean;
+  calm?: () => boolean;
 }
 
 /** How far the legs give way when the ship simply stands there. */
@@ -161,7 +161,7 @@ export class Ship extends Phaser.GameObjects.Container {
 
   private showFlame(): void {
     const t = this.seconds;
-    const flicker = this.options.calm ? 0 : Math.sin(t * 41) * 0.05 + Math.sin(t * 67 + 1) * 0.05;
+    const flicker = this.options.calm?.() ? 0 : Math.sin(t * 41) * 0.05 + Math.sin(t * 67 + 1) * 0.05;
     const level = this.flameLevel;
     this.flame
       .setVisible(level > 0.02)

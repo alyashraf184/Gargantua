@@ -15,6 +15,7 @@ import { TitleScene } from './scenes/titleScene';
 import { TravelScene } from './scenes/travelScene';
 import { provideServices, services } from './services';
 import { Curtain } from './ui/curtain';
+import { canPaint, explainNoPicture } from './ui/noPicture';
 import { UiLayer } from './ui/uiLayer';
 
 function pageElement(id: string): HTMLElement {
@@ -39,7 +40,7 @@ settings.watch(({ volume, largerText, reducedMotion }) => {
 
 provideServices({
   ui,
-  keys: new Keys(() => ui.isMenuOpen),
+  keys: new Keys(() => ui.isMenuOpen || ui.isAsleep),
   curtain: new Curtain(pageElement('stage')),
   audio,
   save: new SaveStore(storage),
@@ -50,38 +51,46 @@ const unlockAudio = (): void => audio.unlock();
 window.addEventListener('keydown', unlockAudio, { once: true, capture: true });
 window.addEventListener('pointerdown', unlockAudio, { once: true, capture: true });
 
-const game = new Phaser.Game({
-  type: Phaser.WEBGL,
-  parent: pageElement('game'),
-  backgroundColor: '#07060d',
-  banner: false,
-  // We listen to the keyboard ourselves, and the mouse only ever clicks HTML.
-  input: false,
-  audio: { noAudio: true },
-  render: {
-    // Phaser can draw several pictures in one go, but it prepares a separate
-    // program for "two at once", "three at once" and so on, and only when it
-    // first needs one. That froze the game for a moment in the middle of a walk.
-    // We draw so few pictures that one at a time is just as fast.
-    maxTextures: 1,
-  },
-  scale: {
-    mode: Phaser.Scale.FIT,
-    autoCenter: Phaser.Scale.CENTER_BOTH,
-    width: VIEW.width,
-    height: VIEW.height,
-  },
-  scene: [TitleScene, StarMapScene, TravelScene, LandingScene, SurfaceScene, EndingScene],
-});
+if (canPaint()) startGame();
+else explainNoPicture(pageElement('stage'));
 
-game.events.once(Phaser.Core.Events.READY, () => {
-  const fit = (): void => ui.fitTo(game.canvas);
-  fit();
-  game.scale.on(Phaser.Scale.Events.RESIZE, fit);
-});
+function startGame(): void {
+  const game = new Phaser.Game({
+    type: Phaser.WEBGL,
+    parent: pageElement('game'),
+    backgroundColor: '#07060d',
+    banner: false,
+    // We listen to the keyboard ourselves, and the mouse only ever clicks HTML.
+    input: false,
+    audio: { noAudio: true },
+    // Phaser would like to smooth the length of the frames. On a slow computer that
+    // plays the game at half speed for a while after every return to the window.
+    fps: { smoothStep: false },
+    render: {
+      // Phaser can draw several pictures in one go, but it prepares a separate
+      // program for "two at once", "three at once" and so on, and only when it
+      // first needs one. That froze the game for a moment in the middle of a walk.
+      // We draw so few pictures that one at a time is just as fast.
+      maxTextures: 1,
+    },
+    scale: {
+      mode: Phaser.Scale.FIT,
+      autoCenter: Phaser.Scale.CENTER_BOTH,
+      width: VIEW.width,
+      height: VIEW.height,
+    },
+    scene: [TitleScene, StarMapScene, TravelScene, LandingScene, SurfaceScene, EndingScene],
+  });
 
-// Only on the dev server: lets the automatic playtest look inside the game.
-// The finished build does not contain these lines at all.
-if (import.meta.env.DEV) {
-  Object.assign(window, { gargantua: { game, services: services() } });
+  game.events.once(Phaser.Core.Events.READY, () => {
+    const fit = (): void => ui.fitTo(game.canvas);
+    fit();
+    game.scale.on(Phaser.Scale.Events.RESIZE, fit);
+  });
+
+  // Only on the dev server: lets the automatic playtest look inside the game.
+  // The finished build does not contain these lines at all.
+  if (import.meta.env.DEV) {
+    Object.assign(window, { gargantua: { game, services: services() } });
+  }
 }

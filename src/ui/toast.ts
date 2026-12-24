@@ -4,6 +4,11 @@ import { el } from './dom';
 
 let hideCurrent: (() => void) | undefined;
 
+/** Takes the message away early, because it belongs to a place you just left. */
+export function hideToast(): void {
+  hideCurrent?.();
+}
+
 /**
  * A small message that goes away by itself, for things like "Your browser will
  * not let us save". A new message replaces the old one. A window that opens

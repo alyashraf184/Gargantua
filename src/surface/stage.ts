@@ -19,6 +19,11 @@ export class Stage {
   private isOn = false;
   /** 0 is fully painted, 1 is fully honest. */
   private progress = 0;
+  /**
+   * The very first time, the graphics chip needs a moment to get ready for the
+   * wave. So it is drawn invisibly for a few frames, while the curtain opens.
+   */
+  private rehearsals = 3;
 
   constructor(
     scene: Phaser.Scene,
@@ -75,10 +80,13 @@ export class Stage {
     const change = (seconds / duration) * (this.isOn ? 1 : -1);
     this.progress = Math.min(1, Math.max(0, this.progress + change));
 
+    const isRehearsal = this.progress === 0 && this.rehearsals > 0;
+    if (isRehearsal) this.rehearsals--;
     const isMoving = this.progress > 0 && this.progress < 1;
-    this.honest.setVisible(this.progress > 0);
+    this.honest.setVisible(this.progress > 0 || isRehearsal);
     this.painted.setVisible(this.progress < 1);
-    this.filter.setActive(isMoving);
+    this.filter.setActive(isMoving || isRehearsal);
+    if (isRehearsal) this.filter.opacity = 0;
     if (!isMoving) return;
 
     const farthest = Math.hypot(

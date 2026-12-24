@@ -138,6 +138,7 @@ describe('the ending', () => {
     await waitForScene(page, 'Title');
     await press('Enter');
     await waitForScene(page, 'StarMap');
+    await lookAround();
     await page.locator('.spot--secret').click();
     await page.getByRole('button', { name: 'Fly there again' }).click();
     await waitForScene(page, 'Ending');
@@ -153,19 +154,25 @@ async function flyUntilDown(robot: LandingRobot): Promise<void> {
     const isDown = (await page.locator('.down-banner').count()) > 0;
     note(isDown ? `landed on try ${attempt}` : `bumped: ${await textOf('.bump-card h2')}`);
     if (isDown) return;
+    await lookAround();
     await press('Enter');
   }
   throw new Error('The robot could not land in three tries.');
 }
 
+/** A new card or screen ignores the player for a moment, so nothing is pressed by accident. */
+const lookAround = (): Promise<void> => wait(1);
+
 async function crashTwiceAndAskForHelp(robot: LandingRobot): Promise<void> {
   await robot.crash();
   expect(await page.locator('.bump-card button').count()).toBe(1);
+  await lookAround();
   await press('Enter');
   await wait(1.5);
   await robot.crash();
   const help = page.getByRole('button', { name: 'Let the autopilot land' });
   expect(await help.count()).toBe(1);
+  await lookAround();
   await help.click();
   await page.waitForSelector('.down-banner', { timeout: 60_000 });
   note('the autopilot landed after two bumps');
@@ -182,7 +189,7 @@ async function scan(target: ScanTarget): Promise<void> {
     expect(withoutSpecialSpaces(card)).toContain(text);
   }
   await expectNoSpoiler();
-  await wait(0.5); // the card ignores keys for a moment
+  await lookAround();
   await press('KeyE');
   await page.waitForSelector('.scan-card', { state: 'detached' });
   note('scanned:', target.title);
@@ -241,7 +248,7 @@ async function flyToTheDark(): Promise<void> {
   for (const line of [...FINALE.measured.story, ...FINALE.imagined.story]) {
     expect(withoutSpecialSpaces(card)).toContain(line);
   }
-  await wait(0.5);
+  await lookAround();
   await press('Enter');
   await page.waitForSelector('.ending-invite');
   await press('KeyR');

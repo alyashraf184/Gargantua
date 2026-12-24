@@ -101,7 +101,7 @@ export function stepLander(
     pushX += Math.sin(lander.tilt * DEGREES) * thrust;
     pushY += Math.cos(lander.tilt * DEGREES) * thrust;
   }
-  pushX += sidePush(lander);
+  pushX += sidePush(lander, relativeGravity);
   pushY += ceilingPush(lander, relativeGravity);
 
   // The extra half-step gives the same flight at any tick rate.
@@ -126,13 +126,14 @@ function turnShip(lander: Lander, turn: -1 | 0 | 1, seconds: number): void {
 }
 
 /** Past the flat ground a soft push, stronger further out, leads the ship back. */
-function sidePush(lander: Lander): number {
+function sidePush(lander: Lander, relativeGravity: number): number {
   const outside = Math.abs(lander.x) - LANDING.flatHalfWidth * 0.8;
   if (outside <= 0) return 0;
   const inward = -Math.sign(lander.x);
   const isLeaving = lander.vx * inward < 0;
   const strength = Math.min(3, outside / 60) * (isLeaving ? 1.6 : 0.5);
-  return inward * LANDING.sidePush * strength;
+  // Where the engine is stronger, the push has to be stronger as well.
+  return inward * LANDING.sidePush * strength * Math.max(1, relativeGravity);
 }
 
 /** Above the start height the way up gets slower and slower. The planet is the other way. */
@@ -174,13 +175,15 @@ export function speedAdvice(lander: Lander, relativeGravity: number): SpeedAdvic
   const pull = landingGravity(relativeGravity);
   const wait = LANDING.warningSeconds;
 
-  // Capped, or a heavy planet would keep the warning on even while hovering.
-  const fallSoon = fall + Math.min(pull * wait, 0.85 * LANDING.safeFallSpeed);
+  // Capped at low speed, or a heavy planet would keep the warning on even while
+  // hovering. A ship that is falling already gets the full second.
+  const gain = Math.min(pull * wait, Math.max(0.85 * LANDING.safeFallSpeed, fall));
+  const fallSoon = fall + gain;
   const heightSoon = lander.height - fall * wait;
   const fallAtGround = Math.sqrt(fall ** 2 + 2 * pull * lander.height);
   const isTooLate =
     heightSoon > 0
-      ? brakingHeight(fallSoon, relativeGravity) > heightSoon
+      ? brakingHeight(fallSoon, relativeGravity, lander.tilt) > heightSoon
       : fallAtGround > LANDING.safeFallSpeed;
   if (isTooLate) return 'brake';
   return fall <= LANDING.safeFallSpeed ? 'safe' : 'too-fast';
@@ -201,10 +204,12 @@ export function isUnderControl(lander: Lander, relativeGravity: number): boolean
   return Math.abs(lander.vx) < LANDING.safeDrift && speedAdvice(lander, relativeGravity) !== 'brake';
 }
 
-/** How much height a full burn needs to get down to a safe speed. */
-function brakingHeight(fallSpeed: number, relativeGravity: number): number {
+/** How much height a full burn needs to get down to a safe speed. Leaning wastes some of it. */
+function brakingHeight(fallSpeed: number, relativeGravity: number, tilt: number): number {
   if (fallSpeed <= LANDING.safeFallSpeed) return 0;
-  const braking = landingThrust(relativeGravity) - landingGravity(relativeGravity);
+  const upright = Math.cos(tilt * DEGREES);
+  const braking = landingThrust(relativeGravity) * upright - landingGravity(relativeGravity);
+  if (braking <= 0) return Infinity;
   return (fallSpeed ** 2 - LANDING.safeFallSpeed ** 2) / (2 * braking);
 }
 

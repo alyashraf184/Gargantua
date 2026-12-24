@@ -19,7 +19,10 @@ const BROKEN_SAVE =
   'We could not read your old saved game, so we put it aside. Nothing else is wrong, and a new game is just fine.';
 
 /** What New Game would throw away, in one calm sentence. */
-function warningFor(found: number, total: number): string {
+function warningFor(found: number, total: number, hasWokenStones: boolean): string {
+  if (found === 0 && hasWokenStones) {
+    return 'Your logbook is still empty, but the stones you woke will fall asleep again.';
+  }
   if (found === 0) {
     return 'This replaces your saved game. Your logbook is still empty, so nothing gets lost.';
   }
@@ -34,7 +37,7 @@ export function openTitleMenu(app: Services, actions: TitleActions): MenuHandle 
     if (!save.exists) return actions.onNewGame();
     openConfirm(app, {
       title: 'Start all over?',
-      text: warningFor(countAllFound(PLANETS, save.scans), total),
+      text: warningFor(countAllFound(PLANETS, save.scans), total, save.stones.size > 0),
       yes: 'Start a new game',
       no: 'Keep my logbook',
       onYes: actions.onNewGame,

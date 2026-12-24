@@ -30,6 +30,9 @@ const BINDINGS: Readonly<Record<string, readonly Action[]>> = {
   Escape: ['pause'],
 };
 
+/** What you hold down for as long as you want it. */
+const STEERING: ReadonlySet<Action> = new Set(['left', 'right', 'thrust', 'down']);
+
 /** Remembers which game keys are down, and which were pressed a moment ago. */
 export class Keys {
   private readonly held = new Set<string>();
@@ -50,6 +53,11 @@ export class Keys {
     return false;
   }
 
+  /** True while no game key is held. */
+  get isIdle(): boolean {
+    return this.held.size === 0;
+  }
+
   /** True once per press. Asking again returns false until the next press. */
   takePress(action: Action): boolean {
     return this.fresh.delete(action);
@@ -67,7 +75,12 @@ export class Keys {
     if (event.defaultPrevented || this.isBlocked()) return;
 
     event.preventDefault(); // stops Space and the arrows from scrolling the page
-    if (event.repeat) return;
+    // A key that was held all through a menu goes on steering when the menu is
+    // gone. It does not count as a new press.
+    if (event.repeat) {
+      if (actions.some((action) => STEERING.has(action))) this.held.add(event.code);
+      return;
+    }
     this.held.add(event.code);
     for (const action of actions) this.fresh.add(action);
   };

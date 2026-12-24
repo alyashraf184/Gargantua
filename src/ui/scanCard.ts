@@ -18,7 +18,7 @@ export interface ScanCardOptions {
 }
 
 /** The player may still be pressing keys from walking around. Wait a moment. */
-const IGNORE_INPUT_MS = 350;
+const SETTLE_MS = 350;
 
 const CLOSE_KEYS = new Set(['KeyE', 'Space', 'Enter', 'NumpadEnter']);
 
@@ -34,9 +34,8 @@ export function openScanCard(
   target: ScanTarget,
   options: ScanCardOptions,
 ): MenuHandle {
-  const readyAt = performance.now() + IGNORE_INPUT_MS;
   const close = (): void => {
-    if (!handle.isOpen || performance.now() < readyAt) return;
+    if (!handle.isOpen) return;
     handle.close();
     app.audio.play('close');
     options.onClose();
@@ -78,6 +77,7 @@ export function openScanCard(
   sheet.addEventListener('click', close);
 
   const handle = app.ui.openMenu(sheet, {
+    settleMs: SETTLE_MS,
     onEscape: close,
     onKey: (code) => {
       if (!CLOSE_KEYS.has(code)) return false;

@@ -1,4 +1,4 @@
-/* The two short lines during the flight to a planet. */
+/* The short lines during the flight to a planet. */
 
 .travel {
   position: absolute;
@@ -18,7 +18,12 @@
   font-size: 1.3em;
 }
 
+.travel__fact {
+  font-size: 0.95em;
+}
+
 .travel__hint {
+  margin-top: 6px;
   color: var(--ink-soft);
   font-size: 0.82em;
 }

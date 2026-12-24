@@ -36,10 +36,13 @@ export async function fly(stage: Stage): Promise<void> {
     before = seconds;
 
     tellStory(seconds);
-    // The closer you get, the quieter it is. Once per second is enough.
+    // The farewell of the cello needs to be heard, so only the very last part of
+    // the way is quiet. Once per second is enough.
     if (Math.floor(seconds) !== lastSound) {
       lastSound = Math.floor(seconds);
-      app.audio.setAmbienceLevel(between(1, ENDING.quietLevel, flightShare(seconds)), 1.5);
+      const { flightSeconds, hushSeconds } = ENDING;
+      const quiet = ramp(seconds, flightSeconds - hushSeconds, flightSeconds);
+      app.audio.setAmbienceLevel(between(1, ENDING.quietLevel, quiet), 1.5);
     }
   });
 }

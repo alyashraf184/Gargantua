@@ -121,7 +121,11 @@ describe('WebAudio without any sound system', () => {
       audio.setAmbienceLevel(0.03, 60);
       audio.setLoop('scan', 0.5);
       audio.setRealityView(true);
-      audio.setDiscoveries(0.4);
+      audio.setMood({ discoveries: 0.4, stones: 1, isResting: true, pace: 0.5, hint: 1 });
+      audio.hush('travel');
+      audio.arrive();
+      audio.setWind(0.5);
+      audio.singStone(2, true);
       audio.play('scan-done');
       audio.play('land', { strength: 1, ground: 'lava' });
     }).not.toThrow();

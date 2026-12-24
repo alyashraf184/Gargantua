@@ -139,6 +139,11 @@ function checkLayout(
     say('the ship needs flat ground on both sides.');
   }
 
+  for (const { x, width: wide } of layout.stones) {
+    if (x - wide / 2 <= 0 || x + wide / 2 >= width) say(`the stone at x = ${x} is outside the world.`);
+    if (Math.abs(x - shipX) < SHIP_ROOM + wide / 2) say(`the stone at x = ${x} is in the way of the ship.`);
+  }
+
   for (const target of targets) {
     if (target.x <= 0 || target.x >= width) {
       say(`"${target.title}" is outside the world.`);

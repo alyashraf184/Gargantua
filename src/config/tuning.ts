@@ -41,11 +41,15 @@ export const MOVE = {
   /** A jump pressed this long before landing still counts. */
   jumpBufferSeconds: 0.1,
 
+  /** Let go of the key early and the jump ends sooner. It never gets lower than this. */
+  shortestJump: 60,
+  /** Above that height, gravity then pulls this much harder until you fall. */
+  shortJumpPull: 2.4,
+
   /** Touching down slower than this makes no sound. */
   softLanding: 60,
 
   bodyHalfWidth: 13,
-  bodyHeight: 62,
   /** Little lips up to this high are walked over without jumping. */
   stepUp: 10,
   /** Going downhill, the feet stay on the ground for drops up to this deep. */
@@ -82,6 +86,51 @@ export const SCAN = {
   emptySeconds: 0.6,
   /** From this far away a target starts to react to you. */
   noticeDistance: 600,
+  /** From this far away the music begins to hum along. */
+  hintDistance: 420,
+} as const;
+
+/** The big stones that wake up and sing when you touch them. */
+export const STONES = {
+  /** How close to the edge of a stone counts as touching it. */
+  reach: 16,
+  /** The light needs this long to climb from the foot of a stone to its top. */
+  riseSeconds: 1.6,
+  /** A stone that sings again glows brightly for about this long. */
+  ringSeconds: 2.2,
+  /** The sky answers this slowly once all stones of a planet are awake. */
+  chorusSeconds: 6,
+} as const;
+
+/** What happens when you simply stop and look. */
+export const REST = {
+  /** This many seconds without touching anything. */
+  afterSeconds: 9,
+  /** How quickly the explorer settles down, and gets up again. Per second. */
+  settleSpeed: 0.9,
+  wakeSpeed: 7,
+  /** The camera drifts this far up toward the sky, and a little closer. */
+  lookUp: 46,
+  zoom: 1.07,
+} as const;
+
+/** Short thoughts of the explorer at special places. */
+export const THOUGHTS = {
+  firstAfterSeconds: 7,
+  /** At least this much quiet between two of them. */
+  pauseSeconds: 14,
+  /** How long one stays on the screen, plus a bit for every letter. */
+  showSeconds: 2.6,
+  showSecondsPerLetter: 0.055,
+} as const;
+
+/** Stepping out onto a planet. The view comes down from the sky to the ship. */
+export const ARRIVAL = {
+  seconds: 3.6,
+  /** How far above the ship the view begins, in pixels. */
+  height: 520,
+  /** How long the name of the planet stays. */
+  nameSeconds: 4.6,
 } as const;
 
 export const SHIP = {
@@ -105,6 +154,10 @@ export const CAMERA = {
   lookAhead: 90,
   /** Where the feet sit on the screen, measured from the top. */
   feetLine: 470,
+  /** How hard a landing pushes the view down, and the spring that catches it. */
+  dip: 330,
+  dipSpring: 150,
+  dipBrake: 17,
 } as const;
 
 export const REALITY = {
@@ -178,8 +231,9 @@ export const ENDING = {
   stillPictures: 5,
   stillFadeSeconds: 3,
 
-  /** The sound fades from normal to this level on the way in. */
+  /** In the last seconds of the flight the sound fades to this level. */
   quietLevel: 0.05,
+  hushSeconds: 17,
 
   /** How long the name is alone on the screen before the last scan is offered. */
   nameSeconds: 5,

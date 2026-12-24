@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { services, type Services } from '../services';
+import { hideToast } from '../ui/toast';
 
 export const SCENES = {
   title: 'Title',
@@ -11,6 +12,8 @@ export const SCENES = {
 } as const;
 
 export type SceneKey = (typeof SCENES)[keyof typeof SCENES];
+
+const LONGEST_FRAME = 0.1;
 
 /** What every scene in the game has in common. */
 export abstract class BaseScene extends Phaser.Scene {
@@ -26,12 +29,29 @@ export abstract class BaseScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, cleanUp);
   }
 
-  /** Fade to black, then switch to another scene. Extra calls are ignored. */
+  /**
+   * Fade to black, then switch to another scene. Extra calls are ignored. While
+   * it fades, nothing listens any more, and no window comes along.
+   */
   protected goTo(key: SceneKey, data: object = {}): void {
-    const { curtain, keys } = this.app;
+    const { curtain, keys, ui } = this.app;
     if (curtain.isBusy) return;
     keys.releaseAll();
-    void curtain.close().then(() => this.scene.start(key, data));
+    ui.setAsleep(true);
+    void curtain.close().then(() => {
+      ui.closeAll();
+      ui.setAsleep(false);
+      hideToast();
+      this.scene.start(key, data);
+    });
+  }
+
+  /**
+   * The length of a frame in seconds. After a break, such as a hidden tab, one
+   * frame can be very long. Then time simply stood still.
+   */
+  protected secondsOf(delta: number): number {
+    return Math.min(delta / 1000, LONGEST_FRAME);
   }
 
   /** Call at the end of create(), once the scene is ready to be seen. */

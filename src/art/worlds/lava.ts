@@ -1,19 +1,24 @@
 import Phaser from 'phaser';
-import { CAMERA, VIEW } from '../../config/tuning';
+import { CAMERA, MOVE, VIEW } from '../../config/tuning';
+import { relativeGravity } from '../../logic/gravity';
 import { HeatFilter } from '../../surface/heatFilter';
 import { Agate, type AgateLook } from '../agate';
 import { css, rgb } from '../color';
+import { Foreground } from '../foreground';
 import { addTagged } from '../honest';
-import { DEPTH, type ArtKit, type Living, type Moment, type WorldArt } from '../kit';
+import { DEPTH, type ArtKit, type Living, type Moment, type SkyArt, type WorldArt } from '../kit';
 import { addLand, addLedges, addStone } from '../land';
 import { Motes } from '../motes';
+import { Puffs } from '../puffs';
 import { Random } from '../random';
 import { addRidge, type RidgeLook } from '../ridges';
 import { addShelters } from '../shelters';
+import { SingingStones } from '../singingStones';
 import { paintSky, SKY_SCALE } from '../sky';
 import { Star } from '../star';
 import { STAR_LOOKS } from '../starLooks';
-import { boulder, pillar, scatterStones, standingStone } from '../stones';
+import { boulder, pillar, scatterStones } from '../stones';
+import { LavaDrops } from '../weather';
 
 /**
  * 55 Cancri e: dark rock with fire in its cracks, under a star that takes up a
@@ -77,6 +82,16 @@ const CINDERS: AgateLook = {
   crumble: 0,
   deepAt: 900,
   waves: { height: 8, width: 60 },
+  eyes: undefined,
+};
+
+/** Dark rocks and tall stones that stand behind the path. */
+const ROCKS: AgateLook = {
+  ...GROUND,
+  seed: 'furnace rocks',
+  thickness: [3, 16],
+  crumble: 0,
+  deepAt: 900,
   eyes: undefined,
 };
 
@@ -159,6 +174,12 @@ export function createLava(kit: ArtKit): WorldArt {
   const ground = new Agate(GROUND);
   const slabs = new Agate(SLABS);
   addSlabs(kit, slabs);
+  const stones = new SingingStones(
+    kit,
+    ROCKS,
+    { seam: '#ffe08a', body: '#99400f' },
+    new Random('furnace singers'),
+  );
   addShelters(kit, { roof: slabs, inside: new Agate(ALCOVES) }, LIGHT, new Random('furnace shelters'));
   addLand(kit, ground);
   addLedges(kit, slabs);
@@ -174,16 +195,40 @@ export function createLava(kit: ArtKit): WorldArt {
         size: [1.5, 4.5],
         opacity: [0.1, 0.95],
         drift: { x: 12, y: -36 },
+        gustSpeed: 160,
         sway: 20,
         shines: true,
       },
       DEPTH.air,
     ),
+    new Foreground(kit, { color: '#120a0c', isSharp: true }),
   );
-  return { star: sky.star, update: (moment) => parts.forEach((part) => part.update(moment)) };
+
+  // All stones awake: the whole land breathes out sparks.
+  const chorus = new Motes(
+    kit,
+    {
+      count: 110,
+      color: '#ffe9a8',
+      size: [3, 11],
+      opacity: [0.1, 1],
+      drift: { x: 6, y: -64 },
+      gustSpeed: 160,
+      sway: 34,
+      shines: true,
+    },
+    DEPTH.behindLand + 3,
+  );
+  chorus.strength = 0;
+  const { massEarths, radiusEarths } = kit.planet;
+  const gravity = relativeGravity(massEarths.value, radiusEarths.value) * MOVE.gravityAtOneG;
+  const puffs = new Puffs(kit, { color: '#c08a68', size: 34, seconds: 0.5, opacity: 0.55 });
+  parts.push(stones, chorus, puffs, new LavaDrops(kit, gravity));
+  const update = (moment: Moment): void => parts.forEach((part) => part.update(moment));
+  return { star: sky.star, update, stones, chorus, puffs };
 }
 
-function addSky({ scene, stage, pictures, isStill }: ArtKit): WorldArt {
+function addSky({ scene, stage, pictures, isStill }: ArtKit): SkyArt {
   const picture = pictures.paint(SKY.width / SKY_SCALE, SKY.height / SKY_SCALE, (context) =>
     paintSky(context, {
       seed: 'furnace',
@@ -287,16 +332,10 @@ function addSlabs(kit: ArtKit, stone: Agate): void {
   for (const [x, top, width] of [[3768, 352, 58], [3912, 352, 64], [4070, 414, 54], [4205, 476, 48]] as const) {
     addStone(kit, stone, pillar(random, x, top, terrain.groundY(x) + 10, width), DEPTH.behindLand - 1);
   }
-  const rock = new Agate({ ...GROUND, seed: 'furnace rocks', thickness: [3, 16], crumble: 0, deepAt: 900, eyes: undefined });
+  const rock = new Agate(ROCKS);
   const lump = (x: number, width: number, height: number): void =>
     addStone(kit, rock, boulder(random, x, terrain.groundY(x), width, height), DEPTH.behindLand);
-  const tooth = (x: number, width: number, height: number, lean: number): void =>
-    addStone(kit, rock, standingStone(random, x, terrain.groundY(x), width, height, lean), DEPTH.behindLand);
 
-  tooth(250, 120, 270, 30);
   lump(740, 170, 84);
-  tooth(1640, 80, 150, -22);
   lump(2470, 130, 60);
-  tooth(4640, 84, 190, 26);
-  lump(5480, 150, 80);
 }

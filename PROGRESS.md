@@ -20,7 +20,7 @@ wrong. If work stops halfway, start here and then read `git log`.
 
 ## Next
 
-Version 1 is finished. The robot played the whole game from New Game to the credits (15 of 15 steps), and the finished build was checked with new, broken and full saves. Ideas for a version 2 are in IDEAS.md.
+Version 1 is finished, and it had one complete review afterwards. The review added singing stones, quiet moments, weather, and music that answers the player. It also fixed every bug that was found on the way (DECISIONS.md, entries 28 to 34). The robot played the whole game from New Game to the credits again (15 of 15 steps), and the finished build was checked with new, broken and full saves. Ideas for a version 2 are in IDEAS.md.
 
 ## Known problems
 
@@ -28,4 +28,3 @@ Version 1 is finished. The robot played the whole game from New Game to the cred
 - Speed was measured on one fast computer that was slowed down on purpose, not on a real ordinary laptop.
 - Only tested in Chrome. Firefox and Safari should work, but nobody has tried them.
 - No real person has tried the landing yet. Only robots with human-like reaction times have.
-- W and the up arrow also jump, because many players try them first.

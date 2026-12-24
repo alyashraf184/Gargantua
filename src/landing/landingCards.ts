@@ -1,6 +1,7 @@
 import { AUTOPILOT_OFFER, BUMPS } from '../data/landingMessages';
 import type { LandingFault } from '../logic/lander';
 import '../styles/landingCards.css';
+import { onAnyKey } from '../ui/anyKey';
 import { button, el } from '../ui/dom';
 import type { MenuHandle, UiLayer } from '../ui/uiLayer';
 
@@ -13,6 +14,9 @@ export interface BumpCard {
   onAutopilot: () => void;
   onEscape: () => void;
 }
+
+/** Somebody who is still tapping the engine key must not miss the card. */
+const SETTLE_MS = 650;
 
 /** A joke, what went wrong, one tip, and straight back into the air. */
 export function openBumpCard(ui: UiLayer, card: BumpCard): MenuHandle {
@@ -37,6 +41,7 @@ export function openBumpCard(ui: UiLayer, card: BumpCard): MenuHandle {
       ),
     ),
     {
+      settleMs: SETTLE_MS,
       onEscape: card.onEscape,
       // The engine keys also start the next try, because the fingers are already there.
       onKey: (code) => {
@@ -79,13 +84,4 @@ export function openDownBanner(
     ),
     { onEscape: onContinue, onKey: onAnyKey(onContinue) },
   );
-}
-
-/** Letters, numbers, arrows, Space and Enter. Leaves keys like F5 to the browser. */
-function onAnyKey(action: () => void): (code: string) => boolean {
-  return (code) => {
-    if (!/^(Key|Digit|Numpad|Arrow|Space|Enter)/.test(code)) return false;
-    action();
-    return true;
-  };
 }

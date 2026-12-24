@@ -37,7 +37,7 @@ export function bonusPages({ endingSeen }: Pick<SaveStore, 'endingSeen'>): Extra
 }
 
 /** The extra logbook page itself. */
-export function buildBonusPage(): HTMLElement {
+function buildBonusPage(): HTMLElement {
   return el(
     'article',
     { className: 'bonus-page' },

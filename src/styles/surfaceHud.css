@@ -1,11 +1,23 @@
 .hud {
   position: absolute;
   inset: 0;
-  animation: fade 0.5s ease-out;
+  /* First the view and the name of the planet, then the boxes. */
+  animation: fade 0.9s ease-out 3.4s backwards;
+  transition: opacity 0.35s ease;
+}
+
+/* Somebody sits down to look at the sky. The boxes can wait. */
+.hud--quiet {
+  opacity: 0;
+  transition: opacity 2.5s ease;
+}
+
+/* Nobody should press a button that cannot be seen. */
+.hud--quiet .hud__buttons {
+  pointer-events: none;
 }
 
 /* Browsers hide [hidden] elements, unless a "display" rule says otherwise. */
-.hud[hidden],
 .hud__legend[hidden],
 .hud__prompt[hidden] {
   display: none;

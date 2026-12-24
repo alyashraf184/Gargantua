@@ -34,13 +34,17 @@ export const drawSunset: DrawTarget = ({ kit, x, y, world }) => {
     draw: (context) => {
       for (const arc of [...ARCS].reverse()) {
         const path = arcPath(arc);
-        const light = context.createLinearGradient(0, SIZE.height - arc.tall, 0, SIZE.height);
-        light.addColorStop(0, css(rgb('#ffcf96'), 0.02));
-        light.addColorStop(1, css(rgb('#ff9a5a'), 0.2));
-        context.fillStyle = light;
+        // Both melt away toward the ground. From high up you can see below the
+        // horizon, and a straight lower edge would look like a cut.
+        const fade = (stops: readonly (readonly [at: number, color: string, solid: number])[]) => {
+          const light = context.createLinearGradient(0, SIZE.height - arc.tall, 0, SIZE.height - 6);
+          for (const [at, color, solid] of stops) light.addColorStop(at, css(rgb(color), solid));
+          return light;
+        };
+        context.fillStyle = fade([[0, '#ffcf96', 0.02], [0.62, '#ff9a5a', 0.17], [1, '#ff9a5a', 0]]);
         context.fill(path);
         context.lineWidth = 1.6;
-        context.strokeStyle = css(rgb('#ffe3bd'), 0.3);
+        context.strokeStyle = fade([[0, '#ffe3bd', 0.3], [0.7, '#ffe3bd', 0.3], [1, '#ffe3bd', 0]]);
         context.stroke(path);
       }
     },

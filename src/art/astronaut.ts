@@ -20,6 +20,8 @@ export interface Pose {
   weight: number;
   /** 0 to 1: the arm holds up the scanner. */
   scan: number;
+  /** 0 is standing, 1 is sitting on the ground and looking up. */
+  rest: number;
   /** Seconds, for breathing and blinking. */
   time: number;
   /** The scarf, from the neck to its tip. Same coordinates as the body. */
@@ -75,14 +77,21 @@ export const WIRE_SUIT: AstronautColors = {
 const THIGH = 8.8;
 const SHIN = 8.8;
 const HIP_HEIGHT = 18;
+/** How high the hips are when sitting. */
+const SITTING_HEIGHT = 5.5;
 
 export function drawAstronaut(context: CanvasRenderingContext2D, pose: Pose, colors: AstronautColors): void {
   const lightness = 1 - pose.weight;
   const bounce = -Math.cos(pose.step * 4 * Math.PI) * (0.7 + lightness * 1.3) * pose.pace;
   const breath = Math.sin(pose.time * 1.8) * 0.45 * (1 - pose.pace);
   const grounded = 1 - pose.air;
-  const hip = -HIP_HEIGHT + pose.squash * 7 + pose.weight * 1.4 + (bounce + breath) * grounded;
-  const lean = pose.pace * (0.08 + pose.weight * 0.13) * grounded + pose.squash * 0.14 + pose.air * 0.06;
+  const upright = -HIP_HEIGHT + pose.squash * 7 + pose.weight * 1.4 + (bounce + breath) * grounded;
+  const hip = upright + (-SITTING_HEIGHT - upright) * pose.rest;
+  const lean =
+    pose.pace * (0.08 + pose.weight * 0.13) * grounded +
+    pose.squash * 0.14 +
+    pose.air * 0.06 -
+    pose.rest * (0.2 + Math.sin(pose.time * 1.1) * 0.012);
 
   context.lineCap = 'round';
   context.lineJoin = 'round';
@@ -100,7 +109,7 @@ export function drawAstronaut(context: CanvasRenderingContext2D, pose: Pose, col
   drawLeg(context, colors, hip, frontFoot, colors.suit);
   inBody(context, hip, lean, () => {
     drawTorso(context, colors);
-    drawHelmet(context, colors);
+    drawHelmet(context, colors, pose.rest * -0.16);
     const angles = armAngles(pose, -swing);
     const raised = { upper: -1.25, lower: -1.7 };
     const upper = angles.upper + (raised.upper - angles.upper) * pose.scan;
@@ -129,7 +138,8 @@ function footPlace(pose: Pose, offset: number): Point {
     : { x: reach * (2 * t * t * (3 - 2 * t) - 1), y: -lift * Math.sin(Math.PI * t) };
 
   const isFront = offset === 0;
-  const standing = { x: isFront ? 4 : -4.5, y: 0 };
+  const upright = { x: isFront ? 4 : -4.5, y: 0 };
+  const standing = blend(upright, { x: isFront ? 12.5 : 16.5, y: 0 }, pose.rest);
   const rising = isFront ? { x: 1, y: -1 } : { x: -7, y: 1 };
   const falling = isFront ? { x: 6, y: -5 } : { x: -5, y: -2 };
   const flying = blend(rising, falling, (pose.fall + 1) / 2);
@@ -139,9 +149,12 @@ function footPlace(pose: Pose, offset: number): Point {
 function armAngles(pose: Pose, swing: number): { upper: number; lower: number } {
   // Angles from hanging straight down. Positive swings backward.
   const floating = 0.5 + pose.fall * 0.6;
+  const upper = swing + 0.12 + pose.air * floating * Math.sign(swing || 1);
+  const lower = swing - 0.35 - pose.pace * 0.35 - pose.air * 0.3;
+  // Sitting, the hands lie on the ground behind the back.
   return {
-    upper: swing + 0.12 + pose.air * floating * Math.sign(swing || 1),
-    lower: swing - 0.35 - pose.pace * 0.35 - pose.air * 0.3,
+    upper: upper + (0.85 - upper) * pose.rest,
+    lower: lower + (0.5 - lower) * pose.rest,
   };
 }
 
@@ -254,9 +267,14 @@ function drawTorso(context: CanvasRenderingContext2D, colors: AstronautColors): 
   if (colors.net) netLines(context, colors.net, [[-8, -8, 8, -16], [-8, -8, 8, -3], [8, -16, 2, 2]]);
 }
 
-function drawHelmet(context: CanvasRenderingContext2D, colors: AstronautColors): void {
+/** @param tilt below zero looks up. */
+function drawHelmet(context: CanvasRenderingContext2D, colors: AstronautColors, tilt: number): void {
   const x = 1.4;
   const y = -30.6;
+  context.save();
+  context.translate(x, y + 12);
+  context.rotate(tilt);
+  context.translate(-x, -y - 12);
   const shell = context.createRadialGradient(x - 5, y - 6, 2, x, y, 17);
   shell.addColorStop(0, colors.suit);
   shell.addColorStop(0.6, colors.suit);
@@ -279,6 +297,7 @@ function drawHelmet(context: CanvasRenderingContext2D, colors: AstronautColors):
 
   if (colors.net) {
     netLines(context, colors.net, [[x - 14, y, x - 3, y - 7], [x - 14, y, x - 3, y + 8], [x - 5, y - 13, x - 3, y - 7], [x - 6, y + 12, x - 3, y + 8]]);
+    context.restore();
     return;
   }
   // A small reflection makes it look like glass.
@@ -286,6 +305,7 @@ function drawHelmet(context: CanvasRenderingContext2D, colors: AstronautColors):
   context.ellipse(x + 2, y - 3.6, 3.4, 1.7, -0.5, 0, Math.PI * 2);
   context.fillStyle = 'rgba(255, 255, 255, 0.75)';
   context.fill();
+  context.restore();
 }
 
 function drawScarf(

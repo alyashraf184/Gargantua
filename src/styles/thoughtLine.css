@@ -1,0 +1,20 @@
+/* What the explorer thinks. No box around it, because it is not a message. */
+.thought {
+  position: absolute;
+  right: 0;
+  bottom: calc(66px + 2.4em);
+  left: 0;
+  font-family: var(--serif);
+  font-size: 1.3em;
+  font-style: italic;
+  text-align: center;
+  text-shadow: 0 0 3px rgba(8, 5, 16, 1), 0 0 7px rgba(8, 5, 16, 1), 0 1px 14px rgba(8, 5, 16, 1), 0 0 30px rgba(8, 5, 16, 0.9);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.9s ease, transform 0.9s ease;
+}
+
+.thought--shown {
+  opacity: 1;
+  transform: none;
+}

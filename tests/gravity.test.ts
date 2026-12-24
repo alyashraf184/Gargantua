@@ -27,10 +27,10 @@ describe.each(EXPECTED)('$id', ({ id, gravity, jump }) => {
     const walker = createWalker(terrain, planet.layout.shipX);
     const startY = walker.y;
     let highest = startY;
-    stepWalker(walker, { direction: 0, jump: true }, bodyFor(planet), terrain, TICK);
+    stepWalker(walker, { direction: 0, jump: true, holdsJump: true }, bodyFor(planet), terrain, TICK);
     while (walker.standingOn === null) {
       highest = Math.min(highest, walker.y);
-      stepWalker(walker, { direction: 0, jump: false }, bodyFor(planet), terrain, TICK);
+      stepWalker(walker, { direction: 0, jump: false, holdsJump: true }, bodyFor(planet), terrain, TICK);
     }
     expect(startY - highest).toBeGreaterThan(jump - 1);
     expect(startY - highest).toBeLessThan(jump + 1);
@@ -39,12 +39,44 @@ describe.each(EXPECTED)('$id', ({ id, gravity, jump }) => {
 });
 
 describe('jumping', () => {
+  /** How high a jump gets when the key is held for a number of ticks. */
+  const heightOf = (planet: (typeof PLANETS)[number], heldTicks: number): number => {
+    const terrain = terrainFor(planet);
+    const walker = createWalker(terrain, planet.layout.shipX);
+    const startY = walker.y;
+    let highest = startY;
+    let tick = 0;
+    do {
+      const input = { direction: 0, jump: tick === 0, holdsJump: tick < heldTicks } as const;
+      stepWalker(walker, input, bodyFor(planet), terrain, TICK);
+      highest = Math.min(highest, walker.y);
+      tick++;
+    } while (walker.standingOn === null);
+    return startY - highest;
+  };
+
+  it('gets lower when the key is let go early, but never tiny', () => {
+    for (const planet of PLANETS) {
+      const full = heightOf(planet, 1000);
+      const tap = heightOf(planet, 6);
+      expect(tap).toBeLessThanOrEqual(full);
+      // On the heavy planet even the full jump is lower than the shortest one elsewhere.
+      expect(tap).toBeGreaterThan(Math.min(full - 0.01, MOVE.shortestJump));
+    }
+  });
+
+  it('leaves clearly different jumps to choose from on the light planets', () => {
+    for (const planet of PLANETS.filter((it) => it.id.startsWith('trappist'))) {
+      expect(heightOf(planet, 6)).toBeLessThan(heightOf(planet, 1000) * 0.75);
+    }
+  });
+
   it('uses the same takeoff speed on every planet', () => {
     for (const planet of PLANETS) {
       const terrain = terrainFor(planet);
       const walker = createWalker(terrain, planet.layout.shipX);
       const body = bodyFor(planet);
-      stepWalker(walker, { direction: 0, jump: true }, body, terrain, TICK);
+      stepWalker(walker, { direction: 0, jump: true, holdsJump: true }, body, terrain, TICK);
       expect(walker.vy - body.gravity * TICK).toBeCloseTo(-MOVE.takeoffSpeed, 6);
     }
   });

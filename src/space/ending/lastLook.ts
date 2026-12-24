@@ -41,7 +41,7 @@ export function inviteLastLook(stage: Stage): Promise<void> {
  * all along.
  */
 export async function lookThrough(stage: Stage): Promise<void> {
-  const { app, director, isStill, scene, view } = stage;
+  const { app, director, scene, view } = stage;
   const wires = new WireFunnel(scene);
   const labels = starLabels();
   const removeLabels = app.ui.attach(labels.element);
@@ -54,29 +54,32 @@ export async function lookThrough(stage: Stage): Promise<void> {
   app.audio.setRealityView(true);
 
   const end = revealAt(ENDING.revealSeconds);
-  if (isStill) {
-    crossfade(scene, ENDING.revealSeconds * 0.7, () => {
-      view.showReveal(end);
-      wires.show(1);
-    });
-    labels.place(0);
-    await director.playFor(ENDING.revealSeconds, (passed) => {
-      labels.fade(revealAt(passed).labels);
-    });
-  } else {
-    await director.playFor(ENDING.revealSeconds, (passed) => {
-      const state = revealAt(passed);
-      view.showReveal(state);
-      wires.show(state.wire);
-      labels.place(state.bend);
-      labels.fade(state.labels);
-    });
-  }
+  let hasFaded = false;
+  await director.playFor(ENDING.revealSeconds, (passed) => {
+    const state = revealAt(passed);
+    labels.fade(state.labels);
+    if (hasFaded) return;
+    if (stage.isStill) {
+      // No gliding: one slow fade to the picture at the end of it.
+      hasFaded = true;
+      labels.place(0);
+      crossfade(scene, Math.max(1, (ENDING.revealSeconds - passed) * 0.7), () => {
+        view.showReveal(end);
+        wires.show(1);
+      });
+      return;
+    }
+    view.showReveal(state);
+    wires.show(state.wire);
+    labels.place(state.bend);
+  });
 
   await director.wait(ENDING.holdSeconds);
 
-  // The wires go. The stars stay, and the sound opens up again.
+  // The wires go. The stars stay, and now the whole orchestra is there. If the
+  // player took a break on the way, it waits no longer and jumps to this moment.
   app.audio.setRealityView(false);
+  app.audio.arrive();
   await director.playFor(2.5, (passed) => {
     wires.show(1 - passed / 2.5);
     labels.fade(1 - passed / 2.5);

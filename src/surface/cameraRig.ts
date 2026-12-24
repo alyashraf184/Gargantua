@@ -1,4 +1,4 @@
-import { CAMERA, VIEW } from '../config/tuning';
+import { CAMERA, REST, VIEW } from '../config/tuning';
 
 type Camera = Phaser.Cameras.Scene2D.Camera;
 
@@ -7,6 +7,13 @@ export class CameraRig {
   private x: number;
   private y: number;
   private ahead = 0;
+  /** 0 is the usual view. 1 is closer and a little higher, for a quiet moment. */
+  private calm = 0;
+  /** A landing pushes the view down a bit, and a soft spring brings it back. */
+  private dip = 0;
+  private dipSpeed = 0;
+  /** The way down from the sky after an arrival. */
+  private arrival = { height: 0, seconds: 1, age: 1 };
 
   constructor(
     private readonly cameras: readonly Camera[],
@@ -24,7 +31,28 @@ export class CameraRig {
   }
 
   get scrollY(): number {
-    return clamp(this.y - CAMERA.feetLine, 0, this.world.height - VIEW.height);
+    const lowest = this.world.height - VIEW.height;
+    const usual = clamp(this.y - CAMERA.feetLine, 0, lowest);
+    const { height, seconds, age } = this.arrival;
+    // Fast at first and then slower and slower, like something that lands.
+    const above = height * (1 - Math.min(1, age / seconds)) ** 3;
+    return Math.min(lowest, usual - above - this.calm * REST.lookUp + this.dip);
+  }
+
+  /** Begins high above the ground and glides down. */
+  arriveFrom(height: number, seconds: number): void {
+    this.arrival = { height, seconds, age: 0 };
+    this.place();
+  }
+
+  /** @param strength 1 is the hardest possible landing. */
+  bump(strength: number): void {
+    this.dipSpeed += strength * CAMERA.dip;
+  }
+
+  /** @param calm 0 is the usual view, 1 is the view for a quiet moment. */
+  setCalm(calm: number): void {
+    this.calm = calm;
   }
 
   follow(target: { x: number; y: number }, walking: -1 | 0 | 1, seconds: number): void {
@@ -34,6 +62,13 @@ export class CameraRig {
     this.x += (target.x - this.x) * shareX;
     this.y += (target.y - this.y) * shareY;
     this.ahead += (walking * CAMERA.lookAhead - this.ahead) * shareX * 0.4;
+    this.arrival.age += seconds;
+    // Small steps keep the spring calm, even if one frame takes very long.
+    for (let left = Math.min(seconds, 0.1); left > 0; left -= 1 / 120) {
+      const step = Math.min(left, 1 / 120);
+      this.dipSpeed += (-CAMERA.dipSpring * this.dip - CAMERA.dipBrake * this.dipSpeed) * step;
+      this.dip += this.dipSpeed * step;
+    }
     this.place();
   }
 
@@ -46,7 +81,8 @@ export class CameraRig {
   }
 
   private place(): void {
-    for (const camera of this.cameras) camera.setScroll(this.scrollX, this.scrollY);
+    const zoom = 1 + (REST.zoom - 1) * this.calm;
+    for (const camera of this.cameras) camera.setScroll(this.scrollX, this.scrollY).setZoom(zoom);
   }
 }
 

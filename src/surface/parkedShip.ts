@@ -22,8 +22,8 @@ export class ParkedShip {
     const { shipX } = planet.layout;
     this.groundY = terrain.groundY(shipX);
     const isStarOnTheLeft = world.star().x < VIEW.width / 2;
-    const painted = createShip(scene, { style: 'painted', calm: isStill() });
-    const wire = createShip(scene, { style: 'wire', calm: isStill() });
+    const painted = createShip(scene, { style: 'painted', calm: isStill });
+    const wire = createShip(scene, { style: 'wire', calm: isStill });
     painted.setStarlight(STARLIGHT[planet.terrain], isStarOnTheLeft ? 'left' : 'right');
     stage.addPainted(painted, DEPTH.ship);
     stage.addHonest(wire, DEPTH.ship);
