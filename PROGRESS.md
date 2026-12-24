@@ -13,14 +13,14 @@ wrong. If work stops halfway, start here and then read `git log`.
 - [x] 6. Logbook and saving
 - [x] 7. Star map and landing
 - [x] 8. Reality View
-- [ ] 9. Art
+- [x] 9. Art
 - [ ] 10. Sound and ending
 - [ ] 11. Accessibility and performance
 - [ ] 12. Final playthrough and release
 
 ## Next
 
-Milestone 9: a last critical look at all the art.
+Milestone 10: connect the sound engine, compose real music for every place, and check the ending with sound.
 
 ## Known problems
 
