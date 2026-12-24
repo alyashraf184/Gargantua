@@ -1,0 +1,178 @@
+import { VIEW } from '../config/tuning';
+
+export interface MenuOptions {
+  /** What the Esc key does while this menu is on top. */
+  onEscape?: () => void;
+  /** Extra keys this menu listens to. Return true if the key was used. */
+  onKey?: (code: string) => boolean;
+}
+
+export interface MenuHandle {
+  readonly element: HTMLElement;
+  readonly isOpen: boolean;
+  close(): void;
+}
+
+interface OpenMenu extends MenuOptions {
+  element: HTMLElement;
+  /** What had keyboard focus before, so we can give it back on close. */
+  previousFocus: Element | null;
+}
+
+const FOCUSABLE = 'button:not([disabled]), a[href], input:not([disabled])';
+
+const ARROWS: Record<string, { x: number; y: number }> = {
+  ArrowLeft: { x: -1, y: 0 },
+  ArrowRight: { x: 1, y: 0 },
+  ArrowUp: { x: 0, y: -1 },
+  ArrowDown: { x: 0, y: 1 },
+};
+
+/**
+ * The layer of real HTML that sits on top of the game picture.
+ *
+ * Menus and text are HTML instead of drawings because HTML text stays sharp at
+ * any size, links work, and keyboards and screen readers already understand it.
+ */
+export class UiLayer {
+  private readonly menus: OpenMenu[] = [];
+
+  constructor(private readonly root: HTMLElement) {
+    // "capture" means we see each key before the game does.
+    window.addEventListener('keydown', this.handleKey, { capture: true });
+  }
+
+  /** While a menu is open, the game itself must not react to keys. */
+  get isMenuOpen(): boolean {
+    return this.menus.length > 0;
+  }
+
+  /** Show something that never takes the keyboard, like the scan counter. */
+  attach(element: HTMLElement): () => void {
+    this.root.append(element);
+    return () => element.remove();
+  }
+
+  /** Show a menu, card or window. The newest one gets the keyboard. */
+  openMenu(element: HTMLElement, options: MenuOptions = {}): MenuHandle {
+    const menu: OpenMenu = { ...options, element, previousFocus: document.activeElement };
+    this.menus.push(menu);
+    this.root.append(element);
+    this.focusFirst(element);
+
+    const close = (): void => {
+      const index = this.menus.indexOf(menu);
+      if (index === -1) return;
+      this.menus.splice(index, 1);
+      element.remove();
+      if (menu.previousFocus instanceof HTMLElement && menu.previousFocus.isConnected) {
+        menu.previousFocus.focus({ preventScroll: true });
+      }
+    };
+
+    const menus = this.menus;
+    return {
+      element,
+      close,
+      get isOpen() {
+        return menus.includes(menu);
+      },
+    };
+  }
+
+  /** Lay the HTML exactly over the game picture, whatever the window size. */
+  fitTo(canvas: HTMLCanvasElement): void {
+    const box = canvas.getBoundingClientRect();
+    const scale = box.width / VIEW.width;
+    this.root.style.transform = `translate(${box.left}px, ${box.top}px) scale(${scale})`;
+  }
+
+  private focusFirst(element: HTMLElement): void {
+    const preferred = element.querySelector<HTMLElement>('[data-autofocus]');
+    (preferred ?? element.querySelector<HTMLElement>(FOCUSABLE))?.focus({ preventScroll: true });
+  }
+
+  private readonly handleKey = (event: KeyboardEvent): void => {
+    const menu = this.menus.at(-1);
+    if (!menu || event.ctrlKey || event.metaKey || event.altKey) return;
+
+    // A key held down since before the menu opened must not press its buttons.
+    if (event.repeat && (event.code === 'Space' || event.code === 'Enter')) {
+      event.preventDefault();
+      return;
+    }
+
+    if (event.code === 'Escape') {
+      event.preventDefault();
+      if (!event.repeat) menu.onEscape?.();
+      return;
+    }
+
+    if (!event.repeat && menu.onKey?.(event.code)) {
+      event.preventDefault();
+      return;
+    }
+
+    const direction = ARROWS[event.code];
+    const onSlider = event.target instanceof HTMLInputElement && event.target.type === 'range';
+    if (direction && !(onSlider && direction.x !== 0)) {
+      if (this.moveFocus(menu.element, direction)) event.preventDefault();
+      return;
+    }
+
+    if (event.code === 'Tab') this.keepFocusInside(menu.element, event);
+  };
+
+  /** Arrow keys jump to the nearest button in that direction. */
+  private moveFocus(menu: HTMLElement, direction: { x: number; y: number }): boolean {
+    const items = [...menu.querySelectorAll<HTMLElement>(FOCUSABLE)];
+    const current = items.find((item) => item === document.activeElement);
+    if (!current) {
+      items[0]?.focus();
+      return items.length > 0;
+    }
+
+    const from = centerOf(current);
+    let best: HTMLElement | undefined;
+    let bestScore = Infinity;
+    for (const item of items) {
+      if (item === current) continue;
+      const to = centerOf(item);
+      const forward = (to.x - from.x) * direction.x + (to.y - from.y) * direction.y;
+      const sideways = Math.abs((to.x - from.x) * direction.y) + Math.abs((to.y - from.y) * direction.x);
+      if (forward < 1) continue;
+      const score = forward + sideways * 2;
+      if (score < bestScore) {
+        best = item;
+        bestScore = score;
+      }
+    }
+    best?.focus();
+    return best !== undefined;
+  }
+
+  /** Tab must not wander off to things hidden behind the menu. */
+  private keepFocusInside(menu: HTMLElement, event: KeyboardEvent): void {
+    const items = [...menu.querySelectorAll<HTMLElement>(FOCUSABLE)];
+    const first = items[0];
+    const last = items.at(-1);
+    if (!first || !last) {
+      event.preventDefault();
+      return;
+    }
+    const active = document.activeElement;
+    const inside = active instanceof HTMLElement && menu.contains(active);
+    if (!inside || (!event.shiftKey && active === last)) {
+      event.preventDefault();
+      first.focus();
+    } else if (event.shiftKey && active === first) {
+      event.preventDefault();
+      last.focus();
+    }
+  }
+}
+
+function centerOf(element: HTMLElement): { x: number; y: number } {
+  const box = element.getBoundingClientRect();
+  return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+}

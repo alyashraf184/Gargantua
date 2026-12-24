@@ -1,0 +1,15 @@
+# Downloaded packages. "npm install" brings them back, so they are never saved in git.
+node_modules/
+
+# The finished build. "npm run build" makes it again.
+dist/
+
+# Screenshots and logs made by the automatic playtest.
+playtest-output/
+
+# Editor and app settings that belong to one computer, not to the project.
+.claude/
+.vscode/
+*.log
+.DS_Store
+Thumbs.db

@@ -1,0 +1,87 @@
+:root {
+  color-scheme: dark;
+  --ink: #f6efe6;
+  --ink-soft: #c9c2d3;
+  --panel: rgba(12, 10, 24, 0.86);
+  --line: rgba(246, 239, 230, 0.22);
+  --accent: #ffb27a;
+  --text: 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: #07060d;
+  color: var(--ink);
+  font-family: var(--text);
+}
+
+#stage,
+#game {
+  position: fixed;
+  inset: 0;
+}
+
+/* Always laid out as 1280x720, then scaled by code to match the picture. */
+#ui {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1280px;
+  height: 720px;
+  transform-origin: 0 0;
+  pointer-events: none;
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.curtain {
+  position: absolute;
+  inset: 0;
+  background: #07060d;
+  opacity: 1;
+  pointer-events: none;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  pointer-events: auto;
+}
+
+.menu {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.button {
+  min-width: 240px;
+  padding: 10px 24px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: var(--accent);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}

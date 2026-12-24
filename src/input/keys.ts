@@ -1,0 +1,75 @@
+/** Things the player can do. The game asks about these, never about real keys. */
+export type Action =
+  | 'left'
+  | 'right'
+  | 'jump'
+  | 'thrust'
+  | 'scan'
+  | 'logbook'
+  | 'reality'
+  | 'pause';
+
+/**
+ * Which key does what. The names are key positions on the keyboard, so the
+ * WASD cluster stays in the same place on every keyboard layout.
+ */
+const BINDINGS: Readonly<Record<string, readonly Action[]>> = {
+  KeyA: ['left'],
+  ArrowLeft: ['left'],
+  KeyD: ['right'],
+  ArrowRight: ['right'],
+  Space: ['jump', 'thrust'],
+  KeyW: ['jump', 'thrust'],
+  ArrowUp: ['jump', 'thrust'],
+  KeyE: ['scan'],
+  KeyL: ['logbook'],
+  KeyR: ['reality'],
+  Escape: ['pause'],
+};
+
+/** Remembers which game keys are down, and which were pressed a moment ago. */
+export class Keys {
+  private readonly held = new Set<string>();
+  private readonly fresh = new Set<Action>();
+
+  /** @param isBlocked says when to ignore new presses, for example in a menu. */
+  constructor(private readonly isBlocked: () => boolean) {
+    window.addEventListener('keydown', this.handleDown);
+    window.addEventListener('keyup', this.handleUp);
+    // If the player clicks away while walking, "key up" never reaches us.
+    window.addEventListener('blur', () => this.releaseAll());
+  }
+
+  isDown(action: Action): boolean {
+    for (const code of this.held) {
+      if (BINDINGS[code]?.includes(action)) return true;
+    }
+    return false;
+  }
+
+  /** True once per press. Asking again returns false until the next press. */
+  takePress(action: Action): boolean {
+    return this.fresh.delete(action);
+  }
+
+  releaseAll(): void {
+    this.held.clear();
+    this.fresh.clear();
+  }
+
+  private readonly handleDown = (event: KeyboardEvent): void => {
+    const actions = BINDINGS[event.code];
+    // Leave browser shortcuts such as Ctrl+R alone.
+    if (!actions || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.defaultPrevented || this.isBlocked()) return;
+
+    event.preventDefault(); // stops Space and the arrows from scrolling the page
+    if (event.repeat) return;
+    this.held.add(event.code);
+    for (const action of actions) this.fresh.add(action);
+  };
+
+  private readonly handleUp = (event: KeyboardEvent): void => {
+    this.held.delete(event.code);
+  };
+}
