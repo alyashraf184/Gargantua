@@ -1,4 +1,5 @@
 import { PLANETS } from '../data/planets';
+import { desktopApp } from '../desktopApp';
 import { countAllFound, countAllTargets } from '../logic/progress';
 import type { Services } from '../services';
 import '../styles/titleMenu.css';
@@ -46,7 +47,9 @@ export function openTitleMenu(app: Services, actions: TitleActions): MenuHandle 
 
   const menu = el('nav', { className: 'menu title__menu', attributes: { 'aria-label': 'Main menu' } });
   const note = el('p', { className: 'title__note' });
-  const settings = button('Settings', () => openSettings(app, { onSaveErased: fill }));
+  const desktop = desktopApp();
+  const always = [button('Settings', () => openSettings(app, { onSaveErased: fill }))];
+  if (desktop) always.push(button('Quit', () => desktop.quit()));
 
   /** Also runs again after the save was erased, because Continue has to go. */
   function fill(): void {
@@ -55,11 +58,11 @@ export function openTitleMenu(app: Services, actions: TitleActions): MenuHandle 
       menu.replaceChildren(
         button('Continue', actions.onContinue, 'button button--main'),
         button('New Game', askNewGame),
-        settings,
+        ...always,
       );
       note.replaceChildren(pebbles(found, total), `${found} of ${total} discoveries so far`);
     } else {
-      menu.replaceChildren(button('New Game', askNewGame, 'button button--main'), settings);
+      menu.replaceChildren(button('New Game', askNewGame, 'button button--main'), ...always);
       note.replaceChildren(save.loadStatus === 'broken' ? BROKEN_SAVE : WELCOME);
     }
   }
@@ -80,6 +83,7 @@ export function openTitleMenu(app: Services, actions: TitleActions): MenuHandle 
         ' to choose, ',
         el('kbd', { text: 'Enter' }),
         ' to go. A mouse works too.',
+        ...(desktop ? [' ', el('kbd', { text: 'F11' }), ' turns fullscreen on or off.'] : []),
       ),
     ),
   );

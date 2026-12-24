@@ -4,6 +4,9 @@ node_modules/
 # The finished build. "npm run build" makes it again.
 dist/
 
+# The Windows program. "npm run app" makes it again.
+release/
+
 # Screenshots and logs made by the automatic playtest.
 playtest-output/
 

@@ -5,21 +5,26 @@
   "description": "A cozy 2D exoplanet explorer. Fly, land, walk, scan, and find out what is real.",
   "type": "module",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.18"
   },
   "scripts": {
     "dev": "vite",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p desktop --noEmit",
     "test": "vitest run",
     "playtest": "vitest run --config tools/playtest/vitest.config.ts",
     "playtest:show": "vitest run --config tools/playtest/vitest.config.ts --mode show",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "app": "npm run build && tsc -p desktop && node tools/desktop/pack.ts",
+    "icon": "node tools/desktop/icon.ts"
   },
   "dependencies": {
     "phaser": "4.3.0"
   },
   "devDependencies": {
+    "@electron/fuses": "2.1.3",
+    "@electron/packager": "20.3.1",
+    "electron": "45.8.2",
     "playwright-core": "1.66.1",
     "typescript": "7.1.2",
     "vite": "8.4.5",

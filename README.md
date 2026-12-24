@@ -11,7 +11,7 @@ planets takes about 20 to 30 minutes.
 
 ## Run the game
 
-You need [Node.js](https://nodejs.org) 22.12 or newer. Node.js runs the tools that
+You need [Node.js](https://nodejs.org) 22.18 or newer. Node.js runs the tools that
 turn our code into a web page. Open a terminal in this folder, then:
 
 ```

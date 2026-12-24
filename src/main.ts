@@ -3,6 +3,7 @@ import './styles/base.css';
 import Phaser from 'phaser';
 import { WebAudio } from './audio/webAudio';
 import { VIEW } from './config/tuning';
+import { desktopApp } from './desktopApp';
 import { Keys } from './input/keys';
 import { SaveStore } from './logic/save';
 import { SettingsStore } from './logic/settings';
@@ -16,6 +17,7 @@ import { TravelScene } from './scenes/travelScene';
 import { provideServices, services } from './services';
 import { Curtain } from './ui/curtain';
 import { canPaint, explainNoPicture } from './ui/noPicture';
+import { hideIdleMouse } from './ui/shyMouse';
 import { UiLayer } from './ui/uiLayer';
 
 function pageElement(id: string): HTMLElement {
@@ -50,6 +52,10 @@ provideServices({
 const unlockAudio = (): void => audio.unlock();
 window.addEventListener('keydown', unlockAudio, { once: true, capture: true });
 window.addEventListener('pointerdown', unlockAudio, { once: true, capture: true });
+// Only browsers forbid sound before the first key. In the program, the music starts at once.
+if (desktopApp()) unlockAudio();
+
+hideIdleMouse(document.documentElement);
 
 if (canPaint()) startGame();
 else explainNoPicture(pageElement('stage'));
