@@ -54,6 +54,11 @@ export class ExplorerView {
     this.resetScarf();
   }
 
+  /** The explorer has climbed into the ship. */
+  hide(): void {
+    for (const image of this.images) image.setVisible(false);
+  }
+
   /** The scarf must not stretch across the world when the explorer is moved. */
   resetScarf(): void {
     const { drawX: x, drawY: y } = this.explorer;

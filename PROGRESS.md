@@ -12,7 +12,7 @@ wrong. If work stops halfway, start here and then read `git log`.
 - [x] 5. Scanning
 - [x] 6. Logbook and saving
 - [x] 7. Star map and landing
-- [ ] 8. Reality View
+- [x] 8. Reality View
 - [ ] 9. Art
 - [ ] 10. Sound and ending
 - [ ] 11. Accessibility and performance
@@ -20,7 +20,7 @@ wrong. If work stops halfway, start here and then read `git log`.
 
 ## Next
 
-Milestone 8: check all three looks of Reality View everywhere, and let the ship take off when you leave.
+Milestone 9: a last critical look at all the art.
 
 ## Known problems
 

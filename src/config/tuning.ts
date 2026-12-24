@@ -89,6 +89,12 @@ export const SHIP = {
   reach: 80,
   /** How long the scan key must be held for that. */
   boardSeconds: 0.8,
+  /** The engine runs this long before the ship leaves the ground. */
+  engineSeconds: 0.3,
+  /** How quickly it climbs then, in pixels per second, every second. */
+  liftOff: 620,
+  /** You see this much of the start before the screen fades to the star map. */
+  leaveSeconds: 1.1,
 } as const;
 
 export const CAMERA = {

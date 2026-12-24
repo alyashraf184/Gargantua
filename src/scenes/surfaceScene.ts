@@ -1,4 +1,4 @@
-import { MOVE, VIEW } from '../config/tuning';
+import { MOVE, SHIP, VIEW } from '../config/tuning';
 import { PLANETS, planetById } from '../data/planets';
 import type { ScanTarget } from '../data/types';
 import type { ArtKit, Moment, WorldArt } from '../art/kit';
@@ -13,7 +13,7 @@ import { CameraRig } from '../surface/cameraRig';
 import { Explorer } from '../surface/explorer';
 import { ExplorerView } from '../surface/explorerView';
 import { honestLabels } from '../surface/honestLabels';
-import { addParkedShip } from '../surface/parkedShip';
+import { ParkedShip } from '../surface/parkedShip';
 import { Scanning } from '../surface/scanning';
 import { Stage } from '../surface/stage';
 import { Suit } from '../surface/suit';
@@ -33,6 +33,7 @@ export interface SurfaceData {
 export class SurfaceScene extends BaseScene {
   private kit!: ArtKit;
   private world!: WorldArt;
+  private ship!: ParkedShip;
   private explorer!: Explorer;
   private figure!: ExplorerView;
   private rig!: CameraRig;
@@ -44,6 +45,8 @@ export class SurfaceScene extends BaseScene {
   private elapsed = 0;
   /** True while the suit brings the player back to the ship. */
   private isReturning = false;
+  /** True once the player is on board and the ship takes off. */
+  private isLeaving = false;
   private hasLeftShip = false;
   /** Kept between planets, so nothing is taught twice. */
   private readonly practice: Practice = {
@@ -71,10 +74,11 @@ export class SurfaceScene extends BaseScene {
     };
     this.elapsed = 0;
     this.isReturning = false;
+    this.isLeaving = false;
     this.hasLeftShip = false;
 
     this.world = CREATE_WORLD[planet.terrain](this.kit);
-    addParkedShip(this.kit, this.world);
+    this.ship = new ParkedShip(this.kit, this.world);
     this.scanning = new Scanning(this.kit, this.world, audio);
     this.explorer = new Explorer(planet, this.kit.terrain);
     this.figure = new ExplorerView(this.kit, this.explorer);
@@ -100,7 +104,7 @@ export class SurfaceScene extends BaseScene {
 
   override update(_time: number, delta: number): void {
     const seconds = delta / 1000;
-    const isWaiting = this.app.ui.isMenuOpen || this.isReturning;
+    const isWaiting = this.app.ui.isMenuOpen || this.isReturning || this.isLeaving;
     const stepped = !isWaiting && this.play(seconds);
     this.draw(seconds, stepped);
   }
@@ -125,7 +129,7 @@ export class SurfaceScene extends BaseScene {
     const finished = scanning.act(seconds, walker, keys.isDown('scan'));
     this.hasLeftShip ||= scanning.nearby?.kind !== 'ship';
     if (finished?.kind === 'target') this.finishScan(finished.target);
-    else if (finished?.kind === 'ship') this.goTo(SCENES.starMap);
+    else if (finished?.kind === 'ship') this.board();
     else if (this.suit.update(seconds, walker.x, walker.y)) void this.returnToShip();
     else if (keys.takePress('reality')) this.toggleReality();
     else if (keys.takePress('logbook')) this.showLogbook();
@@ -153,12 +157,14 @@ export class SurfaceScene extends BaseScene {
     const { scans } = this.app.save;
     const isComplete = isPlanetComplete(planet, scans);
     this.world.update(moment);
+    this.ship.update(seconds);
     scanning.draw(moment, (id) => (id === 'ship' ? isComplete : !scans.has(id)));
     stage.update(seconds, { x: x - scrollX, y: y - scrollY - 30 });
 
     this.hud.setComfort(this.suit.level, this.suit.place);
-    this.hud.setPrompt(choosePrompt(this.situation(isComplete), this.practice));
-    const isHonest = stage.isRealityOn && stage.realityAmount > 0.6;
+    if (this.isLeaving) this.hud.setPrompt(null);
+    else this.hud.setPrompt(choosePrompt(this.situation(isComplete), this.practice));
+    const isHonest = stage.isRealityOn && stage.realityAmount > 0.6 && !this.isLeaving;
     const spotOf = (target: ScanTarget) => scanning.spotOf(target.id, moment);
     const isFound = (target: ScanTarget): boolean => scans.has(target.id);
     this.labels.update(isHonest ? honestLabels(this.kit, moment, spotOf, isFound) : []);
@@ -199,6 +205,18 @@ export class SurfaceScene extends BaseScene {
       }
     };
     openScanCard(this.app, target, { found, total, isNew, onClose });
+  }
+
+  /** Climb in and take off. The star map is waiting. */
+  private board(): void {
+    const { audio, settings } = this.app;
+    if (settings.values.reducedMotion) return this.goTo(SCENES.starMap);
+    this.isLeaving = true;
+    this.scanning.letGo();
+    this.figure.hide();
+    this.ship.liftOff();
+    audio.setLoop('thruster', 1);
+    this.time.delayedCall(SHIP.leaveSeconds * 1000, () => this.goTo(SCENES.starMap));
   }
 
   /** The suit had enough. Fade out, wake up at the ship, and keep every scan. */

@@ -56,6 +56,11 @@ export class Scanning {
     return this.nearby;
   }
 
+  /** The player turns to something else, so the ring goes away. */
+  letGo(): void {
+    this.nearby = undefined;
+  }
+
   /** @param isWanted whether something should have a floating sign above it. */
   draw(moment: Moment, isWanted: (id: ScanTarget['id'] | typeof SHIP_ID) => boolean): void {
     const near = idOf(this.nearby);
