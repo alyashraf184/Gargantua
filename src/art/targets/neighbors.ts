@@ -1,11 +1,9 @@
-import { SYSTEMS } from '../../data/planets';
-import { innerNeighbors } from '../../logic/neighbors';
+import { systemOf } from '../../data/planets';
+import { ENLARGED, innerNeighbors } from '../../logic/neighbors';
 import { DEPTH, type DrawTarget } from '../kit';
 import { paintPlanet, type PlanetLook } from '../planetDisc';
 import { addLookout } from '../props';
 
-/** They are drawn this many times wider than they would look. The logbook says so. */
-const ENLARGED = 2.2;
 /** Pixels on the screen for one degree of distance from the star. */
 const SPREAD = 10.6;
 /** All orbits lie almost in one plane, so the planets form a line in the sky. */
@@ -29,11 +27,9 @@ export const drawNeighbors: DrawTarget = ({ kit, x, y, world }) => {
   const { scene, stage, pictures, planet } = kit;
   addLookout(kit, x + 40, y, false);
 
-  const system = SYSTEMS.find(({ id }) => id === planet.system);
-  if (!system) throw new Error(`${planet.name} has no star system.`);
   const starWidth = world.star().radius * 2;
 
-  const neighbors = innerNeighbors(planet, system).map((neighbor, i, all) => {
+  const neighbors = innerNeighbors(planet, systemOf(planet)).map((neighbor, i, all) => {
     // Two of the inner ones are on the far side of the star, for balance.
     const side = i === 1 || i === 2 ? -1 : 1;
     const offset = neighbor.farthestDegrees * SPREAD * side;

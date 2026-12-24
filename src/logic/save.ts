@@ -78,6 +78,7 @@ export class SaveStore {
 
   addScan(id: string): void {
     this.found.add(id);
+    this.started = true;
     this.write();
   }
 

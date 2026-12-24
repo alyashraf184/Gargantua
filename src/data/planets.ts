@@ -286,8 +286,10 @@ const trappist1e: Planet = {
     },
   ],
   notes: [],
-  artNotes: [],
-  noteSources: ['nasaGreenhouse'],
+  artNotes: [
+    'We drew the star larger than life. In the real sky it would look about 4 times as wide as our Sun does from Earth.',
+  ],
+  noteSources: ['nasaGreenhouse', 'agol2021', 'nasaSun'],
 };
 
 const trappist1h: Planet = {
@@ -436,8 +438,11 @@ const trappist1h: Planet = {
     },
   ],
   notes: [],
-  artNotes: [],
-  noteSources: ['peacock2026'],
+  artNotes: [
+    'We drew the star larger than life. In the real sky it would look about twice as wide as our Sun does from Earth.',
+    'Next to the star, we made the other planets about twice as wide as they would look. Nobody has seen their surfaces, so their colors are ours.',
+  ],
+  noteSources: ['peacock2026', 'agol2021', 'nasaSun'],
 };
 
 const cancri55e: Planet = {
@@ -597,8 +602,11 @@ const cancri55e: Planet = {
   notes: [
     'Studies do not fully agree on how heavy this planet is. Some find up to about 9.4 Earth masses, which would make gravity about 2.7 times as strong as at home.',
   ],
-  artNotes: [],
-  noteSources: ['patel2024', 'archive55Cancri'],
+  artNotes: [
+    'We turned the light down a lot. Real starlight here would be more than 2,000 times as strong as sunlight on Earth.',
+    'Astronomers know of five planets around this star. You can only visit this one.',
+  ],
+  noteSources: ['patel2024', 'archive55Cancri', 'bourrier2018', 'nasaSun'],
 };
 
 /** In the order they are shown. */

@@ -4,6 +4,12 @@ const EARTH_RADII_PER_SUN = 109.2;
 /** How many Earth radii fit into one AU, the distance from Earth to the Sun. */
 const EARTH_RADII_PER_AU = 23_481;
 
+/**
+ * We draw them this many times wider than they would look next to the star. The
+ * logbook says so, in the planet's `artNotes`.
+ */
+export const ENLARGED = 2.2;
+
 /** Another planet of the same star, as seen in the sky. */
 export interface Neighbor {
   name: string;

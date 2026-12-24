@@ -75,6 +75,13 @@ describe('saving and loading', () => {
     expect(new SaveStore(storage).loadStatus).toBe('none');
   });
 
+  it('can be continued if a scan is made right after an erase', () => {
+    const save = new SaveStore(new FakeStorage());
+    save.erase();
+    save.addScan('a');
+    expect(save.exists).toBe(true);
+  });
+
   it('writes a version number', () => {
     const storage = new FakeStorage();
     new SaveStore(storage).startNewGame();

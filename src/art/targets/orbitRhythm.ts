@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { SYSTEMS } from '../../data/planets';
+import { systemOf } from '../../data/planets';
 import { css, rgb } from '../color';
 import { addTagged } from '../honest';
 import { DEPTH, ringInWorld, type DrawTarget } from '../kit';
@@ -19,9 +19,8 @@ const INNER = '#ffcf7a';
  */
 export const drawOrbitRhythm: DrawTarget = ({ kit, x, y }) => {
   const { scene, stage, pictures, planet } = kit;
-  const system = SYSTEMS.find(({ id }) => id === planet.system);
   const orbit = planet.orbitAu.value;
-  const inner = system?.planets.filter((other) => other.orbitAu < orbit).at(-1);
+  const inner = systemOf(planet).planets.filter((other) => other.orbitAu < orbit).at(-1);
   if (!inner) throw new Error(`${planet.name} has no neighbor closer to its star.`);
   const size = inner.orbitAu / orbit;
   // Kepler's law: from the size of an orbit follows how long one trip takes.

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { SYSTEMS } from '../../data/planets';
+import { systemOf } from '../../data/planets';
 import { css, rgb } from '../color';
 import { DEPTH, ringInWorld, type DrawTarget } from '../kit';
 import { addLookout } from '../props';
@@ -24,9 +24,7 @@ const YEAR = '#ffc04d';
 export const drawOrbitClock: DrawTarget = ({ kit, x, y }) => {
   const { scene, stage, pictures, planet } = kit;
   addLookout(kit, x + 40, y, false);
-  const system = SYSTEMS.find(({ id }) => id === planet.system);
-  if (!system) throw new Error(`${planet.name} has no star system.`);
-  const starRadius = (system.starRadiusSuns.value / SUNS_PER_AU / planet.orbitAu.value) * ORBIT;
+  const starRadius = (systemOf(planet).starRadiusSuns.value / SUNS_PER_AU / planet.orbitAu.value) * ORBIT;
   const share = Math.min(1, (planet.yearDays.value * 24) / HOURS);
 
   const middle = { x: x + 4, y: y - 322 };

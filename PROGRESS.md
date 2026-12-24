@@ -9,8 +9,8 @@ wrong. If work stops halfway, start here and then read `git log`.
 - [x] 2. Data and logic
 - [x] 3. Movement
 - [x] 4. Movement check
-- [ ] 5. Scanning
-- [ ] 6. Logbook and saving
+- [x] 5. Scanning
+- [x] 6. Logbook and saving
 - [ ] 7. Star map and landing
 - [ ] 8. Reality View
 - [ ] 9. Art
@@ -20,8 +20,9 @@ wrong. If work stops halfway, start here and then read `git log`.
 
 ## Next
 
-Milestone 5: scanning, with all 15 targets, the progress ring, cards and tags.
+Milestone 7: the star map, the flight to a planet, and the landing with retry and autopilot.
 
 ## Known problems
 
-None yet.
+- The ship is not drawn on the surface yet. It arrives together with the landing.
+- Sound is still silent. It arrives in milestone 10.

@@ -96,3 +96,44 @@ Measured things are visible to both cameras, so they simply stay as they are.
 
 **Why:** nothing has to be hidden, swapped or redrawn at the moment you press R,
 so it is instant and the two worlds always line up.
+
+## 12. The whole world is painted like polished agate
+
+Agate is a stone made of fine wavy bands. Every hill, rock and planet uses the
+same recipe: find out how deep a spot is inside its shape, wobble that number a
+little, and look up a color for that depth. Things made by people have a dark
+outline instead, so you can always tell them apart from the landscape.
+
+**Why:** one recipe gives three very different planets that still belong
+together, and nothing has to be drawn by hand or downloaded.
+
+## 13. One key for everything you do: hold E
+
+Holding E near a target scans it. Holding E next to the ship flies you back to
+the star map. Letting go early is never punished, the ring just empties again.
+
+**Why:** fewer keys to learn, and nobody leaves a planet by accident.
+
+## 14. Hints appear one at a time
+
+A small line at the bottom shows only the key that helps right now, for example
+"E Hold to scan" next to a target. Players who come back later do not get the
+beginner hints again.
+
+**Why:** the brief asks for short prompts in context and no wall of text.
+
+## 15. Reality View also removes what we made up about measured things
+
+The neighbor planets of TRAPPIST-1 h are measured, so they stay visible. Their
+colors and patterns are not: nobody has ever seen them. In Reality View they turn
+into plain pale balls. Things you have not scanned yet are labeled with their tag,
+but not with their name.
+
+**Why:** pillar 2, never present a guess as a fact.
+
+## 16. The logbook says what we drew differently from real life
+
+For example, the star of TRAPPIST-1 e is drawn larger than it would look. Tests
+work out the numbers in these notes again from the planet data.
+
+**Why:** pictures can be wrong facts too.

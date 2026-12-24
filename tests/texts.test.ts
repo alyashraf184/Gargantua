@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { planetById, systemOf } from '../src/data/planets';
+import { ENLARGED } from '../src/logic/neighbors';
 import { gravityOf } from './helpers';
 
 /**
@@ -142,5 +143,34 @@ describe('the writing', () => {
         expect(text, text).not.toMatch(/ {2}|—|\d°C/);
       }
     }
+  });
+});
+
+describe('the notes about what we drew differently', () => {
+  const noteOf = (planet: typeof e): string => planet.artNotes.join(' ');
+  /** How wide the star looks, compared with our Sun from Earth. */
+  const starWidth = ({ orbitAu, ...planet }: typeof e): number => {
+    const radiusKm = systemOf({ orbitAu, ...planet }).starRadiusSuns.value * SUN.radiusKm;
+    return width(radiusKm, orbitAu.value * AU_KM) / width(SUN.radiusKm, AU_KM);
+  };
+
+  it('the size of the red star', () => {
+    expect(noteOf(e)).toContain(`about ${Math.round(starWidth(e))} times as wide as our Sun`);
+    expect(noteOf(h)).toContain('about twice as wide as our Sun');
+    expect(Math.round(starWidth(h))).toBe(2);
+  });
+
+  it('the size of the neighbors', () => {
+    expect(noteOf(h)).toContain('about twice as wide as they would look');
+    expect(Math.round(ENLARGED)).toBe(2);
+  });
+
+  it('the starlight on 55 Cancri e', () => {
+    const { starRadiusSuns, starTemperatureK } = systemOf(cancri);
+    const power = starRadiusSuns.value ** 2 * (starTemperatureK.value / SUN.temperatureK) ** 4;
+    const strength = power / cancri.orbitAu.value ** 2;
+    expect(noteOf(cancri)).toContain('more than 2,000 times as strong as sunlight on Earth');
+    expect(strength).toBeGreaterThan(2_000);
+    expect(strength).toBeLessThan(3_000);
   });
 });
