@@ -1,5 +1,6 @@
 import type { Page } from 'playwright-core';
 import type { Place } from '../../src/logic/comfort';
+import type { Lander } from '../../src/logic/lander';
 import type { Walker } from '../../src/logic/walker';
 
 /**
@@ -12,7 +13,11 @@ import type { Walker } from '../../src/logic/walker';
 interface SurfaceParts {
   explorer: { walker: Walker };
   suit: { level: number; place: Place };
-  kit: { planet: { id: string } };
+}
+
+interface LandingParts {
+  stage: 'flying' | 'bumped' | 'lifting' | 'down';
+  descent: { lander: Lander };
 }
 
 declare global {
@@ -43,6 +48,24 @@ export function lookAround(page: Page): Promise<OnSurface> {
       place: suit.place,
       isBusy: services.curtain.isBusy || services.ui.isMenuOpen,
     };
+  });
+}
+
+/** The same during a landing. */
+export function lookOut(page: Page): Promise<{ stage: LandingParts['stage']; lander: Lander }> {
+  return page.evaluate(() => {
+    const { stage, descent } = window.gargantua.game.scene.getScene('Landing') as LandingParts;
+    return { stage, lander: { ...descent.lander } };
+  });
+}
+
+/** Everything written on the screen, also the parts for screen readers. */
+export function allText(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const labels = [...document.querySelectorAll('[aria-label], [title]')].map(
+      (element) => `${element.getAttribute('aria-label')} ${element.getAttribute('title')}`,
+    );
+    return [document.body.textContent, ...labels].join(' ');
   });
 }
 

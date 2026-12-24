@@ -8,6 +8,8 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "playtest": "vitest run --config tools/playtest/vitest.config.ts",
+    "playtest:show": "vitest run --config tools/playtest/vitest.config.ts --mode show",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview"
   },
