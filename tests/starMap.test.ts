@@ -4,7 +4,7 @@ import { PLANETS, SYSTEMS } from '../src/data/planets';
 import type { Planet, StarSystem } from '../src/data/types';
 import type { Point } from '../src/logic/lens';
 import { starColor } from '../src/logic/starColor';
-import { layoutSystem, quietSpot, type SystemSpot } from '../src/logic/starMapLayout';
+import { layoutSystem, quietSpot, roomAround, type SystemSpot } from '../src/logic/starMapLayout';
 
 const away = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
 const { sky } = STAR_MAP;
@@ -48,6 +48,12 @@ describe('the star map', () => {
 
   it('has room for every place, and one quiet corner', () => {
     expectGoodMap(systems, PLANETS);
+  });
+
+  it('never puts a name on top of a star or of another name', () => {
+    for (const system of systems) {
+      expect(roomAround(system.planets, system, system.starSize)).toBeGreaterThan(0);
+    }
   });
 
   it('shows the neighbors as dots, and nobody twice', () => {

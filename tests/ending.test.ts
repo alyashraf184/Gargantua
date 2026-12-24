@@ -6,6 +6,7 @@ import { PLANETS, SOURCES, SYSTEMS } from '../src/data/planets';
 import { darkRadiusAt } from '../src/logic/approach';
 import { captionAt, CAPTIONS, revealAt } from '../src/logic/endingStory';
 import { seenPlaceOf } from '../src/logic/lens';
+import { countAllTargets } from '../src/logic/progress';
 import { Director } from '../src/space/ending/director';
 import { NAMED_STARS } from '../src/space/ending/namedStars';
 
@@ -168,7 +169,7 @@ describe('the final card', () => {
 
   it('says that it does not count', () => {
     expect(FINALE.countNote).toMatch(/does not count/);
-    expect(PLANETS.flatMap(({ targets }) => targets)).toHaveLength(15);
+    expect(countAllTargets(PLANETS)).toBe(PLANETS.length * 5);
   });
 });
 

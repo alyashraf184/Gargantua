@@ -32,6 +32,8 @@ export interface SystemSpot extends Point {
 }
 
 const FULL_TURN = Math.PI * 2;
+/** How many ways of turning a system we try. */
+const TURNING_STEPS = 72;
 /** Turning by this angle again and again never puts two things in line. */
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 
@@ -39,8 +41,53 @@ function starSizeOf(system: StarSystem): number {
   return STAR_MAP.sunSize * system.starRadiusSuns.value ** STAR_MAP.starSizePower;
 }
 
+/** A rectangle on the map that nothing else should cover. */
+interface Box {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+/** A planet together with its name, which stands right below it. */
+function boxOf({ x, y, size }: MapSpot): Box {
+  const half = Math.max(size, STAR_MAP.nameSize.width / 2);
+  return {
+    left: x - half,
+    right: x + half,
+    top: y - size,
+    bottom: y + size + STAR_MAP.nameSize.height,
+  };
+}
+
+/** Empty space between two boxes. Below zero means that they overlap. */
+function gapBetween(a: Box, b: Box): number {
+  return Math.max(a.left - b.right, b.left - a.right, a.top - b.bottom, b.top - a.bottom);
+}
+
+/** The narrowest gap around these planets and their names. */
+export function roomAround(planets: readonly MapSpot[], star: Point, starSize: number): number {
+  const { sky } = STAR_MAP;
+  const boxes = planets.map(boxOf);
+  const starBox: Box = {
+    left: star.x - starSize,
+    right: star.x + starSize,
+    top: star.y - starSize,
+    bottom: star.y + starSize,
+  };
+  return Math.min(
+    ...boxes.flatMap((box, i) => [
+      gapBetween(box, starBox),
+      ...boxes.slice(i + 1).map((other) => gapBetween(box, other)),
+      box.left - sky.left,
+      sky.right - box.right,
+      box.top - sky.top,
+      sky.bottom - box.bottom,
+    ]),
+  );
+}
+
 export function layoutSystem(system: StarSystem, allPlanets: readonly Planet[]): SystemSpot {
-  const firstAngle = (STAR_MAP.firstPlanetAngle * Math.PI) / 180;
   const visitable = allPlanets.filter((planet) => planet.system === system.id);
 
   const widestAu = Math.max(
@@ -48,8 +95,9 @@ export function layoutSystem(system: StarSystem, allPlanets: readonly Planet[]):
     ...visitable.map(({ orbitAu }) => orbitAu.value),
   );
   const pixelsPerAu = Math.min(STAR_MAP.pixelsPerAu, STAR_MAP.widestOrbit / widestAu);
+  const starSize = starSizeOf(system);
   const onOrbit = (orbitAu: number, angle: number): Point & { orbit: number } => {
-    const orbit = starSizeOf(system) + STAR_MAP.orbitGap + orbitAu * pixelsPerAu;
+    const orbit = starSize + STAR_MAP.orbitGap + orbitAu * pixelsPerAu;
     return {
       orbit,
       x: system.map.x + Math.cos(angle) * orbit,
@@ -57,13 +105,27 @@ export function layoutSystem(system: StarSystem, allPlanets: readonly Planet[]):
     };
   };
 
-  // Planets you can visit are spread evenly, so their names have room.
-  const planets = visitable.map((planet, index): PlanetSpot => {
-    const angle = firstAngle + (index / visitable.length) * FULL_TURN;
-    const size =
-      STAR_MAP.planetBaseSize + STAR_MAP.planetSizePerEarth * planet.radiusEarths.value;
-    return { planet, name: planet.name, size, angle, ...onOrbit(planet.orbitAu.value, angle) };
-  });
+  // Planets you can visit are spread evenly around the star.
+  const spread = (firstAngle: number): PlanetSpot[] =>
+    visitable.map((planet, index): PlanetSpot => {
+      const angle = firstAngle + (index / visitable.length) * FULL_TURN;
+      const size =
+        STAR_MAP.planetBaseSize + STAR_MAP.planetSizePerEarth * planet.radiusEarths.value;
+      return { planet, name: planet.name, size, angle, ...onOrbit(planet.orbitAu.value, angle) };
+    });
+
+  // If a name would cover something, turn all of them until there is room.
+  const firstAngle = (STAR_MAP.firstPlanetAngle * Math.PI) / 180;
+  let planets = spread(firstAngle);
+  let room = roomAround(planets, system.map, starSize);
+  for (let step = 1; step < TURNING_STEPS && room < STAR_MAP.nameGap; step++) {
+    const turned = spread(firstAngle + (step / TURNING_STEPS) * FULL_TURN);
+    const turnedRoom = roomAround(turned, system.map, starSize);
+    if (turnedRoom > room) {
+      planets = turned;
+      room = turnedRoom;
+    }
+  }
 
   const taken = new Set(planets.map(({ name }) => name));
   const dots = system.planets
@@ -75,7 +137,7 @@ export function layoutSystem(system: StarSystem, allPlanets: readonly Planet[]):
       return { name, size, angle, ...onOrbit(orbitAu, angle) };
     });
 
-  return { system, ...system.map, starSize: starSizeOf(system), planets, dots };
+  return { system, ...system.map, starSize, planets, dots };
 }
 
 /** Points along the widest orbit of a system, plus its star. */

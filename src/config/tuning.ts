@@ -120,6 +120,9 @@ export const STAR_MAP = {
   orbitTilt: 0.42,
   /** Where on its orbit the first planet of a system sits, in degrees. */
   firstPlanetAngle: 24,
+  /** The space for a planet's name, and the smallest gap we like around it. */
+  nameSize: { width: 108, height: 51 },
+  nameGap: 4,
 
   /** Radius of a star as big as the Sun. Real sizes would not fit on one map. */
   sunSize: 50,

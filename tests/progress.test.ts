@@ -14,8 +14,8 @@ const [first, second, third] = PLANETS;
 const idsOf = (planet: (typeof PLANETS)[number]): string[] => planet.targets.map(({ id }) => id);
 
 describe('scan progress', () => {
-  it('has 15 targets in total', () => {
-    expect(countAllTargets(PLANETS)).toBe(15);
+  it('has five targets on every planet', () => {
+    expect(countAllTargets(PLANETS)).toBe(PLANETS.length * 5);
   });
 
   it('counts scans per planet', () => {
