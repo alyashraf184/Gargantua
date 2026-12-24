@@ -9,6 +9,7 @@ import { Random } from '../random';
 import { addRidge, type RidgeLook } from '../ridges';
 import { paintSky, paintStars, SKY_SCALE } from '../sky';
 import { Star } from '../star';
+import { STAR_LOOKS } from '../starLooks';
 import { pillar, scatterStones, standingStone, boulder } from '../stones';
 
 /**
@@ -189,19 +190,7 @@ function addSky({ scene, stage, pictures, isStill }: ArtKit): WorldArt {
     scene.add.image(0, 0, picture).setOrigin(0).setScale(SKY_SCALE).setScrollFactor(0),
     DEPTH.sky,
   );
-  const star = new Star(
-    scene,
-    {
-      radius: SKY.starRadius,
-      middle: '#ffbb7a',
-      edge: '#ec4f30',
-      glow: '#ff7f48',
-      glowStrength: 0.9,
-      spots: 0.7,
-      texture: 1,
-    },
-    isStill,
-  );
+  const star = new Star(scene, { ...STAR_LOOKS.twilight, radius: SKY.starRadius }, isStill);
   stage.addMeasured(star.shape.setScrollFactor(0), DEPTH.skyObjects);
 
   return {

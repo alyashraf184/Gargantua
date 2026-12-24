@@ -11,7 +11,7 @@ wrong. If work stops halfway, start here and then read `git log`.
 - [x] 4. Movement check
 - [x] 5. Scanning
 - [x] 6. Logbook and saving
-- [ ] 7. Star map and landing
+- [x] 7. Star map and landing
 - [ ] 8. Reality View
 - [ ] 9. Art
 - [ ] 10. Sound and ending
@@ -20,9 +20,9 @@ wrong. If work stops halfway, start here and then read `git log`.
 
 ## Next
 
-Milestone 7: the star map, the flight to a planet, and the landing with retry and autopilot.
+Milestone 8: check all three looks of Reality View everywhere, and let the ship take off when you leave.
 
 ## Known problems
 
-- The ship is not drawn on the surface yet. It arrives together with the landing.
-- Sound is still silent. It arrives in milestone 10.
+- Sound is written but not connected yet. It arrives in milestone 10.
+- W and the up arrow also jump, because many players try them first.

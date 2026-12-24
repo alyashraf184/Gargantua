@@ -185,3 +185,86 @@ export const ENDING = {
   closingPauseSeconds: 2.4,
   closingSeconds: 5.5,
 } as const;
+
+export const LANDING = {
+  ticksPerSecond: 120,
+
+  /** Pull at exactly Earth gravity. Far gentler than on foot, to leave time to think. */
+  gravityAtOneG: 32,
+  /** The engine pushes this much harder than the planet pulls. */
+  thrustToGravity: 1.8,
+
+  /** Height at the start. Heavier planets start higher, because you fall faster. */
+  startHeight: 1300,
+  startHeightPerG: 350,
+  /** Above the start the way up gets slower and slower. A smaller number means a harder ceiling. */
+  ceilingSoftness: 20,
+  /**
+   * A retry is a shorter version of the same trip: lower, closer and with less
+   * drift. You are back in the interesting part right away, and it is never harder.
+   */
+  retryShare: 0.7,
+  startFallSpeed: 35,
+  /** The ship begins this far to the side of the landing lights. */
+  startOffset: 230,
+  /** Sideways speed at the start. It grows a little with every planet. */
+  startDrift: 20,
+  startDriftPerVisit: 7,
+  startDriftMost: 45,
+
+  /** Angles are in degrees, turning speeds in degrees per second. */
+  mostTilt: 34,
+  turnSpeed: 62,
+  /** How quickly the ship starts and stops turning, per second. */
+  turnResponse: 260,
+  /** With no key held, the ship slowly turns itself upright. */
+  uprightSpeed: 26,
+
+  /** A landing is safe if all three stay under these limits. */
+  safeFallSpeed: 56,
+  safeDrift: 40,
+  safeTilt: 15,
+  /** Slower than this counts as a really soft landing. It only changes the praise. */
+  softFallSpeed: 25,
+  /** Below this height the game also warns about sliding and leaning. */
+  closeHeight: 220,
+  /** The speed gauge warns this long before it would be too late to brake. */
+  warningSeconds: 1,
+
+  /** The flat ground reaches this far to both sides of the lights. */
+  flatHalfWidth: 430,
+  /** Beyond it, a soft push leads the ship back. Pixels per second, every second. */
+  sidePush: 60,
+  /** Landing this close to the middle counts as "right between the lights". */
+  lightsHalfWidth: 110,
+
+  /** Only for the numbers on screen: how many pixels we call one meter. */
+  pixelsPerMeter: 10,
+
+  /** After a bump: how long you watch the ship hop before the card appears. */
+  bumpCardSeconds: 0.55,
+  /** A retry lifts the ship back into the sky in this time. Keep it below half a second. */
+  retrySeconds: 0.4,
+  /** This many bumps, and the autopilot offers to help. */
+  bumpsBeforeOffer: 2,
+  /** The autopilot flies at least this long before you can skip ahead. */
+  skipAfterSeconds: 1.2,
+  /** How long "You are down." stays before you step outside. */
+  downSeconds: 2.6,
+  /** You can skip it, but not in the first moment. Fingers may still be on the engine key. */
+  savorSeconds: 0.9,
+
+  camera: {
+    zoomFar: 0.88,
+    zoomNear: 1.12,
+    /** The zoom starts to change this high above the ground. */
+    approachHeight: 900,
+    /** Where the ground sits on screen after landing. 0 is the top, 1 the bottom. */
+    groundLine: 0.79,
+    /** How far below the ship the view is centered, and how much more at high speed. */
+    below: 95,
+    lookDownMost: 90,
+    /** 1 keeps the ship in the middle. Less leaves the landing lights in view. */
+    sideways: 0.7,
+  },
+} as const;

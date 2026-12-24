@@ -13,6 +13,7 @@ import { CameraRig } from '../surface/cameraRig';
 import { Explorer } from '../surface/explorer';
 import { ExplorerView } from '../surface/explorerView';
 import { honestLabels } from '../surface/honestLabels';
+import { addParkedShip } from '../surface/parkedShip';
 import { Scanning } from '../surface/scanning';
 import { Stage } from '../surface/stage';
 import { Suit } from '../surface/suit';
@@ -73,6 +74,7 @@ export class SurfaceScene extends BaseScene {
     this.hasLeftShip = false;
 
     this.world = CREATE_WORLD[planet.terrain](this.kit);
+    addParkedShip(this.kit, this.world);
     this.scanning = new Scanning(this.kit, this.world, audio);
     this.explorer = new Explorer(planet, this.kit.terrain);
     this.figure = new ExplorerView(this.kit, this.explorer);

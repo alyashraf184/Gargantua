@@ -59,13 +59,13 @@ export function lookOut(page: Page): Promise<{ stage: LandingParts['stage']; lan
   });
 }
 
-/** Everything written on the screen, also the parts for screen readers. */
+/** Everything written inside the game, also the parts that only screen readers get. */
 export function allText(page: Page): Promise<string> {
   return page.evaluate(() => {
     const labels = [...document.querySelectorAll('[aria-label], [title]')].map(
       (element) => `${element.getAttribute('aria-label')} ${element.getAttribute('title')}`,
     );
-    return [document.body.textContent, ...labels].join(' ');
+    return [document.querySelector('#stage')?.textContent, ...labels].join(' ');
   });
 }
 

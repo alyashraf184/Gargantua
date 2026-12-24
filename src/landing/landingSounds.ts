@@ -1,0 +1,39 @@
+import type { GameAudio } from '../audio/gameAudio';
+import { LANDING } from '../config/tuning';
+import type { Planet } from '../data/types';
+import { closenessToGround } from './landingCamera';
+
+/** What you hear on the way down. */
+export class LandingSounds {
+  /** Space is quiet. Closer to the ground you begin to hear the planet. */
+  private hearsPlanet = false;
+
+  constructor(
+    private readonly audio: GameAudio,
+    private readonly planet: Planet,
+  ) {
+    audio.setAmbience('space');
+  }
+
+  fly(isEngineOn: boolean, height: number): void {
+    this.audio.setLoop('thruster', isEngineOn ? 1 : 0);
+    if (this.hearsPlanet || closenessToGround(height) < 0.1) return;
+    this.hearsPlanet = true;
+    this.audio.setAmbience(this.planet.terrain, 4);
+  }
+
+  engineOff(): void {
+    this.audio.setLoop('thruster', 0);
+  }
+
+  touchDown(isSafe: boolean, fallSpeed: number): void {
+    this.engineOff();
+    const strength = Math.min(1, fallSpeed / (LANDING.safeFallSpeed * 4));
+    this.audio.play(isSafe ? 'touchdown' : 'bump', { strength });
+  }
+
+  /** The small hops after a bump. */
+  hop(speed: number): void {
+    this.audio.play('bump', { strength: speed / 400 });
+  }
+}

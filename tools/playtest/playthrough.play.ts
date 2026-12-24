@@ -125,7 +125,9 @@ describe('the ending', () => {
     await press('KeyL');
     const tab = page.getByRole('tab', { name: FINALE.title });
     await tab.click();
-    expect(await textOf('.bonus-page')).toContain(FINALE.countNote);
+    // The page shows this line in capital letters.
+    const bonus = (await textOf('.bonus-page')).toLowerCase();
+    expect(bonus).toContain(FINALE.countNote.toLowerCase());
     await press('Escape');
     expect(await textOf('.star-map__total')).toContain(`${total}/${total}`);
   });

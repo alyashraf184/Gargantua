@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { createShip, type Ship } from '../art/ship';
 import { STAR_MAP, VIEW } from '../config/tuning';
 import { systemOf } from '../data/planets';
 import type { Planet } from '../data/types';
@@ -6,7 +7,6 @@ import { between, ramp } from '../logic/ease';
 import type { Point } from '../logic/lens';
 import { addDeepField, DeepFieldView } from './deepField';
 import { Marble } from './marble';
-import { addShip, removeShip } from './shipPicture';
 import { mixDust, OPEN_SPACE, SKY_NEAR } from './skyColors';
 import { addStarDisc } from './starDisc';
 
@@ -16,6 +16,9 @@ const PLANET_PLACE: Point = { x: 1052, y: 452 };
 const PLANET_RADIUS = 262;
 /** How much longer the stars get at full speed. */
 const LONGEST_TRAIL = 40;
+/** The ship is painted standing up, about 110 high. Here it is smaller and lies on its side. */
+const SHIP_SCALE = 0.56;
+const SHIP_MIDDLE = 55 * SHIP_SCALE;
 /** How much sky flies by in total, in pixels. */
 const SKY_LENGTH = 950;
 
@@ -28,7 +31,7 @@ export class TravelPicture {
   private readonly view = new DeepFieldView();
   private readonly planet: Marble;
   private readonly star: Phaser.GameObjects.Shader;
-  private readonly ship: Phaser.GameObjects.Image;
+  private readonly ship: Ship;
   private readonly wake: Phaser.GameObjects.Graphics;
 
   constructor(
@@ -50,7 +53,11 @@ export class TravelPicture {
     this.planet = new Marble(scene, destination, PLANET_PLACE, 1);
     this.planet.spin = isStill ? 0 : 0.05;
     this.wake = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
-    this.ship = addShip(scene, 62);
+    this.ship = createShip(scene, { style: 'painted', calm: isStill })
+      .setScale(SHIP_SCALE)
+      .setLegs(0)
+      .setPilot(true)
+      .setStarlight(0xffc9a0, 'left', 0.7);
     this.show(0);
   }
 
@@ -81,12 +88,11 @@ export class TravelPicture {
     // The ship drifts forward a little, and bobs as if it were floating.
     const x = between(250, 470, ramp(share, 0, 0.85));
     const y = VIEW.height * 0.52 + Math.sin(share * Math.PI * 3) * 7;
-    this.ship.setPosition(x, y).setRotation(Math.cos(share * Math.PI * 3) * 0.03);
-    this.drawWake(x - 26, y, 60 + 330 * speed, 0.35 + 0.65 * speed);
-  }
-
-  dispose(scene: Phaser.Scene): void {
-    removeShip(scene);
+    this.ship
+      .setPosition(x - SHIP_MIDDLE, y)
+      .setRotation(Math.PI / 2 + Math.cos(share * Math.PI * 3) * 0.03)
+      .setFlame(0.45 + 0.55 * speed);
+    this.drawWake(x - 30, y, 60 + 330 * speed, 0.35 + 0.65 * speed);
   }
 
   /** A soft line of light behind the engine. */

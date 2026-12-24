@@ -7,6 +7,7 @@ import { Random } from '../random';
 import { addRidge, type RidgeLook } from '../ridges';
 import { paintSky, paintStars, SKY_SCALE } from '../sky';
 import { Star } from '../star';
+import { STAR_LOOKS } from '../starLooks';
 import { boulder, scatterStones, standingStone } from '../stones';
 
 /**
@@ -182,19 +183,7 @@ function addSky({ scene, stage, pictures, terrain, isStill }: ArtKit): WorldArt 
   ];
   for (const image of backdrop) image.setOrigin(0).setScrollFactor(0);
 
-  const star = new Star(
-    scene,
-    {
-      radius: SKY.starRadius,
-      middle: '#ffb27a',
-      edge: '#e8452e',
-      glow: '#ff6a48',
-      glowStrength: 0.75,
-      spots: 0.6,
-      texture: 1,
-    },
-    isStill,
-  );
+  const star = new Star(scene, { ...STAR_LOOKS.ice, radius: SKY.starRadius }, isStill);
   stage.addMeasured(star.shape.setScrollFactor(0), DEPTH.skyObjects);
 
   return {

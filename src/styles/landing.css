@@ -1,0 +1,203 @@
+/* The instruments of the landing. Colors and buttons come from base.css. */
+
+.landing-hud,
+.landing-hud > * {
+  position: absolute;
+}
+
+.landing-hud {
+  inset: 0;
+  --safe: #9be8cb;
+  --fast: #ffd08a;
+  --brake: #ff9d80;
+}
+
+.landing-place,
+.landing-dials,
+.speed-gauge {
+  transition: opacity 0.5s ease;
+}
+
+/* The autopilot knows what it is doing, so there is no need for warnings. */
+.landing-hud--autopilot .speed-gauge,
+.landing-hud--quiet .landing-place,
+.landing-hud--quiet .landing-dials,
+.landing-hud--quiet .speed-gauge {
+  opacity: 0;
+}
+
+/* Which planet, and how it pulls. */
+
+.landing-place {
+  top: 26px;
+  left: 32px;
+  width: 21em;
+  text-shadow: 0 1px 8px rgba(7, 6, 13, 0.85);
+}
+
+.landing-note {
+  margin-top: 4px;
+  color: var(--ink-soft);
+  font-size: 0.9em;
+  animation: landing-note 9s ease forwards;
+}
+
+@keyframes landing-note {
+  0%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Height, drift and tilt. */
+
+.landing-dials {
+  top: 24px;
+  right: 28px;
+  display: grid;
+  gap: 4px;
+  width: 14.5em;
+  padding: 10px 16px;
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  background: rgba(13, 11, 26, 0.8);
+}
+
+.dial {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.dial dt {
+  color: var(--ink-soft);
+  font-size: 0.86em;
+}
+
+.dial dd {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5em;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.dial__warning {
+  display: none;
+  order: -1;
+  padding: 0 0.5em;
+  border-radius: 6px;
+  background: var(--fast);
+  color: #20101a;
+  font-size: 0.76em;
+  font-weight: 700;
+}
+
+.dial--over .dial__warning {
+  display: inline;
+}
+
+/* The speed gauge travels next to the ship. */
+
+.speed-gauge {
+  top: 0;
+  left: 0;
+  width: 12px;
+  height: 122px;
+}
+
+.speed-gauge__track {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 1px solid rgba(248, 241, 231, 0.75);
+  border-radius: 7px;
+  background: rgba(13, 11, 26, 0.82);
+  /* A dark edge, so the gauge also stands out in front of a bright star. */
+  box-shadow: 0 0 0 2px rgba(13, 11, 26, 0.6);
+}
+
+/* The safe part is striped and has a firm lower edge, so it also works without color. */
+.speed-gauge__zone {
+  border-bottom: 2px solid var(--ink);
+  background: repeating-linear-gradient(-45deg, var(--safe) 0 4px, rgba(155, 232, 203, 0.5) 4px 8px);
+}
+
+.speed-gauge__needle {
+  position: absolute;
+  left: 19px;
+  display: flex;
+  flex-direction: column;
+  padding: 2px 12px 3px 10px;
+  border-left: 3px solid var(--state);
+  border-radius: 4px 10px 10px 4px;
+  background: rgba(13, 11, 26, 0.88);
+  line-height: 1.25;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+.speed-gauge__needle::before {
+  position: absolute;
+  top: 50%;
+  left: -11px;
+  border: 6px solid transparent;
+  border-right-color: var(--state);
+  border-left-width: 0;
+  content: '';
+  filter: drop-shadow(0 0 1.5px rgba(13, 11, 26, 0.95));
+  transform: translateY(-50%);
+}
+
+.speed-gauge[data-state='safe'] {
+  --state: var(--safe);
+}
+
+.speed-gauge[data-state^='too-'] {
+  --state: var(--fast);
+}
+
+.speed-gauge[data-state='brake'] {
+  --state: var(--brake);
+}
+
+.speed-gauge__word {
+  color: var(--state);
+  font-weight: 700;
+}
+
+.landing-sign {
+  display: inline-block;
+  width: 1.05em;
+}
+
+.speed-gauge__number {
+  font-size: 0.82em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Short hints at the bottom. */
+
+.landing-prompt {
+  position: absolute;
+  bottom: 34px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 9px 20px;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  background: rgba(13, 11, 26, 0.78);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.3s ease;
+}
+
+.landing-prompt--shown {
+  opacity: 1;
+}

@@ -51,10 +51,7 @@ export class TravelScene extends BaseScene {
         },
       },
     );
-    this.onEnd(() => {
-      menu.close();
-      picture.dispose(this);
-    });
+    this.onEnd(() => menu.close());
     this.reveal();
   }
 

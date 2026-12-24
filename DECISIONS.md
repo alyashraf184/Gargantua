@@ -137,3 +137,54 @@ For example, the star of TRAPPIST-1 e is drawn larger than it would look. Tests
 work out the numbers in these notes again from the planet data.
 
 **Why:** pictures can be wrong facts too.
+
+## 17. The star map is honest about its order, not about its sizes
+
+Planets that are farther from their star sit on wider orbits, and bigger stars and
+planets are drawn bigger. But the distances are squeezed. At true scale, the star
+would be one dot and every planet too small to see.
+
+**Why:** a map has to be readable. The logbook has the real numbers.
+
+## 18. Landing uses the real gravity, but in slow motion
+
+On the ground, 1 g pulls with 900 pixels per second, every second. While landing it
+is only 32. The ratios between the planets stay exactly right, and the engine always
+pushes 1.8 times as hard as the planet pulls, as the brief asks.
+
+**Why:** with the walking numbers, a landing would be over in two seconds. This way
+there is time to think, and a heavy planet still clearly feels heavier.
+
+## 19. A second try is shorter and a bit easier
+
+After a bump the ship lifts off again in less than half a second. The new descent
+starts lower and drifts less. After two bumps the autopilot offers to help, and it
+flies with the same two controls as you.
+
+**Why:** pillar 3, no punishment. The interesting part should come back right away.
+
+## 20. The three stars that stay lit in the ending are real
+
+When Gargantua turns into wireframe, three of the stars around it get a name and the
+tag MEASURED: our Sun, and the two stars whose planets you have visited. Their colors
+come from their real temperatures. Their places in the picture are ours.
+
+**Why:** the last picture should show the difference between real and invented one
+more time, without another explanation.
+
+## 21. A robot plays the whole game
+
+`npm run playtest` starts Chrome and plays from New Game to the credits with real key
+presses. It lands, walks, jumps, rests in the shade and scans all 15 targets. It also
+crashes on purpose, refreshes the page in the middle of a planet, and checks that
+nothing gives the ending away too early.
+
+**Why:** the fast tests check the rules. Only playing shows that all the parts work
+together, and a robot does not mind doing it again after every change.
+
+## 22. A glowing stone while a slow computer is painting
+
+All pictures are painted by code when you arrive somewhere. On a slow computer this
+takes a few seconds, so a small stone starts to glow on the dark screen.
+
+**Why:** a black screen that does nothing looks broken.

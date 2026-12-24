@@ -1,0 +1,71 @@
+/* What you read after touching the ground, softly or not. */
+
+/* After a bump. Sits high enough to keep an eye on the ship. */
+
+.bump-card {
+  position: absolute;
+  top: 64px;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 31em;
+  text-align: center;
+  transform: translateX(-50%);
+  animation: landing-appear 0.22s ease-out;
+}
+
+.bump-card .heading {
+  text-wrap: balance;
+}
+
+.bump-card__reason {
+  font-size: 1.05em;
+}
+
+.bump-card__buttons {
+  display: flex;
+  gap: 14px;
+  margin-top: 8px;
+}
+
+.bump-card__buttons .button {
+  min-width: 0;
+}
+
+/* After a good landing. */
+
+.down-banner {
+  position: absolute;
+  top: 78px;
+  left: 50%;
+  padding: 14px 52px 20px;
+  border: 1px solid var(--line-soft);
+  border-radius: 26px;
+  /* Dark enough to read in front of the brightest star. */
+  background: rgba(13, 11, 26, 0.8);
+  text-align: center;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation: landing-appear 0.7s ease-out;
+}
+
+.down-banner__planet {
+  color: var(--ink-soft);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+}
+
+.down-banner__title {
+  font-family: var(--serif);
+  font-size: 3.1em;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+@keyframes landing-appear {
+  from {
+    opacity: 0;
+  }
+}

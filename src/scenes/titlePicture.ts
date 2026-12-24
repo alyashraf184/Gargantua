@@ -4,7 +4,9 @@ import { drawAstronaut, PAINTED_SUIT, type Pose } from '../art/astronaut';
 import { css, rgb } from '../art/color';
 import { fieldBelow, type Outline, type Point } from '../art/field';
 import { Pictures } from '../art/pictures';
+import { createShip } from '../art/ship';
 import { Star } from '../art/star';
+import { STAR_LOOKS } from '../art/starLooks';
 import { VIEW } from '../config/tuning';
 import { addDeepField, DeepFieldView } from '../space/deepField';
 
@@ -15,6 +17,7 @@ import { addDeepField, DeepFieldView } from '../space/deepField';
 
 const STAR = { x: 1010, y: 596, radius: 76 };
 const EXPLORER_X = 262;
+const SHIP = { x: 118, scale: 0.86 };
 /** Which part of the endless sky is above the hill, and how fast it drifts. */
 const SKY = { x: 2600, y: 2400, drift: 2.4 };
 
@@ -79,6 +82,7 @@ export class TitlePicture {
     this.addSunrise();
     this.addLand(FAR_RIDGE, ridgeY);
     this.addLand(HILL, hillY);
+    this.addShip();
     this.figure = this.addExplorer();
     this.update(0);
   }
@@ -109,19 +113,8 @@ export class TitlePicture {
       .image(STAR.x, STAR.y + 20, glow)
       .setDisplaySize(1500, 760)
       .setBlendMode(Phaser.BlendModes.ADD);
-    const star = new Star(
-      this.scene,
-      {
-        radius: STAR.radius,
-        middle: '#ffbb7a',
-        edge: '#ec4f30',
-        glow: '#ff7f48',
-        glowStrength: 0.9,
-        spots: 0.7,
-        texture: 1,
-      },
-      this.isStill,
-    );
+    const look = { ...STAR_LOOKS.twilight, radius: STAR.radius };
+    const star = new Star(this.scene, look, this.isStill);
     star.shape.setPosition(STAR.x, STAR.y);
   }
 
@@ -131,6 +124,16 @@ export class TitlePicture {
     const paint = new Agate(look).cut(fieldBelow(outline, area));
     const picture = this.pictures.paint(area.width, area.height, (context) => paint(context, area));
     this.scene.add.image(area.x, area.y, picture).setOrigin(0);
+  }
+
+  private addShip(): void {
+    // The hill is a little steep here, so the ship leans with it.
+    const slope = (hillY(SHIP.x + 30) - hillY(SHIP.x - 30)) / 60;
+    createShip(this.scene, { style: 'painted', calm: this.isStill() })
+      .setPosition(SHIP.x, hillY(SHIP.x) + 3)
+      .setRotation(Math.atan(slope))
+      .setScale(SHIP.scale)
+      .setStarlight(0xff9a5c, 'right');
   }
 
   private addExplorer(): Phaser.Textures.CanvasTexture {
