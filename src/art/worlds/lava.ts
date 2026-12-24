@@ -229,7 +229,7 @@ export function createLava(kit: ArtKit): WorldArt {
 }
 
 function addSky({ scene, stage, pictures, isStill }: ArtKit): SkyArt {
-  const picture = pictures.paint(SKY.width / SKY_SCALE, SKY.height / SKY_SCALE, (context) =>
+  const picture = pictures.paintSoft(SKY.width / SKY_SCALE, SKY.height / SKY_SCALE, (context) =>
     paintSky(context, {
       seed: 'furnace',
       center: { x: SKY.starX, y: SKY.starY },

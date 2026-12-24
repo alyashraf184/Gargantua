@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { LANDING, VIEW } from '../config/tuning';
+import { aim } from '../view';
 
 /** Where the ship is, as far as the camera cares. */
 export interface Followed {
@@ -29,6 +30,12 @@ export class LandingCamera {
     return this.x;
   }
 
+  /** Where something in the world is on the screen, and how large it looks there. */
+  onScreen({ x, y }: { x: number; y: number }): { x: number; y: number; zoom: number } {
+    const { zoom } = this;
+    return { x: (x - this.x) * zoom + VIEW.width / 2, y: (y - this.y) * zoom + VIEW.height / 2, zoom };
+  }
+
   /** @param seconds since the last frame. Leave it out to jump there at once. */
   follow(ship: Followed, calm: boolean, seconds = Infinity): void {
     const near = closenessToGround(ship.height);
@@ -40,7 +47,7 @@ export class LandingCamera {
     const wantedY = Math.min(-ship.height - SHIP_MIDDLE + lookDown / this.zoom, lowest(this.zoom));
     this.x += (ship.x * VIEWING.sideways - this.x) * ease(5, seconds);
     this.y += (wantedY - this.y) * ease(9, seconds);
-    this.camera.setZoom(this.zoom).centerOn(this.x, this.y);
+    aim(this.camera, this.x - VIEW.width / 2, this.y - VIEW.height / 2, this.zoom);
   }
 }
 

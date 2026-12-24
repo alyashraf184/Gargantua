@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { services, type Services } from '../services';
 import { hideToast } from '../ui/toast';
+import { aim } from '../view';
 
 export const SCENES = {
   title: 'Title',
@@ -13,12 +14,20 @@ export const SCENES = {
 
 export type SceneKey = (typeof SCENES)[keyof typeof SCENES];
 
+/** The game says this while the screen is black between two scenes. */
+export const BETWEEN_SCENES = 'between-scenes';
+
 const LONGEST_FRAME = 0.1;
 
 /** What every scene in the game has in common. */
 export abstract class BaseScene extends Phaser.Scene {
   protected get app(): Services {
     return services();
+  }
+
+  /** Phaser calls this first whenever a scene starts, right before create(). */
+  init(): void {
+    aim(this.cameras.main, 0, 0);
   }
 
   /**
@@ -42,6 +51,7 @@ export abstract class BaseScene extends Phaser.Scene {
       ui.closeAll();
       ui.setAsleep(false);
       hideToast();
+      this.game.events.emit(BETWEEN_SCENES);
       this.scene.start(key, data);
     });
   }

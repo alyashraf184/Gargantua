@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { REALITY, VIEW } from '../config/tuning';
+import { pictureSize, sharpnessOf } from '../view';
 import { RevealFilter } from './revealFilter';
 
 type Camera = Phaser.Cameras.Scene2D.Camera;
@@ -30,7 +31,8 @@ export class Stage {
     private readonly wantsStillness: () => boolean,
   ) {
     this.painted = scene.cameras.main;
-    this.honest = scene.cameras.add(0, 0, VIEW.width, VIEW.height);
+    const { width, height } = pictureSize(sharpnessOf(scene));
+    this.honest = scene.cameras.add(0, 0, width, height);
     this.honest.setBackgroundColor(REALITY.backgroundColor).setVisible(false);
     this.filter = new RevealFilter(this.honest);
     this.honest.filters.internal.add(this.filter);

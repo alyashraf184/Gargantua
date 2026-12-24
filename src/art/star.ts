@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { sharpnessOf } from '../view';
 import { rgb } from './color';
 
 /**
@@ -114,7 +115,7 @@ export class Star {
         fragmentSource: FRAGMENT_SOURCE,
         initialUniforms: {
           uRoom: ROOM,
-          uSoftness: 1 / look.radius,
+          uSoftness: 1 / (look.radius * sharpnessOf(scene)),
           uMiddle: share(look.middle),
           uEdge: share(look.edge),
           uGlow: share(look.glow),

@@ -183,7 +183,7 @@ export function createIce(kit: ArtKit): WorldArt {
 }
 
 function addSky({ scene, stage, pictures, terrain, isStill }: ArtKit): SkyArt {
-  const picture = pictures.paint(SKY.width / SKY_SCALE, SKY.height / SKY_SCALE, (context) =>
+  const picture = pictures.paintSoft(SKY.width / SKY_SCALE, SKY.height / SKY_SCALE, (context) =>
     paintSky(context, {
       seed: 'quiet ice',
       center: { x: SKY.starX, y: SKY.starY },
@@ -196,8 +196,9 @@ function addSky({ scene, stage, pictures, terrain, isStill }: ArtKit): SkyArt {
       wobble: 110,
     }),
   );
-  const stars = pictures.paint(SKY.width, 560, (context) =>
-    paintStars(context, new Random('ice stars'), 620, (x, y) => {
+  const starField = { width: SKY.width, height: 560 };
+  const stars = pictures.paint(starField.width, starField.height, (context) =>
+    paintStars(context, starField, new Random('ice stars'), 620, (x, y) => {
       const nearStar = Math.hypot(x - SKY.starX / SKY.width, (y - 0.75) * 0.5);
       return (1 - y * 0.6) * Math.min(1, nearStar * 3);
     }),

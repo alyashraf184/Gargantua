@@ -7,7 +7,9 @@ import { desktopApp } from './desktopApp';
 import { Keys } from './input/keys';
 import { SaveStore } from './logic/save';
 import { SettingsStore } from './logic/settings';
+import { PaceWatch, sharpnessFor } from './logic/sharpness';
 import { browserStorage } from './logic/storage';
+import { BETWEEN_SCENES } from './scenes/baseScene';
 import { EndingScene } from './scenes/endingScene';
 import { LandingScene } from './scenes/landingScene';
 import { StarMapScene } from './scenes/starMapScene';
@@ -19,6 +21,7 @@ import { Curtain } from './ui/curtain';
 import { canPaint, explainNoPicture } from './ui/noPicture';
 import { hideIdleMouse } from './ui/shyMouse';
 import { UiLayer } from './ui/uiLayer';
+import { pictureSize } from './view';
 
 function pageElement(id: string): HTMLElement {
   const element = document.getElementById(id);
@@ -61,6 +64,8 @@ if (canPaint()) startGame();
 else explainNoPicture(pageElement('stage'));
 
 function startGame(): void {
+  const { width, height } = window.screen;
+  const sharpness = sharpnessFor({ width, height, dotsPerPixel: window.devicePixelRatio }, VIEW);
   const game = new Phaser.Game({
     type: Phaser.WEBGL,
     parent: pageElement('game'),
@@ -82,8 +87,7 @@ function startGame(): void {
     scale: {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
-      width: VIEW.width,
-      height: VIEW.height,
+      ...pictureSize(sharpness),
     },
     scene: [TitleScene, StarMapScene, TravelScene, LandingScene, SurfaceScene, EndingScene],
   });
@@ -92,6 +96,14 @@ function startGame(): void {
     const fit = (): void => ui.fitTo(game.canvas);
     fit();
     game.scale.on(Phaser.Scale.Events.RESIZE, fit);
+  });
+
+  // A computer that cannot keep up with a sharp picture gets a softer one. That can only
+  // happen between two scenes, because every scene paints its pictures at the start.
+  const pace = new PaceWatch();
+  game.events.on(Phaser.Core.Events.POST_STEP, () => pace.add(game.loop.rawDelta / 1000));
+  game.events.on(BETWEEN_SCENES, () => {
+    if (pace.isTooSlow) game.scale.setGameSize(VIEW.width, VIEW.height);
   });
 
   // Only on the dev server: lets the automatic playtest look inside the game.

@@ -5,6 +5,7 @@ import { Star } from '../art/star';
 import { STAR_LOOKS } from '../art/starLooks';
 import { VIEW } from '../config/tuning';
 import type { Planet } from '../data/types';
+import { sharpnessOf } from '../view';
 import { paintStone } from './agate';
 import type { LandingLook, RidgeLook } from './looks';
 import { paintAir, paintPlanetDisc, paintStars } from './sky';
@@ -48,6 +49,8 @@ export function createBackdrop(
   isCalm: () => boolean,
 ): Backdrop {
   const painted: string[] = [];
+  /** The size of one dot on this screen, in our pixels. Things nearby are painted that finely. */
+  const fine = 1 / sharpnessOf(scene);
 
   /** Paint a picture dot by dot. One dot covers `dot` pixels on screen. */
   const paint = (name: string, width: number, height: number, dot: number, painter: (pen: Pen) => void) => {
@@ -67,13 +70,14 @@ export function createBackdrop(
   };
 
   // Space, with its stars.
-  paint('space', WIDE.width, WIDE.height, 1, (pen) => {
+  paint('space', WIDE.width, WIDE.height, fine, (pen) => {
+    pen.scale(1 / fine, 1 / fine);
     const gradient = pen.createLinearGradient(0, 0, 0, WIDE.height);
     gradient.addColorStop(0, look.space.top);
     gradient.addColorStop(1, look.space.bottom);
     pen.fillStyle = gradient;
     pen.fillRect(0, 0, WIDE.width, WIDE.height);
-    paintStars(pen, look.space.stars, look.seed);
+    paintStars(pen, WIDE, look.space.stars, look.seed);
   }).setPosition(CENTER.x, CENTER.y);
 
   const air = paint('air', WIDE.width, WIDE.height, 2, (pen) => paintAir(pen, look.air, look.seed));
@@ -104,7 +108,7 @@ export function createBackdrop(
   function addRidge(ridge: RidgeLook, i: number): Phaser.GameObjects.Image {
     const above = 150;
     const width = WIDE.width + 900 * ridge.nearness;
-    const dotSize = i === 0 ? 2 : 1;
+    const dotSize = i === 0 ? 2 * fine : fine;
     const image = paint(`ridge-${i}`, width, above + 300, dotSize, (pen) =>
       paintStone(
         pen,
@@ -116,12 +120,12 @@ export function createBackdrop(
     return image.setOrigin(0.5, above / (above + 300));
   }
 
-  const ground = paint('ground', GROUND.reach * 2, GROUND.above + GROUND.below, 1, (pen) =>
+  const ground = paint('ground', GROUND.reach * 2, GROUND.above + GROUND.below, fine, (pen) =>
     paintStone(
       pen,
       { ...look, haze: { color: look.haze, top: 0, bottom: 0.04 } },
       (x) => GROUND.above - look.ground(x - GROUND.reach),
-      { dot: 1, layerScale: 1.15, seed: look.seed },
+      { dot: fine, layerScale: 1.15, seed: look.seed },
     ),
   );
   ground.setScrollFactor(1).setOrigin(0.5, GROUND.above / (GROUND.above + GROUND.below));

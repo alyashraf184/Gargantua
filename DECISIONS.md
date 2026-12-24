@@ -31,7 +31,8 @@ browser itself guarantee it.
 ## 4. Very few packages
 
 The game needs one package (Phaser). Vite, Vitest, TypeScript and
-playwright-core are only used while developing. Every version is pinned exactly.
+playwright-core are only used while developing. So are three packages that make the
+Windows program (entry 35). Every version is pinned exactly.
 
 **Why:** each package is code written by strangers. Fewer packages means fewer
 ways for something bad to get in, and pinned versions mean no surprise updates.
@@ -290,3 +291,49 @@ game at half speed for a while after every return to the window. We switched it 
 no frame counts for more than a tenth of a second.
 
 **Why:** a jump has to take the same time on an old laptop and on a gaming computer.
+
+## 35. The Windows program is a small browser with only our game in it
+
+We use Electron. It packs our finished web page together with the engine of Chrome into
+one folder with an .exe file.
+
+**Why:** the game stays exactly the same, so everything we tested still counts. The price
+is size: about 360 MB, nearly all of it the browser. Smaller tools exist, but they need a
+second programming language.
+
+## 36. The program is a cage
+
+A web page inside a program could do more harm than one in a browser, so everything the
+game does not need is switched off:
+
+- The page runs in a sandbox, a closed room without access to files or other programs.
+  There is exactly one door to the outside: "quit".
+- Only .html, .js and .css files from the game's own folder can be loaded.
+- Every connection to the internet is blocked. So are the camera, the microphone and all
+  other rights.
+- Links to sources open in your normal browser, and only if they start with https.
+- Switches that would let somebody use our .exe to run other code are turned off.
+
+**Why:** if there were ever a mistake in the game or in a package, it could not get out.
+Electron contains a whole browser, and browsers need updates. Before sharing the program
+with many people, update Electron and run `npm run app` again.
+
+## 37. In the program, nothing gets in the way of the view
+
+It starts in fullscreen, the music begins with the first picture, and the mouse pointer
+hides after 2.5 seconds without a movement. The title screen has a Quit button, because a
+fullscreen window has no X to click. Of all this, the browser only gets the hiding pointer.
+
+**Why:** a browser forbids sound before the first key, and there you close a tab.
+
+## 38. More dots on large screens
+
+The game thinks in a picture of 1280 by 720 pixels. Stretched over a large screen, that
+was blurry and slanted lines looked like stairs. Now each of our pixels gets up to 2 by 2
+dots, depending on the screen. No position and no rule has changed: only the cameras and
+the painters know about it (`src/view.ts` and `src/logic/sharpness.ts`).
+
+If a computer cannot keep up, the game goes back to one dot per pixel on the next screen.
+
+**Why:** fullscreen should be the most beautiful way to play and not the blurriest. But a
+smooth game matters more than a sharp one.

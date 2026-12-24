@@ -3,6 +3,7 @@ import type { Planet } from '../data/types';
 import { ramp } from '../logic/ease';
 import type { Point } from '../logic/lens';
 import type { Rgb } from '../logic/starColor';
+import { sharpnessOf } from '../view';
 import { MARBLE_GLSL } from './marbleGlsl';
 
 /** What kind of stone a planet is carved from. */
@@ -90,7 +91,7 @@ export class Marble {
         setupUniforms: (set: (name: string, value: unknown) => void) => {
           this.turned += (scene.game.loop.delta / 1000) * this.spin;
           set('uTurn', this.turned);
-          set('uPixel', 1 / this.radius);
+          set('uPixel', 1 / (this.radius * sharpnessOf(scene)));
           set('uFine', ramp(this.radius, 30, 90));
           set('uSun', [this.sun.x, this.sun.y]);
           set('uFade', this.fade);

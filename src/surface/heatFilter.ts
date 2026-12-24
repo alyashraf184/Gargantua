@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { VIEW } from '../config/tuning';
 import { registerFilter } from './cameraFilter';
 
 /** Makes the air above hot ground tremble, by bending the picture a tiny bit. */
@@ -45,12 +46,9 @@ class HeatNode extends Phaser.Renderer.WebGL.RenderNodes.BaseFilterShader {
     super(NODE_NAME, manager, undefined, FRAGMENT_SOURCE);
   }
 
-  override setupUniforms(
-    controller: HeatFilter,
-    context: Phaser.Renderer.WebGL.DrawingContext,
-  ): void {
+  override setupUniforms(controller: HeatFilter): void {
     const { programManager } = this;
-    programManager.setUniform('uSize', [context.width, context.height]);
+    programManager.setUniform('uSize', [VIEW.width, VIEW.height]);
     programManager.setUniform('uTime', controller.camera.scene.game.loop.getDuration() % 1000);
     programManager.setUniform('uGroundLine', controller.groundLine);
   }

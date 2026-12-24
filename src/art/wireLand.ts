@@ -97,8 +97,10 @@ export class WireLand {
     context.shadowColor = css(rgb(color), strength);
     context.beginPath();
     this.traceSurface(context);
+    // Unlike everything else, a shadow is measured in dots and not in our pixels.
+    const sharpness = context.getTransform().a;
     for (const blurriness of [glow, glow / 3]) {
-      context.shadowBlur = blurriness;
+      context.shadowBlur = blurriness * sharpness;
       context.stroke();
     }
     context.restore();

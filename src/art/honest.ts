@@ -52,7 +52,7 @@ export function addTagged(kit: ArtKit, drawing: TaggedDrawing): Phaser.GameObjec
 
 function drawHonest(
   context: CanvasRenderingContext2D,
-  { tag, draw, outline, net }: TaggedDrawing,
+  { tag, width, height, draw, outline, net }: TaggedDrawing,
 ): void {
   context.lineCap = 'round';
   context.lineJoin = 'round';
@@ -61,9 +61,10 @@ function drawHonest(
     sheet.width = context.canvas.width;
     sheet.height = context.canvas.height;
     const sheetContext = sheet.getContext('2d');
+    sheetContext?.setTransform(context.getTransform());
     if (sheetContext) draw(sheetContext);
     context.globalAlpha = 0.34;
-    context.drawImage(sheet, 0, 0);
+    context.drawImage(sheet, 0, 0, width, height);
     context.globalAlpha = 1;
     context.setLineDash([7, 6]);
     context.lineWidth = 2;

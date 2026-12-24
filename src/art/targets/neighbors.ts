@@ -35,7 +35,7 @@ export const drawNeighbors: DrawTarget = ({ kit, x, y, world }) => {
     const offset = neighbor.farthestDegrees * SPREAD * side;
     const width = neighbor.widthInStars * starWidth * ENLARGED;
     const picture = (look: PlanetLook): string =>
-      pictures.paint(Math.round(width * SHARPNESS), Math.round(width * SHARPNESS), (context) =>
+      pictures.paintSoft(Math.round(width * SHARPNESS), Math.round(width * SHARPNESS), (context) =>
         // This far to the side of the star, exactly half of a planet is lit.
         paintPlanet(context, look, { x: -LINE.x * side, y: -LINE.y * side, z: 0.12, color: '#ffd2ba' }),
       );

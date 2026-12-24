@@ -1,7 +1,8 @@
 import type Phaser from 'phaser';
 import { createShip, type Ship } from '../art/ship';
-import { LANDING, VIEW } from '../config/tuning';
+import { LANDING } from '../config/tuning';
 import type { Planet } from '../data/types';
+import { sharpnessOf } from '../view';
 import { Airflow } from './airflow';
 import { createBackdrop, type Backdrop } from './backdrop';
 import { GroundEffects } from './groundEffects';
@@ -72,7 +73,9 @@ export class LandingWorld {
     const strength = Math.min(1, fallSpeed / (LANDING.safeFallSpeed * 4));
     this.legs.hit(fallSpeed);
     this.effects.puff(x, strength);
-    if (isHard && !this.isCalm()) this.scene.cameras.main.shake(200, 0.002 + strength * 0.005);
+    if (!isHard || this.isCalm()) return;
+    // Phaser shakes further when the picture has more dots. We want it to feel the same.
+    this.scene.cameras.main.shake(200, (0.002 + strength * 0.005) / sharpnessOf(this.scene));
   }
 
   /** After a bump the cabin light goes out and comes back, like a slow blink. */
@@ -91,12 +94,7 @@ export class LandingWorld {
 
   /** Where the feet of the ship are on the screen. */
   get shipOnScreen(): { x: number; y: number; zoom: number } {
-    const { midPoint, zoom } = this.scene.cameras.main;
-    return {
-      x: (this.ship.x - midPoint.x) * zoom + VIEW.width / 2,
-      y: (this.ship.y - midPoint.y) * zoom + VIEW.height / 2,
-      zoom,
-    };
+    return this.view.onScreen(this.ship);
   }
 
   destroy(): void {

@@ -1,5 +1,8 @@
 import Phaser from 'phaser';
+import { sharpnessOf } from '../view';
 import type { Area } from './field';
+
+type Draw = (context: CanvasRenderingContext2D) => void;
 
 /** Graphics cards dislike very wide pictures, so long ones are cut into tiles. */
 const TILE_WIDTH = 1024;
@@ -24,12 +27,37 @@ export class Pictures {
     return texture;
   }
 
-  /** Paints one picture and returns its name, for use with add.image(). */
-  paint(width: number, height: number, draw: (context: CanvasRenderingContext2D) => void): string {
-    const texture = this.canvas(width, height);
-    draw(texture.context);
-    texture.refresh();
-    return texture.key;
+  /**
+   * Paints one picture and returns its name, for use with add.image().
+   *
+   * On a large screen it gets more dots. The painter does not notice that: it still
+   * draws in our usual pixels, and the picture still says it has the usual size.
+   */
+  paint(width: number, height: number, draw: Draw): string {
+    return this.make(width, height, sharpnessOf(this.scene), draw);
+  }
+
+  /** The same with exactly one dot per pixel, for soft things and for painting dot by dot. */
+  paintSoft(width: number, height: number, draw: Draw): string {
+    return this.make(width, height, 1, draw);
+  }
+
+  private make(width: number, height: number, sharpness: number, draw: Draw): string {
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.ceil(width * sharpness);
+    canvas.height = Math.ceil(height * sharpness);
+    const context = canvas.getContext('2d', { willReadFrequently: true });
+    const name = `picture-${nextNumber++}`;
+    // The size we tell Phaser is in our pixels, whatever the number of dots is.
+    const size = [canvas.width / sharpness, canvas.height / sharpness] as const;
+    if (!context) throw new Error('The browser could not make a picture.');
+    context.scale(sharpness, sharpness);
+    draw(context);
+    const texture = this.scene.textures.create(name, canvas, ...size);
+    if (!texture) throw new Error('The browser could not make a picture.');
+    texture.add('__BASE', 0, 0, 0, ...size);
+    this.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => texture.destroy());
+    return name;
   }
 
   /**

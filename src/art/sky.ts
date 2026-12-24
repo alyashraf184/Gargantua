@@ -54,18 +54,18 @@ export function paintSky(context: CanvasRenderingContext2D, look: SkyLook): void
 }
 
 /**
- * Sprinkles stars over the picture.
+ * Sprinkles stars over a picture of this size.
  *
  * @param brightnessAt how visible stars are at a spot. Both numbers run from 0
  * to 1, from the left and from the top.
  */
 export function paintStars(
   context: CanvasRenderingContext2D,
+  { width, height }: { width: number; height: number },
   random: Random,
   count: number,
   brightnessAt: (x: number, y: number) => number,
 ): void {
-  const { width, height } = context.canvas;
   for (let i = 0; i < count; i++) {
     const x = random.next();
     const y = random.next();

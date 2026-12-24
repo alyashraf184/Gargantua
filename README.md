@@ -9,7 +9,30 @@ world were really measured, which are theory, and which we simply made up.
 There is no combat, no death and no lost progress. A full visit to all three
 planets takes about 20 to 30 minutes.
 
-## Run the game
+## Play it as a Windows program
+
+Double-click this file:
+
+```
+release\Gargantua-win32-x64\Gargantua.exe
+```
+
+It fills the whole screen and the music starts at once. Leave with the **Quit** button
+on the title screen or with Alt+F4. F11 switches between fullscreen and a window.
+
+The `release` folder is not part of git, because it is large and can be made again at
+any time: run `npm install` once and then `npm run app`. The very first time this
+downloads Electron, the browser inside the program, so it needs the internet.
+
+Good to know:
+
+- **Keep the .exe in its folder.** It needs the files next to it. To start it from
+  somewhere else, make a shortcut. To give it to a friend, share the whole folder.
+- **Windows may warn you** if the program was downloaded or copied from another
+  computer. It has no signature, a kind of digital stamp that developers have to buy.
+- **It has its own saved game.** What you find in the browser version stays there.
+
+## Run it in the browser
 
 You need [Node.js](https://nodejs.org) 22.18 or newer. Node.js runs the tools that
 turn our code into a web page. Open a terminal in this folder, then:
@@ -31,6 +54,8 @@ http://localhost:5173. The page updates by itself whenever you save a file.
 | `npm run playtest:show` | The same, but you can watch it |
 | `npm run build` | Makes the finished game in the `dist` folder |
 | `npm run preview` | Shows that finished game |
+| `npm run app` | Makes the Windows program in the `release` folder |
+| `npm run icon` | Paints the icon of the program again |
 
 The `dist` folder is everything a website needs. It is made of plain files, so any
 simple web host can serve it. Opening `dist/index.html` with a double click does
@@ -71,8 +96,10 @@ src/
   ui/        Menus, cards and the logbook, as normal web page parts.
   input/     The keyboard.
   styles/    Colors, sizes and layout of the menus.
+desktop/     The Windows program: a window around the finished game.
 tests/       Fast tests. One of them is a robot that tries to reach everything.
-tools/       The robot that plays the finished game in a real browser.
+tools/       playtest/ is the robot that plays the game in a real browser.
+             desktop/ packs the Windows program and paints its icon.
 ```
 
 The most useful idea in here: **rules, data and pictures are kept apart.** That is
@@ -131,10 +158,13 @@ is updated and a sentence no longer fits, a test fails.
 - Your progress is stored in your own browser (in `localStorage`, a small notebook
   that browsers keep for each website). It holds the names of the things you have
   scanned, the stones you woke and your settings, nothing about you.
+- The Windows program is locked down as well. The game inside cannot open files, start
+  programs or reach the internet. It can only ask to quit. A link to a source opens in
+  your normal browser, and only if you click it.
 
 ## Made with
 
 [Phaser](https://phaser.io) 4 draws the game, [TypeScript](https://www.typescriptlang.org)
 catches mistakes while we write, [Vite](https://vite.dev) builds the page, and
 [Vitest](https://vitest.dev) and [Playwright](https://playwright.dev) run the
-tests. All pictures, all sounds and all the music are made by code in this project.
+tests. [Electron](https://www.electronjs.org) turns it into a Windows program. All pictures, all sounds and all the music are made by code in this project.

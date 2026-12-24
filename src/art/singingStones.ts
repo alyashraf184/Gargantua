@@ -207,14 +207,15 @@ function glowingInside(look: AgateLook, { seam, body }: SongLight): AgateLook {
  */
 function addBloom(context: CanvasRenderingContext2D): void {
   const { width, height } = context.canvas;
+  const sharpness = context.getTransform().a;
   context.save();
   context.setTransform(1, 0, 0, 1, 0, 0);
   context.globalCompositeOperation = 'lighter';
   context.imageSmoothingQuality = 'high';
   for (const { shrink, strength } of [{ shrink: 5, strength: 0.8 }, { shrink: 18, strength: 1 }]) {
     const small = document.createElement('canvas');
-    small.width = Math.ceil(width / shrink);
-    small.height = Math.ceil(height / shrink);
+    small.width = Math.ceil(width / (shrink * sharpness));
+    small.height = Math.ceil(height / (shrink * sharpness));
     small.getContext('2d')?.drawImage(context.canvas, 0, 0, small.width, small.height);
     context.globalAlpha = strength;
     context.drawImage(small, 0, 0, width, height);

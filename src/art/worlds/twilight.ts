@@ -197,7 +197,7 @@ function dayToNight(x: number): Rgb {
 const SKY = { width: 1560, height: 1000, starX: 520, starY: 470, starRadius: 106 };
 
 function addSky({ scene, stage, pictures, isStill }: ArtKit): SkyArt {
-  const picture = pictures.paint(SKY.width / SKY_SCALE, SKY.height / SKY_SCALE, (context) =>
+  const picture = pictures.paintSoft(SKY.width / SKY_SCALE, SKY.height / SKY_SCALE, (context) =>
     paintSky(context, {
       seed: 'twilight',
       center: { x: SKY.starX, y: SKY.starY },
@@ -236,7 +236,7 @@ const STARS_DRIFT = 40;
 
 /** Darkness and stars that come up as you walk away from the light. */
 function addNight({ scene, stage, pictures }: ArtKit): Living {
-  const dark = pictures.paint(VIEW.width / 4, VIEW.height / 4, (context) => {
+  const dark = pictures.paintSoft(VIEW.width / 4, VIEW.height / 4, (context) => {
     const { width, height } = context.canvas;
     const fade = context.createLinearGradient(width * 0.12, 0, width, height * 0.1);
     fade.addColorStop(0, css(rgb('#0a0c24'), 0));
@@ -245,8 +245,9 @@ function addNight({ scene, stage, pictures }: ArtKit): Living {
     context.fillStyle = fade;
     context.fillRect(0, 0, width, height);
   });
-  const stars = pictures.paint(VIEW.width + STARS_DRIFT, 460, (context) =>
-    paintStars(context, new Random('twilight stars'), 430, (x, y) => x ** 1.5 * (1 - y * 0.85)),
+  const starField = { width: VIEW.width + STARS_DRIFT, height: 460 };
+  const stars = pictures.paint(starField.width, starField.height, (context) =>
+    paintStars(context, starField, new Random('twilight stars'), 430, (x, y) => x ** 1.5 * (1 - y * 0.85)),
   );
   const veil = stage.addPainted(
     scene.add.image(0, 0, dark).setOrigin(0).setScale(4).setScrollFactor(0),

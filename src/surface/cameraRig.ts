@@ -1,4 +1,5 @@
 import { CAMERA, REST, VIEW } from '../config/tuning';
+import { aim } from '../view';
 
 type Camera = Phaser.Cameras.Scene2D.Camera;
 
@@ -82,7 +83,7 @@ export class CameraRig {
 
   private place(): void {
     const zoom = 1 + (REST.zoom - 1) * this.calm;
-    for (const camera of this.cameras) camera.setScroll(this.scrollX, this.scrollY).setZoom(zoom);
+    for (const camera of this.cameras) aim(camera, this.scrollX, this.scrollY, zoom);
   }
 }
 

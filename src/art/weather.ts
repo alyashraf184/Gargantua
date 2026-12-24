@@ -20,7 +20,7 @@ export class Veils implements Living {
     const { scene, stage, pictures, planet, terrain } = kit;
     const random = new Random(`${planet.id} veils`);
     this.groundY = terrain.groundY(planet.layout.shipX);
-    const picture = pictures.paint(256, 32, (context) => {
+    const picture = pictures.paintSoft(256, 32, (context) => {
       context.setTransform(1, 0, 0, 0.125, 0, 0);
       const veil = context.createRadialGradient(128, 128, 0, 128, 128, 128);
       for (const [at, solid] of [[0, 1], [0.35, 0.55], [0.7, 0.14], [1, 0]] as const) {

@@ -34,7 +34,7 @@ export class Aurora implements Living {
     private readonly look: AuroraLook,
   ) {
     const { scene, stage, pictures } = kit;
-    const picture = pictures.paint(RAY.width, RAY.height, (context) => paintRay(context, look));
+    const picture = pictures.paintSoft(RAY.width, RAY.height, (context) => paintRay(context, look));
     const count = Math.ceil(VIEW.width / SPACING) + 5;
     look.curtains.forEach((_, curtain) => {
       for (let place = 0; place < count; place++) {

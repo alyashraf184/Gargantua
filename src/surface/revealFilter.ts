@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { VIEW } from '../config/tuning';
 import { registerFilter } from './cameraFilter';
 
 /**
@@ -60,12 +61,9 @@ class RevealNode extends Phaser.Renderer.WebGL.RenderNodes.BaseFilterShader {
     super(NODE_NAME, manager, undefined, FRAGMENT_SOURCE);
   }
 
-  override setupUniforms(
-    controller: RevealFilter,
-    context: Phaser.Renderer.WebGL.DrawingContext,
-  ): void {
+  override setupUniforms(controller: RevealFilter): void {
     const { programManager } = this;
-    programManager.setUniform('uSize', [context.width, context.height]);
+    programManager.setUniform('uSize', [VIEW.width, VIEW.height]);
     programManager.setUniform('uCenter', [controller.centerX, controller.centerY]);
     programManager.setUniform('uRadius', controller.radius);
     programManager.setUniform('uOpacity', controller.opacity);

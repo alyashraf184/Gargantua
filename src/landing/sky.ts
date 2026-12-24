@@ -53,9 +53,13 @@ function skyStripe(stops: readonly SkyStop[]): Float32Array {
 }
 
 /** Small stars. A few are bigger and slightly warmer or cooler than the rest. */
-export function paintStars(pen: Pen, count: number, seed: number): void {
+export function paintStars(
+  pen: Pen,
+  { width, height }: { width: number; height: number },
+  count: number,
+  seed: number,
+): void {
   const random = new Random(seed);
-  const { width, height } = pen.canvas;
   const colors = ['255, 255, 255', '255, 232, 206', '208, 224, 255'];
   for (let i = 0; i < count; i++) {
     const isBig = random.next() > 0.93;

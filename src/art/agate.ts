@@ -81,11 +81,15 @@ export class Agate {
     return (context, part) => this.paint(map, context, part);
   }
 
+  /** Sets every dot by itself. On a large screen, the picture has more dots than the part has pixels. */
   private paint(map: StoneMap, context: CanvasRenderingContext2D, part: Area): void {
     const { look, layerList } = this;
     const { field, places, lights, ups } = map;
     const { cell, columns, rows, depths } = field;
-    const image = context.createImageData(part.width, part.height);
+    const { width, height } = context.canvas;
+    const sharpness = context.getTransform().a;
+    const cellDots = cell * sharpness;
+    const image = context.createImageData(width, height);
     const pixels = image.data;
     const crust = rgb(look.crust);
     const deep = rgb(look.deep);
@@ -93,10 +97,12 @@ export class Agate {
     const firstColumn = Math.round((part.x - field.area.x) / cell);
     const firstRow = Math.round((part.y - field.area.y) / cell);
 
-    for (let cellY = 0; cellY * cell < part.height; cellY++) {
+    for (let cellY = 0; cellY * cellDots < height; cellY++) {
       const row = firstRow + cellY;
       if (row < 0 || row >= rows - 1) continue;
-      for (let cellX = 0; cellX * cell < part.width; cellX++) {
+      const firstY = Math.ceil(cellY * cellDots);
+      const endY = Math.min(height, Math.ceil((cellY + 1) * cellDots));
+      for (let cellX = 0; cellX * cellDots < width; cellX++) {
         const column = firstColumn + cellX;
         if (column < 0 || column >= columns - 1) continue;
 
@@ -108,11 +114,11 @@ export class Agate {
         if (depths[a] < -1 && depths[b] < -1 && depths[c] < -1 && depths[d] < -1) continue;
         const tint = look.tint?.(part.x + cellX * cell) ?? NO_TINT;
         const dustiness = clamp(ups[a] * 1.7 - 0.3) * 0.85;
+        const firstX = Math.ceil(cellX * cellDots);
+        const endX = Math.min(width, Math.ceil((cellX + 1) * cellDots));
 
-        for (let y = 0; y < cell; y++) {
-          const pixelY = cellY * cell + y;
-          if (pixelY >= part.height) break;
-          const v = y / cell;
+        for (let y = firstY; y < endY; y++) {
+          const v = y / cellDots - cellY;
           const depthLeft = depths[a] + (depths[c] - depths[a]) * v;
           const depthRight = depths[b] + (depths[d] - depths[b]) * v;
           const placeLeft = places[a] + (places[c] - places[a]) * v;
@@ -120,12 +126,12 @@ export class Agate {
           const lightLeft = lights[a] + (lights[c] - lights[a]) * v;
           const lightRight = lights[b] + (lights[d] - lights[b]) * v;
 
-          for (let x = 0; x < cell; x++) {
-            const pixelX = cellX * cell + x;
-            if (pixelX >= part.width) break;
-            const u = x / cell;
+          for (let x = firstX; x < endX; x++) {
+            const u = x / cellDots - cellX;
             const depth = depthLeft + (depthRight - depthLeft) * u;
-            if (depth <= -0.5) continue;
+            // The very edge is half see-through, so that it does not look like stairs.
+            const solid = depth * sharpness + 0.5;
+            if (solid <= 0) continue;
             const place = placeLeft + (placeRight - placeLeft) * u;
             const light = lightLeft + (lightRight - lightLeft) * u;
 
@@ -140,9 +146,9 @@ export class Agate {
             const rim = depth < look.rim ? 1 - Math.max(0, depth) / look.rim : 0;
             const shine = Math.max(0, light) * (rim * 0.75 + nearEdge * nearEdge * 0.3);
             const shade = (1 + Math.min(0, light) * nearEdge * 0.45) * (1 - fade * 0.25);
-            const speck = GRAIN[(pixelY % GRAIN_SIZE) * GRAIN_SIZE + (pixelX % GRAIN_SIZE)];
+            const speck = GRAIN[(y % GRAIN_SIZE) * GRAIN_SIZE + (x % GRAIN_SIZE)];
 
-            const at = (pixelY * part.width + pixelX) * 4;
+            const at = (y * width + x) * 4;
             for (let channel = 0; channel < 3; channel++) {
               const stone = layerList[step + channel];
               const dusty = stone + (crust[channel] - stone) * dust;
@@ -150,7 +156,7 @@ export class Agate {
               const tinted = faded * shade * (tint[channel] + (1 - tint[channel]) * selfLit);
               pixels[at + channel] = tinted + glow[channel] * shine + speck;
             }
-            pixels[at + 3] = clamp(depth + 0.5) * 255;
+            pixels[at + 3] = clamp(solid) * 255;
           }
         }
       }
@@ -206,7 +212,20 @@ function makeLayerList(look: AgateLook): Float32Array {
     }
     number++;
   }
-  return list;
+  return softened(list);
+}
+
+/** Lets neighboring layers melt together a tiny bit. A sudden change would look like stairs. */
+function softened(list: Float32Array): Float32Array {
+  const shares = [1, 2, 3, 2, 1];
+  const total = shares.reduce((sum, share) => sum + share);
+  return list.map((_, at) => {
+    let sum = 0;
+    shares.forEach((share, i) => {
+      sum += share * list[(at + (i - 2) * 4 + list.length) % list.length];
+    });
+    return sum / total;
+  });
 }
 
 function findPlaces(field: Field, look: AgateLook): Float32Array {

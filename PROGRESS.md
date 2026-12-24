@@ -22,9 +22,12 @@ wrong. If work stops halfway, start here and then read `git log`.
 
 Version 1 is finished, and it had one complete review afterwards. The review added singing stones, quiet moments, weather, and music that answers the player. It also fixed every bug that was found on the way (DECISIONS.md, entries 28 to 34). The robot played the whole game from New Game to the credits again (15 of 15 steps), and the finished build was checked with new, broken and full saves. Ideas for a version 2 are in IDEAS.md.
 
+After that the game became a Windows program that starts in fullscreen, and the picture got sharp on large screens (DECISIONS.md, entries 35 to 38). `npm run app` makes the program.
+
 ## Known problems
 
 - The music was measured and drawn as pictures, but a person still has to judge it by ear.
 - Speed was measured on one fast computer that was slowed down on purpose, not on a real ordinary laptop.
+- The Windows program was only tried on one computer. It has no signature, so Windows may warn people who download it.
 - Only tested in Chrome. Firefox and Safari should work, but nobody has tried them.
 - No real person has tried the landing yet. Only robots with human-like reaction times have.

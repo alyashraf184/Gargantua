@@ -76,7 +76,7 @@ export function paintStone(
       const from = Math.floor(at * STRIPE) * 3;
 
       const shade = 0.55 + 0.45 * Math.exp(-depth / 85);
-      const edge = Math.exp(-depth / (1.4 * dot)) * facing;
+      const edge = Math.exp(-depth / (1.4 * Math.max(1, dot))) * facing;
       const warm = Math.exp(-depth / 24) * facing * 0.3;
       const light = Math.min(1, edge * 0.95 + warm);
       const haze = look.haze.top + (look.haze.bottom - look.haze.top) * Math.min(1, depth / 170);

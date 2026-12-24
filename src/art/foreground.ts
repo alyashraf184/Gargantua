@@ -31,7 +31,7 @@ export class Foreground implements Living {
     const random = new Random(`${planet.id} foreground`);
     const names = Array.from({ length: PICTURES }, () => {
       const outline = rockOutline(random, look.isSharp);
-      return pictures.paint(64, 24, (context) => {
+      return pictures.paintSoft(64, 24, (context) => {
         // Darker toward the ground, and out of focus.
         const shade = context.createLinearGradient(0, 4, 0, 24);
         shade.addColorStop(0, css(rgb(look.color), 0.55));
