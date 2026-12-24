@@ -21,17 +21,7 @@ export function jumpHeight(relative: number): number {
   return MOVE.takeoffSpeed ** 2 / (2 * gravityInPixels(relative));
 }
 
-/** Seconds between leaving flat ground and landing on it again. */
-export function airTime(relative: number): number {
-  return (2 * MOVE.takeoffSpeed) / gravityInPixels(relative);
-}
-
 /** Walking is a little slower where you are heavy, and quicker where you are light. */
 export function walkSpeed(relative: number): number {
   return MOVE.walkSpeedAtOneG * relative ** MOVE.walkSpeedGravityPower;
-}
-
-/** How far a running jump carries you over flat ground, in pixels. */
-export function jumpDistance(relative: number): number {
-  return airTime(relative) * walkSpeed(relative);
 }

@@ -66,7 +66,7 @@ src/
   space/     The star map, traveling and the ending.
   art/       Paints everything with code. worlds/ has one file per landscape,
              targets/ has one file per thing you can scan.
-  audio/     Makes every sound with code.
+  audio/     Makes every sound with code. music/pieces/ has the notes of each piece.
   ui/        Menus, cards and the logbook, as normal web page parts.
   input/     The keyboard.
   styles/    Colors, sizes and layout of the menus.
@@ -134,4 +134,4 @@ is updated and a sentence no longer fits, a test fails.
 [Phaser](https://phaser.io) 4 draws the game, [TypeScript](https://www.typescriptlang.org)
 catches mistakes while we write, [Vite](https://vite.dev) builds the page, and
 [Vitest](https://vitest.dev) and [Playwright](https://playwright.dev) run the
-tests. All pictures and all sounds are made by code in this project.
+tests. All pictures, all sounds and all the music are made by code in this project.

@@ -12,12 +12,6 @@ export function css(color: Rgb, opacity = 1): string {
   return `rgba(${red}, ${green}, ${blue}, ${opacity})`;
 }
 
-/** For Phaser, which wants one number, such as 0xff8800. */
-export function colorNumber(color: Rgb): number {
-  const [red, green, blue] = color.map(Math.round);
-  return (red << 16) | (green << 8) | blue;
-}
-
 /** The other way around: Phaser's one number back into three. */
 export function numberToRgb(color: number): Rgb {
   return [(color >> 16) & 255, (color >> 8) & 255, color & 255];

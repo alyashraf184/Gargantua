@@ -26,6 +26,11 @@ starting a big one.
 - **Compare jumps.** Draw your jump on Earth next to your jump here.
 - **Touch and gamepad controls**, so the game also works on phones and the sofa.
 
+## More to hear
+
+- **A separate slider for the music**, for players who only want the wind.
+- **A music room** in the logbook, where you can replay the pieces you have unlocked.
+
 ## More people
 
 - **Other languages.** All texts already live in a few data files and menus, so

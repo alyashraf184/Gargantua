@@ -16,14 +16,16 @@ wrong. If work stops halfway, start here and then read `git log`.
 - [x] 9. Art
 - [x] 10. Sound and ending
 - [x] 11. Accessibility and performance
-- [ ] 12. Final playthrough and release
+- [x] 12. Final playthrough and release
 
 ## Next
 
-Milestone 12: play the whole game from New Game to the credits, fix what turns up, and check the finished build.
+Version 1 is finished. The robot played the whole game from New Game to the credits (15 of 15 steps), and the finished build was checked with new, broken and full saves. Ideas for a version 2 are in IDEAS.md.
 
 ## Known problems
 
 - The music was measured and drawn as pictures, but a person still has to judge it by ear.
 - Speed was measured on one fast computer that was slowed down on purpose, not on a real ordinary laptop.
+- Only tested in Chrome. Firefox and Safari should work, but nobody has tried them.
+- No real person has tried the landing yet. Only robots with human-like reaction times have.
 - W and the up arrow also jump, because many players try them first.
