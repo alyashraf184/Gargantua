@@ -1,3 +1,4 @@
+import type { Prompt } from '../logic/prompts';
 import type { Planet, Tag } from '../data/types';
 import type { Place } from '../logic/comfort';
 import type { Services } from '../services';
@@ -12,12 +13,6 @@ export interface HudActions {
   onLogbook(): void;
   onReality(): void;
   onPause(): void;
-}
-
-export interface Prompt {
-  /** The keys to show, such as ['A', 'D']. */
-  keys: string[];
-  text: string;
 }
 
 /** What each tag turns into in Reality View. */

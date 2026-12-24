@@ -120,6 +120,11 @@
   animation: fade 0.25s ease-out;
 }
 
+/* Bigger hints would touch the legend of Reality View, so they step aside. */
+.larger-text .hud__legend:not([hidden]) ~ .hud__prompt {
+  left: 61%;
+}
+
 .hud__prompt kbd:last-of-type {
   margin-right: 0.35em;
 }

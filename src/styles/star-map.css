@@ -160,9 +160,11 @@
 }
 
 .larger-text .star-map__card {
+  right: 24px;
   bottom: 8px;
+  left: 24px;
   min-height: 8.9em;
-  padding-block: 8px;
+  padding: 8px 20px;
 }
 
 .planet-card {
@@ -177,6 +179,10 @@
   from {
     opacity: 0;
   }
+}
+
+.planet-card .heading {
+  white-space: nowrap;
 }
 
 .planet-card__about {
@@ -238,6 +244,21 @@
 
 .planet-card__go .button {
   min-width: 190px;
+}
+
+/* Bigger words need the room that is empty space otherwise. */
+.larger-text .planet-card {
+  grid-template-columns: 1.3fr 2fr auto;
+  gap: 18px;
+}
+
+.larger-text .planet-card__facts {
+  gap: 14px;
+  padding: 0 16px;
+}
+
+.larger-text .planet-card__go .button {
+  min-width: 160px;
 }
 
 .planet-card--secret {

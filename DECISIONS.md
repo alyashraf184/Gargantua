@@ -221,3 +221,12 @@ The notes are written as text, and tests check every bar: the right number of be
 long note that clashes with its chord, and something new for every discovery.
 
 **Why:** a wrong note is a bug, and a test finds it even when nobody is listening.
+
+## 27. Nothing new is prepared in the middle of a walk
+
+On 55 Cancri e the picture froze for a tenth of a second when the suit meter first
+appeared. The browser was getting its first color gradient ready. The bar now has one
+plain color, and Phaser draws one picture at a time (`maxTextures: 1`) so that it needs
+fewer little graphics programs. The longest frame went from 125 to 7 milliseconds.
+
+**Why:** a steady picture matters more than a pretty bar.

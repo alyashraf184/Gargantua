@@ -15,14 +15,15 @@ wrong. If work stops halfway, start here and then read `git log`.
 - [x] 8. Reality View
 - [x] 9. Art
 - [x] 10. Sound and ending
-- [ ] 11. Accessibility and performance
+- [x] 11. Accessibility and performance
 - [ ] 12. Final playthrough and release
 
 ## Next
 
-Milestone 11: settings, reduced motion, larger text, contrast and speed on every screen.
+Milestone 12: play the whole game from New Game to the credits, fix what turns up, and check the finished build.
 
 ## Known problems
 
 - The music was measured and drawn as pictures, but a person still has to judge it by ear.
+- Speed was measured on one fast computer that was slowed down on purpose, not on a real ordinary laptop.
 - W and the up arrow also jump, because many players try them first.

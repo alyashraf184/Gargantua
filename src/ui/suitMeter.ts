@@ -1,3 +1,4 @@
+import { COMFORT } from '../config/tuning';
 import type { Hazard } from '../data/types';
 import type { Place } from '../logic/comfort';
 import '../styles/suitMeter.css';
@@ -27,9 +28,6 @@ const RECOVERING: Readonly<Record<Hazard['kind'], string>> = {
   cold: 'Warming up',
   heat: 'Cooling down',
 };
-
-/** Below this level the meter glows softly to ask for attention. */
-const LOW_LEVEL = 0.35;
 
 /** The words next to the bar, so nobody has to judge it by its color. */
 export function feelingWord(level: number, place: Place, kind: Hazard['kind']): string {
@@ -71,8 +69,8 @@ export class SuitMeter {
     this.shown = next;
 
     this.element.hidden = percent === 100 && place === 'safe';
-    this.element.classList.toggle('suit--low', level < LOW_LEVEL && place !== 'safe');
-    this.bar.style.transform = `scaleX(${percent / 100})`;
+    this.element.classList.toggle('suit--low', level < COMFORT.warnBelow && place !== 'safe');
+    this.bar.style.width = `${percent}%`;
     if (this.word.textContent !== word) this.word.textContent = word;
   }
 }

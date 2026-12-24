@@ -58,6 +58,13 @@ const game = new Phaser.Game({
   // We listen to the keyboard ourselves, and the mouse only ever clicks HTML.
   input: false,
   audio: { noAudio: true },
+  render: {
+    // Phaser can draw several pictures in one go, but it prepares a separate
+    // program for "two at once", "three at once" and so on, and only when it
+    // first needs one. That froze the game for a moment in the middle of a walk.
+    // We draw so few pictures that one at a time is just as fast.
+    maxTextures: 1,
+  },
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
