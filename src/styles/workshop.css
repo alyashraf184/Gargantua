@@ -1,0 +1,141 @@
+.workshop {
+  width: 53em;
+  display: flex;
+  flex-direction: column;
+  gap: 1em;
+}
+
+.workshop__top,
+.workshop__bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.4em;
+}
+
+.workshop__purse {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  font-size: 1.15em;
+  font-weight: 600;
+}
+
+.workshop__words {
+  flex: 1;
+  min-height: 2.8em;
+  display: flex;
+  align-items: center;
+  font-family: var(--serif);
+  font-style: italic;
+  line-height: 1.4;
+}
+
+.workshop__bottom .button {
+  min-width: 9em;
+}
+
+.workshop__list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.8em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.upgrade {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  padding: 0.75em 1em;
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  background: rgba(248, 241, 231, 0.04);
+}
+
+/* What can be built right now has a warm edge. The button says it, too. */
+.upgrade--ready {
+  border-color: var(--accent);
+}
+
+.upgrade__icon {
+  flex: none;
+  width: 3em;
+  height: 3em;
+}
+
+.upgrade--waiting .upgrade__icon,
+.upgrade--too-expensive .upgrade__icon {
+  opacity: 0.6;
+}
+
+.upgrade__words {
+  flex: 1;
+}
+
+.upgrade__name {
+  margin: 0;
+  font-size: 1em;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.upgrade__text {
+  color: var(--ink-soft);
+  font-size: 0.86em;
+  line-height: 1.4;
+}
+
+.upgrade__button {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  font-variant-numeric: tabular-nums;
+}
+
+.upgrade__built {
+  flex: none;
+  color: var(--accent);
+  font-size: 0.86em;
+  font-weight: 600;
+}
+
+/* Eight upgrades have to fit on the screen, with bigger words as well. */
+.larger-text .workshop {
+  gap: 0.6em;
+}
+
+.larger-text .workshop__list {
+  gap: 0.5em;
+}
+
+.larger-text .upgrade {
+  padding: 0.35em 0.8em;
+}
+
+/* Scarves are only for looks, so they are one quiet line below the useful things. */
+.scarves {
+  display: grid;
+  grid-template-columns: auto repeat(4, 1fr);
+  align-items: center;
+  gap: 0.8em;
+}
+
+.scarf {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  font-variant-numeric: tabular-nums;
+}
+
+.scarf__picture {
+  flex: none;
+  width: 2em;
+  height: 1.2em;
+}
+
+.scarf[aria-pressed='true'] {
+  border-color: var(--accent);
+}
