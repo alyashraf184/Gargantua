@@ -15,6 +15,12 @@ export class HoldToAct<Goal> {
   /** @param emptySeconds how long a full ring takes to empty. */
   constructor(private readonly emptySeconds: number) {}
 
+  /** Something interrupted the player. The ring is empty at once. */
+  interrupt(): void {
+    this.goal = undefined;
+    this.progress = 0;
+  }
+
   /**
    * @param nearby what the player could act on from here
    * @param fillSeconds how long the key must be held for it

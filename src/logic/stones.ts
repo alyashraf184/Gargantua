@@ -29,7 +29,9 @@ export class StoneTouch {
     const found = this.stones.findIndex((stone) => {
       const foot = this.terrain.groundY(stone.x);
       const isBeside = Math.abs(stone.x - x) <= stone.width / 2 + STONES.reach;
-      return isBeside && y <= foot + STONES.reach && y >= foot - stone.height;
+      // Whoever flies past would easily miss it.
+      const room = this.terrain.sky ? STONES.reachInSky : 0;
+      return isBeside && y <= foot + STONES.reach + room && y >= foot - stone.height - room;
     });
     const before = this.touching;
     this.touching = found === -1 ? undefined : found;

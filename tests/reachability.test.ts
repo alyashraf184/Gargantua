@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SCAN } from '../src/config/tuning';
 import { PLANETS } from '../src/data/planets';
 import type { Corner, Planet, ScanTarget } from '../src/data/types';
-import { bestComfort, explore, spotsWithWayBack, type Exploration } from './explorer';
+import { bestComfort, explore, Land, spotsWithWayBack, type Exploration } from './explorer';
 import { terrainFor } from './helpers';
 
 /** Spots close enough to a target to scan it. */
@@ -18,8 +18,8 @@ function countTraps(map: Exploration): number {
 }
 
 describe.each(PLANETS)('$name', (planet) => {
-  const map = explore(planet);
-  const clumsyMap = explore(planet, true);
+  const map = explore(new Land(planet));
+  const clumsyMap = explore(new Land(planet), { clumsy: true });
 
   it.each(planet.targets.map((target) => ({ title: target.title, target })))(
     'has a way to "$title", even for a clumsy player',
@@ -36,7 +36,10 @@ describe.each(PLANETS)('$name', (planet) => {
 
   it('has no ledge that cannot be reached', () => {
     const reached = new Set([...map.spots.keys()].map((key) => key.split(':')[0]));
-    const surfaces = ['ground', ...planet.layout.ledges.map((_, index) => String(index))];
+    const { ledges, blocks = [], sky } = planet.layout;
+    // In a sky, the decks take the place of the ground.
+    const decks = blocks.flatMap(({ isDeck }, index) => (isDeck ? [String(ledges.length + index)] : []));
+    const surfaces = [...(sky ? decks : ['ground']), ...ledges.map((_, index) => String(index))];
     expect(surfaces.filter((surface) => !reached.has(surface))).toEqual([]);
   });
 
@@ -53,13 +56,13 @@ describe.each(PLANETS)('$name', (planet) => {
 
 describe('the robot explorer itself', () => {
   /** A tiny flat world with one hole or wall in the middle. */
-  function worldWith(middleY: number): Planet {
+  function worldWith(middleY: number): Land {
     const [planet] = PLANETS;
     const corners: Corner[] = [
       [0, 500], [600, 500], [600, middleY], [900, middleY], [900, 500], [1200, 500],
     ];
     const layout = { ...planet.layout, width: 1200, corners, ledges: [], shipX: 200 };
-    return { ...planet, layout, targets: [] };
+    return new Land({ ...planet!, layout, targets: [] });
   }
   const farthest = (map: Exploration): number =>
     Math.max(...[...map.spots.values()].map((spot) => spot.x));

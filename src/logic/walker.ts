@@ -1,6 +1,9 @@
+import { JET, UPDRAFT } from '../config/adventureTuning';
 import { MOVE } from '../config/tuning';
+import { followSurface, stopAtCeilings, stopAtSides, tryToLand } from './collisions';
 import { gravityInPixels, walkSpeed } from './gravity';
-import { isOverLedge, ledgeY, type Terrain } from './terrain';
+import { swim } from './swimming';
+import type { Terrain } from './terrain';
 
 /**
  * How the explorer moves. This file knows nothing about pictures or the
@@ -11,8 +14,19 @@ export interface WalkerInput {
   direction: -1 | 0 | 1;
   /** True only on the tick when jump was pressed. */
   jump: boolean;
-  /** True as long as the jump key is held. Letting go early makes a smaller jump. */
+  /**
+   * True as long as the jump key is held. Letting go early makes a smaller jump.
+   * Under water and in thick air, this key brings you up.
+   */
   holdsJump: boolean;
+  /** True as long as the key for down is held. It only matters under water and in thick air. */
+  dives?: boolean;
+  /** How fast the wind carries the body along. Below zero is to the left. */
+  push?: number;
+  /** How fast rising air carries the body up. Boots on the ground do not notice it. */
+  lift?: number;
+  /** True while the jetpack burns. */
+  isJetting?: boolean;
 }
 
 export interface Walker {
@@ -31,6 +45,8 @@ export interface Walker {
   jumpBuffer: number;
   /** Where the feet left the ground in the latest jump. */
   jumpedFrom: number;
+  /** For how long the key for up was held at the surface of the water. */
+  waitsToLeap: number;
 }
 
 /** How one planet makes you move. */
@@ -47,11 +63,6 @@ export interface WalkerEvents {
   landingSpeed: number;
 }
 
-/** Feet may hang over a ledge's end by this much. */
-const LEDGE_MARGIN = 8;
-/** If the body ends up inside a wall it is nudged out this far per tick. */
-const MAX_NUDGE = 3;
-
 export function createBody(
   relativeGravity: number,
   grip: { start: number; stop: number },
@@ -65,7 +76,7 @@ export function createBody(
 }
 
 export function createWalker(terrain: Terrain, x: number): Walker {
-  return {
+  const walker: Walker = {
     x,
     y: terrain.groundY(x),
     vx: 0,
@@ -75,7 +86,22 @@ export function createWalker(terrain: Terrain, x: number): Walker {
     coyote: 0,
     jumpBuffer: 0,
     jumpedFrom: terrain.groundY(x),
+    waitsToLeap: 0,
   };
+  // In a sky without ground, this is a deck.
+  followSurface(walker, terrain);
+  return walker;
+}
+
+/**
+ * Something throws the body into the air. This was not a jump, so letting go of
+ * the jump key does not end it early.
+ */
+export function throwUp(walker: Walker, speed: number): void {
+  walker.vy = -speed;
+  walker.standingOn = null;
+  walker.coyote = 0;
+  walker.jumpedFrom = -Infinity;
 }
 
 /** Move the walker forward by one small tick. It changes the walker in place. */
@@ -86,6 +112,7 @@ export function stepWalker(
   terrain: Terrain,
   seconds: number,
 ): WalkerEvents {
+  if (terrain.carries(walker)) return swim(walker, input, terrain, seconds);
   const events: WalkerEvents = { jumped: false, landingSpeed: 0 };
   const inAir = walker.standingOn === null;
 
@@ -108,21 +135,28 @@ export function stepWalker(
   const fromX = walker.x;
   const fromY = walker.y;
   walker.x += walker.vx * seconds;
-  stopAtCliffs(walker, terrain);
-  stopAtWorldEdge(walker, terrain);
+  stopAtSides(walker, terrain);
 
   if (walker.standingOn === null) {
-    const isHighEnough = walker.jumpedFrom - walker.y > MOVE.shortestJump;
-    const endsEarly = !input.holdsJump && walker.vy < 0 && isHighEnough;
-    const gravity = body.gravity * (endsEarly ? MOVE.shortJumpPull : 1);
+    const gravity = pullOn(walker, input, body);
     // The extra half-step keeps the jump height exact at any tick rate.
     walker.y += walker.vy * seconds + 0.5 * gravity * seconds ** 2;
     walker.vy += gravity * seconds;
+    stopAtCeilings(walker, terrain, fromY);
     events.landingSpeed = tryToLand(walker, terrain, fromX, fromY);
   } else {
     followSurface(walker, terrain);
   }
   return events;
+}
+
+/** What pulls the body down in the air. Below zero, the jetpack or the rising air wins. */
+function pullOn(walker: Walker, input: WalkerInput, body: WalkerBody): number {
+  if (input.isJetting) return walker.vy > -JET.speed ? -JET.power : body.gravity;
+  if (input.lift) return walker.vy > -input.lift ? -UPDRAFT.power : body.gravity;
+  const isHighEnough = walker.jumpedFrom - walker.y > MOVE.shortestJump;
+  const endsEarly = !input.holdsJump && walker.vy < 0 && isHighEnough;
+  return body.gravity * (endsEarly ? MOVE.shortJumpPull : 1);
 }
 
 function changeSpeed(
@@ -133,84 +167,10 @@ function changeSpeed(
   seconds: number,
 ): void {
   if (input.direction !== 0) walker.facing = input.direction;
-  const target = input.direction * body.walkSpeed;
+  const target = input.direction * body.walkSpeed + (input.push ?? 0);
   const starting = inAir ? MOVE.airAcceleration : body.acceleration;
   const stopping = inAir ? MOVE.airBraking : body.braking;
   const change = (input.direction === 0 ? stopping : starting) * seconds;
   if (walker.vx < target) walker.vx = Math.min(target, walker.vx + change);
   else walker.vx = Math.max(target, walker.vx - change);
-}
-
-function stopAtCliffs(walker: Walker, terrain: Terrain): void {
-  for (const cliff of terrain.cliffs) {
-    // Walls that end near our feet are walked over instead.
-    if (cliff.top >= walker.y - MOVE.stepUp) continue;
-    const openSide = cliff.highSide === 'right' ? -1 : 1;
-    const closest = cliff.x + openSide * MOVE.bodyHalfWidth;
-    const overlap = (closest - walker.x) * openSide;
-    if (overlap <= 0 || overlap > MOVE.bodyHalfWidth * 2) continue;
-    walker.x += openSide * Math.min(overlap, MAX_NUDGE);
-    if (walker.vx * openSide < 0) walker.vx = 0;
-  }
-}
-
-function stopAtWorldEdge(walker: Walker, terrain: Terrain): void {
-  const left = MOVE.bodyHalfWidth;
-  const right = terrain.width - MOVE.bodyHalfWidth;
-  if (walker.x < left || walker.x > right) {
-    walker.x = Math.min(right, Math.max(left, walker.x));
-    walker.vx = 0;
-  }
-}
-
-/** Returns the falling speed if the feet touched something, otherwise 0. */
-function tryToLand(walker: Walker, terrain: Terrain, fromX: number, fromY: number): number {
-  let landingY = Infinity;
-  let landingOn: Walker['standingOn'] = null;
-
-  const ground = terrain.groundY(walker.x);
-  if (walker.y >= ground) {
-    landingY = ground;
-    landingOn = 'ground';
-  }
-  if (walker.vy >= 0) {
-    terrain.ledges.forEach((ledge, index) => {
-      if (!isOverLedge(ledge, walker.x, LEDGE_MARGIN)) return;
-      const top = ledgeY(ledge, walker.x);
-      const wasAbove = fromY <= ledgeY(ledge, fromX) + 1;
-      if (wasAbove && walker.y >= top && top < landingY) {
-        landingY = top;
-        landingOn = index;
-      }
-    });
-  }
-  if (landingOn === null) return 0;
-
-  const speed = Math.max(1, walker.vy);
-  walker.y = landingY;
-  walker.vy = 0;
-  walker.standingOn = landingOn;
-  return speed;
-}
-
-/** Keep the feet on the ground or ledge, or start falling if it ended. */
-function followSurface(walker: Walker, terrain: Terrain): void {
-  let bestY = Infinity;
-  let bestOn: Walker['standingOn'] = null;
-  const consider = (y: number, on: 'ground' | number): void => {
-    const inReach = y >= walker.y - MOVE.stepUp && y <= walker.y + MOVE.stickDown;
-    if (inReach && y < bestY) {
-      bestY = y;
-      bestOn = on;
-    }
-  };
-
-  consider(terrain.groundY(walker.x), 'ground');
-  terrain.ledges.forEach((ledge, index) => {
-    if (isOverLedge(ledge, walker.x, LEDGE_MARGIN)) consider(ledgeY(ledge, walker.x), index);
-  });
-
-  walker.standingOn = bestOn;
-  if (bestOn === null) walker.vy = 0;
-  else walker.y = bestY;
 }

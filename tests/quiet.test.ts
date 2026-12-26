@@ -50,7 +50,8 @@ describe('thoughts', () => {
       expect(from).toBeLessThan(to);
       expect(from).toBeGreaterThan(0);
       expect(to).toBeLessThan(layout.width);
-      expect(text.length).toBeLessThan(70);
+      // Longer ones would touch the box of the radio.
+      expect(text.length, text).toBeLessThan(58);
     }
   });
 });

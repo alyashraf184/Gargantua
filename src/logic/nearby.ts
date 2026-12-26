@@ -31,7 +31,10 @@ export function findNearby(
     if (Math.abs(targetY(target, terrain) - y) > SCAN.reachUpAndDown) continue;
     consider({ kind: 'target', target }, Math.abs(target.x - x), SCAN.reach);
   }
-  consider({ kind: 'ship' }, Math.abs(planet.layout.shipX - x), SHIP.reach);
+  const { shipX } = planet.layout;
+  if (Math.abs(terrain.groundY(shipX) - y) <= SCAN.reachUpAndDown) {
+    consider({ kind: 'ship' }, Math.abs(shipX - x), SHIP.reach);
+  }
   return best;
 }
 
