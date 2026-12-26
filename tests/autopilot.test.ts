@@ -23,9 +23,10 @@ describe('a person with slow reactions', () => {
       land(startDescent({ relativeGravity: gravity, visitOrder: 1, attempt: 0 }), gravity, {
         steer: () => COAST,
       }).seconds;
-    const [e, h, cancri] = REAL_WORLDS.map(({ gravity }) => fallTime(gravity));
-    expect(h).toBeGreaterThan(e!);
-    expect(e).toBeGreaterThan(cancri! * 1.25);
+    const fromLightToHeavy = REAL_WORLDS.map(({ gravity }) => gravity).sort((a, b) => a - b);
+    const times = fromLightToHeavy.map(fallTime);
+    expect(times).toEqual([...times].sort((a, b) => b - a));
+    expect(times[0]).toBeGreaterThan(times.at(-1)! * 1.25);
   });
 });
 
