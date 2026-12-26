@@ -144,12 +144,41 @@ function checkLayout(
     if (Math.abs(x - shipX) < SHIP_ROOM + wide / 2) say(`the stone at x = ${x} is in the way of the ship.`);
   }
 
+  checkSea(layout, terrain, say);
+  checkSky(layout, terrain, say);
   for (const target of targets) {
     if (target.x <= 0 || target.x >= width) {
       say(`"${target.title}" is outside the world.`);
     } else if (target.y !== undefined && !isOnSomething(terrain, target.x, target.y)) {
       say(`"${target.title}" floats in the air at y = ${target.y}.`);
     }
+  }
+}
+
+function checkSea({ sea, blocks = [], shipX, width }: Layout, terrain: Terrain, say: (problem: string) => void): void {
+  for (const block of blocks) {
+    if (block.x < 0 || block.x + block.width > width) say(`the block at x = ${block.x} is outside the world.`);
+  }
+  if (!sea) return;
+  if (terrain.groundY(shipX) > sea.y) say('the ship stands under water.');
+  for (const { x, top } of sea.bubbles) {
+    const isBlocked = blocks.some((it) => x > it.x && x < it.x + it.width && it.y + it.height > top);
+    if (top < sea.y || top > terrain.groundY(x) - 100 || isBlocked) {
+      say(`the bubbles at x = ${x} do not rise through open water.`);
+    }
+  }
+}
+
+/** The feet of somebody in the sky, and everything that they stand on, need room above and below. */
+function checkSky({ sky, blocks = [], stones, shipX }: Layout, terrain: Terrain, say: (problem: string) => void): void {
+  if (!sky) return;
+  if (!(sky.top < sky.hot && sky.hot < sky.bottom && sky.bottom < terrain.height)) say('the sky is upside down.');
+  if (terrain.groundY(shipX) > sky.hot) say('the ship stands where it is too hot.');
+  for (const { x } of stones) {
+    if (terrain.groundY(x) > sky.bottom) say(`the stone at x = ${x} has nothing to stand on.`);
+  }
+  for (const { x, y, isDeck } of blocks) {
+    if (isDeck && y < sky.top) say(`nobody can stand on the deck at x = ${x}.`);
   }
 }
 

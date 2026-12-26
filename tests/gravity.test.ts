@@ -38,6 +38,9 @@ describe.each(EXPECTED)('$id', ({ id, gravity, jump }) => {
   });
 });
 
+/** In a sky without ground, nobody comes down again. There you fly instead of jumping. */
+const WITH_GROUND = PLANETS.filter(({ layout }) => !layout.sky);
+
 describe('jumping', () => {
   /** How high a jump gets when the key is held for a number of ticks. */
   const heightOf = (planet: (typeof PLANETS)[number], heldTicks: number): number => {
@@ -56,7 +59,7 @@ describe('jumping', () => {
   };
 
   it('gets lower when the key is let go early, but never tiny', () => {
-    for (const planet of PLANETS) {
+    for (const planet of WITH_GROUND) {
       const full = heightOf(planet, 1000);
       const tap = heightOf(planet, 6);
       expect(tap).toBeLessThanOrEqual(full);
@@ -66,13 +69,13 @@ describe('jumping', () => {
   });
 
   it('leaves clearly different jumps to choose from on the light planets', () => {
-    for (const planet of PLANETS.filter((it) => it.id.startsWith('trappist'))) {
+    for (const planet of WITH_GROUND.filter((it) => it.id.startsWith('trappist'))) {
       expect(heightOf(planet, 6)).toBeLessThan(heightOf(planet, 1000) * 0.75);
     }
   });
 
   it('uses the same takeoff speed on every planet', () => {
-    for (const planet of PLANETS) {
+    for (const planet of WITH_GROUND) {
       const terrain = terrainFor(planet);
       const walker = createWalker(terrain, planet.layout.shipX);
       const body = bodyFor(planet);

@@ -1,0 +1,163 @@
+import type { Planet } from '../types';
+
+/** TRAPPIST-1 b: bare rock under a huge star. Run from shadow to shadow. */
+export const trappist1b: Planet = {
+  id: 'trappist-1b',
+  name: 'TRAPPIST-1 b',
+  nickname: 'the bare rock',
+  system: 'trappist-1',
+  visitOrder: 5,
+  intro: 'The closest planet to this star. Probably bare rock without any air, and hot as an oven in the sun.',
+
+  massEarths: { value: 1.374, source: 'agol2021' },
+  radiusEarths: { value: 1.116, source: 'agol2021' },
+  yearDays: { value: 1.510826, source: 'agol2021' },
+  orbitAu: { value: 0.01154, source: 'agol2021' },
+  temperature: {
+    value: 490,
+    source: 'gillon2026',
+    kind: 'dayside',
+    note: 'The Webb telescope measured the heat of the bright side. It could not see any heat from the dark side.',
+  },
+
+  terrain: 'bare',
+  isAirless: true,
+  hazard: { kind: 'heat', drainSeconds: 8, refillSeconds: 2.5 },
+  layout: {
+    width: 6400,
+    height: 1000,
+    ground: 'angular',
+    corners: [
+      // A wall, a flat place below a roof, and a small crater.
+      [0, 340], [70, 340], [70, 700], [440, 700], [560, 740], [820, 740],
+      [900, 795], [1030, 795], [1110, 740], [1240, 740],
+      // Three steps up to the high table, and three steps down.
+      [1240, 655], [1370, 655], [1370, 570], [1500, 570], [1500, 488], [1840, 488],
+      [1840, 572], [1960, 572], [1960, 656], [2080, 656], [2080, 740],
+      // The ship, and another crater.
+      [2950, 740], [3020, 795], [3190, 795], [3260, 740],
+      // The first deep crack.
+      [4480, 740], [4480, 830], [4600, 830], [4600, 740],
+      // A block, the second crack, and the way up to the cave.
+      [5000, 740], [5000, 660], [5140, 660], [5140, 740],
+      [5600, 740], [5600, 830], [5730, 830], [5730, 740], [5980, 740], [5980, 660],
+      [6330, 660], [6330, 340], [6400, 340],
+    ],
+    ledges: [],
+    shipX: 2480,
+    harsh: [{ from: 70, to: 6330 }],
+    shelters: [
+      { from: 130, to: 400 },
+      { from: 1590, to: 1750 },
+      { from: 3560, to: 3740 },
+      { from: 4060, to: 4340 },
+      { from: 5230, to: 5390 },
+      { from: 6070, to: 6310 },
+    ],
+    pools: [],
+    stones: [
+      { x: 580, width: 84, height: 190, lean: -14 },
+      { x: 1435, width: 70, height: 150, lean: 8 },
+      { x: 2130, width: 76, height: 170, lean: 12 },
+      { x: 3480, width: 80, height: 200, lean: -12 },
+      { x: 5480, width: 84, height: 190, lean: 16 },
+    ],
+  },
+  thoughts: [
+    { from: 150, to: 220, text: 'Shade is my new favorite color.' },
+    { from: 1600, to: 1740, text: 'I can see so far. Nothing gets blurry here.' },
+    { from: 3020, to: 3190, text: 'Something fell down here, a very long time ago.' },
+    { from: 4080, to: 4300, text: 'I clap my hands, and nothing. No air, no sound.' },
+    { from: 6080, to: 6300, text: 'My boots are smoking a little. Is that normal?' },
+  ],
+  targets: [
+    {
+      id: 'trappist-1b/giant-sun',
+      title: 'A giant sun',
+      tag: 'measured',
+      story: [
+        'This planet is so close to its star that a whole year takes only about 36 hours.',
+        'Seen from here, the star would look about 10 times as wide as our Sun does from Earth.',
+        'The small ball in this frame is our Sun, and the ring around it is the star.',
+      ],
+      compare: 'If our Sun looked like a pea, this star would look like an orange.',
+      sources: ['agol2021', 'nasaSun'],
+      find: 'easy',
+      clue: 'A round frame stands in the open, just to the right of the ship.',
+      look: 'sun-ring',
+      x: 2740,
+    },
+    {
+      id: 'trappist-1b/breakfast',
+      title: 'Breakfast on a rock',
+      tag: 'measured',
+      story: [
+        'The James Webb Space Telescope measured the heat that glows from this planet.',
+        'On the side that faces the star, it comes to about 217 °C.',
+      ],
+      compare: 'A simple bread bakes at about 230 °C. Your egg would be done before you find the salt.',
+      sources: ['gillon2026', 'kingArthurBread'],
+      find: 'easy',
+      clue: 'Somebody is making breakfast without a stove, to the left of the ship.',
+      look: 'frying-pan',
+      x: 2265,
+    },
+    {
+      id: 'trappist-1b/no-blanket',
+      title: 'No blanket',
+      tag: 'measured',
+      story: [
+        'The telescope watched this planet on its whole way around the star.',
+        'It saw the bright side glow, but no heat at all from the dark side.',
+        'A thick cover of air would carry some warmth over there, so there is probably none.',
+      ],
+      compare: 'It is like sitting at a campfire: your face is hot, and your back is cold.',
+      sources: ['gillon2026'],
+      find: 'easy',
+      clue: 'A blanket hangs in the shade of the first roof to the right of the ship. It has seen better days.',
+      look: 'torn-blanket',
+      x: 3650,
+    },
+    {
+      id: 'trappist-1b/black-noon',
+      title: 'Black sky at noon',
+      tag: 'theory',
+      story: [
+        'On Earth, the air spreads the sunlight around, and that is why the day sky is bright.',
+        'Without air, the sky would stay black, even with the star high above you.',
+        'Nobody has stood here to look, but on our Moon it is just like that.',
+      ],
+      compare: 'Whoever painted this picture of the sky only needed one tube of paint.',
+      sources: ['gillon2026', 'nasaMoonWeather'],
+      find: 'explore',
+      clue: 'A painter was here. Climb the high table of rock to the left of the ship.',
+      look: 'easel',
+      x: 1800,
+    },
+    {
+      id: 'trappist-1b/footprint',
+      title: "The giant's footprint",
+      tag: 'imagined',
+      story: [
+        'We made this one up.',
+        'It has three toes, and each of them is as long as your arm.',
+        'There is no wind here that could blow it away, so nobody can tell how old it is.',
+      ],
+      compare: 'Somewhere out there, somebody needs a very, very big sock.',
+      sources: [],
+      find: 'explore',
+      clue: 'Something heavy walked by on the far right side, behind the second crack.',
+      look: 'giant-footprint',
+      x: 5850,
+    },
+  ],
+  notes: [
+    'The star flares up often, and that disturbs every look at its planets. A thin layer of air could still hide here, but a thick one is very unlikely.',
+  ],
+  artNotes: [
+    'Nobody has seen the ground here. The landscape and its singing stones are our invention.',
+    'We drew the star larger than life. In the real sky it would look about 10 times as wide as our Sun does from Earth.',
+    'Without air you would not hear anything at all. The few sounds that you hear come through your boots and your suit.',
+  ],
+  noteSources: ['howard2023', 'gillon2026'],
+};

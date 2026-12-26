@@ -35,6 +35,11 @@ export interface Ledge {
   width: number;
   /** How much higher the right end is than the left end. Leave out if flat. */
   rise?: number;
+  /**
+   * Set for a piece of ice that swims on the water. A "calm" one is only there in
+   * Calm mode. In the adventure, floes that drift take its place.
+   */
+  floe?: 'steady' | 'calm';
 }
 
 /** A stretch of land between two x positions. */
@@ -47,6 +52,48 @@ export interface Stretch {
 export interface Pool extends Stretch {
   /** Height of the liquid's surface. */
   y: number;
+}
+
+/** A solid block with air or water below it, such as the ice on top of an ocean. */
+export interface Block {
+  /** Left side, and height of the top. */
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** In a sky without ground, things stand on this one, and the ship can land here. */
+  isDeck?: true;
+}
+
+/**
+ * A sky without any ground. The thick air carries everybody, as water does, but
+ * much faster. Whatever stands somewhere needs a deck.
+ */
+export interface Sky {
+  /** Higher up, the air is too thin to carry anybody. */
+  top: number;
+  /** Below this height it is so hot that the suit cannot take it for long. */
+  hot: number;
+  /** Nobody sinks deeper than this, because the air pushes back. */
+  bottom: number;
+}
+
+/** A stream of bubbles that rises from the ground. In here, the suit can fill its tank. */
+export interface Bubbles {
+  /** The middle of it. */
+  x: number;
+  width: number;
+  /** Height at which it ends: the surface, or the ice above it. */
+  top: number;
+}
+
+/** Water that fills everything between the ground and its surface. */
+export interface Sea {
+  /** Height of the surface. */
+  y: number;
+  /** True if the water is so cold that not even the suit keeps you warm in it. */
+  isIcy?: true;
+  bubbles: readonly Bubbles[];
 }
 
 /** A tall stone that wakes up and sings when somebody touches it. */
@@ -63,8 +110,9 @@ export interface SingingStone {
 export interface Thought {
   from: number;
   to: number;
-  /** Only when standing at least this high up. */
+  /** Only when standing at least this high up, or this far down. */
   above?: number;
+  below?: number;
   text: string;
 }
 
@@ -84,6 +132,9 @@ export interface Layout {
   /** Shade or cover inside harsh stretches, where the suit recovers. */
   shelters: readonly Stretch[];
   pools: readonly Pool[];
+  sea?: Sea;
+  sky?: Sky;
+  blocks?: readonly Block[];
   stones: readonly SingingStone[];
 }
 
@@ -103,7 +154,36 @@ export type TargetLook =
   | 'boot-cracks'
   | 'lava-sea'
   | 'haze'
-  | 'glass-spires';
+  | 'glass-spires'
+  | 'scale'
+  | 'wind-gauge'
+  | 'air-frost'
+  | 'star-bite'
+  | 'kite-tree'
+  | 'birthday-cake'
+  | 'ice-pole'
+  | 'water-balls'
+  | 'warm-vents'
+  | 'glow-garden'
+  | 'sun-ring'
+  | 'frying-pan'
+  | 'torn-blanket'
+  | 'easel'
+  | 'giant-footprint'
+  | 'dumbbell'
+  | 'bulls-eye'
+  | 'sponge'
+  | 'frozen-wave'
+  | 'stone-dough'
+  | 'toy-volcano'
+  | 'big-neighbor'
+  | 'umbrella'
+  | 'organ-pipes'
+  | 'paint-pots'
+  | 'weather-vane'
+  | 'glass-chime'
+  | 'rotten-egg'
+  | 'sky-lanterns';
 
 export interface ScanTarget {
   /** Must be different from every other id in the game. Saves store this. */
@@ -129,8 +209,9 @@ export interface ScanTarget {
 
 /** What wears the suit down on this planet. */
 export interface Hazard {
-  kind: 'cold' | 'heat';
-  /** Seconds in a harsh stretch before a full suit meter is empty. */
+  /** "air" means that there is only the air in the tank, and only under water. */
+  kind: 'cold' | 'heat' | 'air';
+  /** Seconds in a harsh place before a full suit meter is empty. */
   drainSeconds: number;
   /** Seconds in a safe place before an empty meter is full again. */
   refillSeconds: number;
@@ -165,7 +246,9 @@ export interface Planet {
   temperature: Temperature;
 
   /** Which art, sound and grip the surface uses. */
-  terrain: 'twilight' | 'ice' | 'lava';
+  terrain: 'twilight' | 'ice' | 'lava' | 'storm' | 'deep' | 'bare' | 'floes' | 'ash' | 'blue';
+  /** There is probably no air here at all: no wind, and nothing that carries a sound. */
+  isAirless?: true;
   hazard: Hazard;
   layout: Layout;
   targets: readonly ScanTarget[];
@@ -195,6 +278,9 @@ export interface StarSystem {
   planets: readonly Sibling[];
   /** Key for the orbits and sizes of those planets. */
   planetsSource: string;
-  /** Where it sits on the star map. */
-  map: { x: number; y: number };
+  /**
+   * Where it sits on the star map. With `widest`, its orbits are drawn smaller,
+   * so that the farthest one adds at most this many pixels.
+   */
+  map: { x: number; y: number; widest?: number };
 }

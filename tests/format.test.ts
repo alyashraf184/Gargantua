@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { planetById, systemOf } from '../src/data/planets';
 import {
+  clockText,
   formatCelsius,
   formatDistance,
   formatFahrenheit,
@@ -77,5 +78,11 @@ describe('the numbers in the logbook', () => {
   it('rounds the distance to whole light-years', () => {
     const { distanceLightYears } = systemOf(planetById('trappist-1e'));
     expect(formatDistance(distanceLightYears.value)).toBe('about 41 light-years');
+  });
+});
+
+describe('countdowns', () => {
+  it('always shows two digits for the seconds', () => {
+    expect([125, 75, 60, 59, 9, 0].map(clockText)).toEqual(['2:05', '1:15', '1:00', '0:59', '0:09', '0:00']);
   });
 });

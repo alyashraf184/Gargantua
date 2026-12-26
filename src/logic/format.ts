@@ -63,3 +63,7 @@ export function formatYear(days: number): string {
 export function formatDistance(lightYears: number): string {
   return `about ${formatNumber(lightYears)} light-years`;
 }
+
+/** A countdown in whole seconds: 75 becomes "1:15". */
+export const clockText = (seconds: number): string =>
+  `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;

@@ -1,0 +1,183 @@
+import type { Planet } from '../types';
+
+/** LHS 1140 b: heavy, icy, and maybe with one round ocean that always looks at its star. */
+export const lhs1140b: Planet = {
+  id: 'lhs-1140-b',
+  name: 'LHS 1140 b',
+  nickname: 'the bull\'s-eye ocean',
+  system: 'lhs-1140',
+  visitOrder: 7,
+  intro: 'A big and heavy planet. Maybe it is a ball of ice with one round ocean, right below its star.',
+
+  massEarths: { value: 5.6, source: 'cadieux2024' },
+  radiusEarths: { value: 1.73, source: 'cadieux2024' },
+  yearDays: { value: 24.73723, source: 'cadieux2024' },
+  orbitAu: { value: 0.0946, source: 'cadieux2024' },
+  temperature: {
+    value: 226,
+    source: 'cadieux2024',
+    kind: 'equilibrium',
+    note: 'Air could keep it warmer. In some computer models, the middle of the ocean is about 20 °C warm.',
+  },
+
+  terrain: 'floes',
+  hazard: { kind: 'cold', drainSeconds: 14, refillSeconds: 3 },
+  layout: {
+    width: 7160,
+    height: 1130,
+    ground: 'rolling',
+    corners: [
+      // The ice on the left side, with the ship on a low hill.
+      [0, 300], [70, 300], [70, 740], [440, 740], [600, 700], [920, 700], [1080, 776], [1400, 776],
+      // The first water, and the coral island.
+      [1400, 960], [1600, 1010], [2000, 1045], [2400, 1000], [2600, 960],
+      [2600, 776], [2700, 776], [2800, 740], [3060, 740], [3150, 776], [3250, 776],
+      // The second water, and the flat island in the middle of everything.
+      [3250, 950], [3450, 1000], [3800, 1040], [4100, 990], [4240, 950],
+      [4240, 776], [4390, 776], [4490, 764], [5330, 764], [5430, 776], [5520, 776],
+      // The last water, and the ice on the right side.
+      [5520, 950], [5680, 990], [5880, 980], [6040, 940],
+      [6040, 776], [6240, 776], [6340, 740], [7090, 740], [7090, 300], [7160, 300],
+    ],
+    ledges: [
+      // The balconies of the coral island.
+      { x: 2790, y: 694, width: 100 },
+      { x: 2670, y: 648, width: 100 },
+      { x: 2790, y: 602, width: 130 },
+      // The ice tower.
+      { x: 6380, y: 694, width: 110 },
+      { x: 6510, y: 648, width: 110 },
+      { x: 6380, y: 602, width: 110 },
+      { x: 6510, y: 556, width: 110 },
+      { x: 6380, y: 510, width: 110 },
+      { x: 6510, y: 464, width: 130 },
+      // One floe never moves.
+      { x: 3760, y: 788, width: 110, floe: 'steady' },
+      // In calm mode, there is a floe for every step.
+      { x: 1460, y: 788, width: 130, floe: 'calm' },
+      { x: 1650, y: 788, width: 130, floe: 'calm' },
+      { x: 1840, y: 788, width: 130, floe: 'calm' },
+      { x: 2030, y: 788, width: 130, floe: 'calm' },
+      { x: 2220, y: 788, width: 130, floe: 'calm' },
+      { x: 2410, y: 788, width: 130, floe: 'calm' },
+      { x: 3302, y: 788, width: 100, floe: 'calm' },
+      { x: 3454, y: 788, width: 100, floe: 'calm' },
+      { x: 3606, y: 788, width: 100, floe: 'calm' },
+      { x: 3927, y: 788, width: 100, floe: 'calm' },
+      { x: 4084, y: 788, width: 100, floe: 'calm' },
+      { x: 5575, y: 788, width: 100, floe: 'calm' },
+      { x: 5730, y: 788, width: 100, floe: 'calm' },
+      { x: 5885, y: 788, width: 100, floe: 'calm' },
+    ],
+    shipX: 760,
+    // The middle of the ocean is warm. It is only cold where the ice begins.
+    harsh: [{ from: 70, to: 1900 }, { from: 5760, to: 7090 }],
+    shelters: [{ from: 1230, to: 1380 }, { from: 6080, to: 6230 }],
+    pools: [],
+    sea: { y: 800, isIcy: true, bubbles: [] },
+    stones: [
+      { x: 500, width: 90, height: 210, lean: -14 },
+      { x: 990, width: 70, height: 150, lean: 10 },
+      { x: 3190, width: 78, height: 180, lean: 14 },
+      { x: 4300, width: 90, height: 220, lean: -12 },
+      { x: 6300, width: 74, height: 160, lean: 12 },
+    ],
+  },
+  thoughts: [
+    { from: 420, to: 600, text: 'My boots feel like bricks. Heavy bricks.' },
+    { from: 1240, to: 1390, text: 'All that ice, and then suddenly the sea.' },
+    { from: 2790, to: 2920, above: 610, text: 'It is warm up here. I could take a nap.' },
+    { from: 4700, to: 5100, text: 'The very middle of everything. It feels calm.' },
+    { from: 6510, to: 6640, above: 470, text: 'So many steps, for such short jumps.' },
+  ],
+  targets: [
+    {
+      id: 'lhs-1140-b/heavy',
+      title: 'Almost twice as heavy',
+      tag: 'measured',
+      story: [
+        'This planet has more than five times the mass of Earth, so it pulls at you a lot.',
+        'A 10 kg dumbbell would feel like about 19 kg, and your jumps are only about half as high.',
+      ],
+      compare: 'Imagine that you carry somebody on your shoulders who weighs nearly as much as you do. All day long.',
+      sources: ['cadieux2024'],
+      find: 'easy',
+      clue: 'Somebody has been training on the shore, to the right of the ship.',
+      look: 'dumbbell',
+      x: 1130,
+    },
+    {
+      id: 'lhs-1140-b/bulls-eye',
+      title: 'One round ocean',
+      tag: 'theory',
+      story: [
+        'This planet probably always shows the same side to its star.',
+        'In some computer models, it is a ball of ice with one round ocean, right where the star always shines.',
+        'That ocean would be about 4,000 km wide.',
+      ],
+      compare: 'Our whole Moon could swim in it, and there would still be water on all sides.',
+      sources: ['udemLhs1140', 'nasaMoonFacts'],
+      find: 'easy',
+      clue: 'Cross the first water. On the island, somebody has practiced with a bow.',
+      look: 'bulls-eye',
+      x: 3022,
+    },
+    {
+      id: 'lhs-1140-b/wet-inside',
+      title: 'A wet planet',
+      tag: 'theory',
+      story: [
+        'This planet is a bit too light to be made only of rock and metal.',
+        'One good explanation is a lot of water: about 10 to 20% of its whole weight.',
+      ],
+      compare: 'That would fill all the oceans of Earth more than 2,000 times.',
+      sources: ['cadieux2024webb', 'udemLhs1140', 'usgsWater'],
+      find: 'easy',
+      clue: 'There is a huge sponge at the right end of the flat island.',
+      look: 'sponge',
+      x: 5470,
+    },
+    {
+      id: 'lhs-1140-b/nitrogen',
+      title: 'A hint of air',
+      tag: 'theory',
+      story: [
+        'The Webb telescope looked at starlight that had just passed the edge of this planet.',
+        'There was a weak hint of air with a lot of nitrogen, but it could also be chance.',
+        'Astronomers have to look many more times to be sure.',
+      ],
+      compare: 'It is like hearing your name in a noisy room. Did somebody really say it?',
+      sources: ['cadieux2024webb', 'udemLhs1140'],
+      find: 'explore',
+      clue: 'Climb up the balconies of the coral island. Something up there tastes the air.',
+      look: 'air-sampler',
+      x: 2826,
+      y: 602,
+    },
+    {
+      id: 'lhs-1140-b/frozen-wave',
+      title: 'The frozen wave',
+      tag: 'imagined',
+      story: [
+        'We made this one up.',
+        'What if a big wave froze in the very moment before it broke?',
+        'You could stand right below it and not get wet at all.',
+      ],
+      compare: 'It is like a photo that you can walk into.',
+      sources: [],
+      find: 'explore',
+      clue: 'On the far right side, behind the ice tower, something stopped just in time.',
+      look: 'frozen-wave',
+      x: 6830,
+    },
+  ],
+  notes: [
+    'Nobody knows yet if there is an ocean here. But the Webb telescope saw no sign of a thick cover of hydrogen, and that makes a world full of water more likely.',
+  ],
+  artNotes: [
+    'Nobody has seen the ground here. The landscape and its singing stones are our invention.',
+    'We made the round ocean a lot smaller, so that you can hop across it.',
+    'We drew the star larger than life. In the real sky it would look a bit more than twice as wide as our Sun does from Earth, and in the middle of the ocean it would stand right above you.',
+  ],
+  noteSources: ['damiano2024', 'cadieux2024webb', 'nasaSun'],
+};

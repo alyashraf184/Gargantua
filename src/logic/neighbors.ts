@@ -38,3 +38,13 @@ export function innerNeighbors(planet: Planet, system: StarSystem): Neighbor[] {
       };
     });
 }
+
+/**
+ * How much of the star another planet hides while it passes in front of it, from
+ * 0 to 1. Both are nearly round discs, so only their widths in the sky matter.
+ */
+export function shareCovered(planet: Planet, system: StarSystem, name: string): number {
+  const neighbor = innerNeighbors(planet, system).find((it) => it.name === name);
+  if (!neighbor) throw new Error(`No planet called "${name}" ever passes in front of the star here.`);
+  return neighbor.widthInStars ** 2;
+}

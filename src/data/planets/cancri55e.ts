@@ -1,0 +1,181 @@
+import type { Planet } from '../types';
+
+/** 55 Cancri e: heavy, and hot enough to melt rock. */
+export const cancri55e: Planet = {
+  id: '55-cancri-e',
+  name: '55 Cancri e',
+  nickname: 'the furnace',
+  system: '55-cancri',
+  visitOrder: 6,
+  intro: 'Bigger, heavier and hot enough to melt rock. Stay in the shade.',
+
+  massEarths: { value: 7.99, source: 'bourrier2018' },
+  radiusEarths: { value: 1.875, source: 'bourrier2018' },
+  yearDays: { value: 0.7365, source: 'bourrier2018' },
+  orbitAu: { value: 0.01544, source: 'bourrier2018' },
+  temperature: {
+    value: 1796,
+    source: 'hu2024',
+    kind: 'dayside',
+    note: 'The reading changes a lot from visit to visit. Webb saw about 600 °C on one and about 2,000 °C on another, and nobody is sure why.',
+  },
+
+  terrain: 'lava',
+  hazard: { kind: 'heat', drainSeconds: 9, refillSeconds: 2.5 },
+  layout: {
+    width: 6400,
+    height: 1000,
+    ground: 'angular',
+    corners: [
+      [0, 250], [90, 250], [90, 700], [860, 700], [1000, 706], [1160, 700], [1460, 700],
+      // A ramp and three low steps up to a plateau.
+      [1780, 610], [1780, 574], [1900, 574], [1900, 538], [2280, 538],
+      // Back down, over the first small crack.
+      [2600, 690], [2690, 690], [2690, 735], [2745, 735], [2745, 690],
+      // The shore of the lava sea, then stepping stones across it.
+      [3130, 690], [3130, 735], [3185, 735], [3185, 690], [3290, 690],
+      [3290, 735], [3345, 735], [3345, 688], [3450, 688],
+      [3450, 735], [3505, 735], [3505, 690], [3610, 690],
+      [3610, 735], [3665, 735], [3665, 690],
+      // A hill of ramps. The way up to the haze starts at the top.
+      [3950, 690], [4310, 530], [4470, 530], [4830, 690],
+      // Two more cracks.
+      [4900, 690], [4900, 735], [4955, 735], [4955, 690], [5060, 690],
+      [5060, 735], [5115, 735], [5115, 690], [5400, 690],
+      // Up to the black glass.
+      [5600, 620], [5600, 584], [5700, 584], [5700, 548], [6120, 548], [6310, 560],
+      [6310, 200], [6400, 200],
+    ],
+    ledges: [
+      // A long ramp back over your head, and the lookout it leads to.
+      { x: 3930, y: 330, width: 350, rise: -160 },
+      { x: 3740, y: 330, width: 190 },
+    ],
+    shipX: 480,
+    harsh: [{ from: 90, to: 6310 }],
+    shelters: [
+      { from: 1180, to: 1420 },
+      { from: 2030, to: 2260 },
+      { from: 2930, to: 3110 },
+      { from: 3700, to: 3880 },
+      { from: 4330, to: 4460 },
+      { from: 5170, to: 5350 },
+      { from: 5760, to: 5870 },
+    ],
+    pools: [
+      { from: 2690, to: 2745, y: 712 },
+      { from: 3130, to: 3185, y: 712 },
+      { from: 3290, to: 3345, y: 712 },
+      { from: 3450, to: 3505, y: 712 },
+      { from: 3610, to: 3665, y: 712 },
+      { from: 4900, to: 4955, y: 712 },
+      { from: 5060, to: 5115, y: 712 },
+    ],
+    stones: [
+      { x: 250, width: 120, height: 270, lean: 30 },
+      { x: 1640, width: 80, height: 150, lean: -22 },
+      { x: 2830, width: 74, height: 180, lean: 20 },
+      { x: 4640, width: 84, height: 190, lean: 26 },
+      { x: 5480, width: 78, height: 170, lean: -24 },
+    ],
+  },
+  thoughts: [
+    { from: 620, to: 860, text: 'Everything is heavier here. Even this thought.' },
+    { from: 2040, to: 2250, text: 'Five more minutes in the shade.' },
+    { from: 2760, to: 2920, text: 'It is beautiful. It would also eat my boots.' },
+    { from: 3740, to: 3930, above: 345, text: 'Worth every heavy step.' },
+    { from: 6120, to: 6290, text: 'I can see my face in the glass. I look happy.' },
+  ],
+  targets: [
+    {
+      id: '55-cancri-e/heavy-boots',
+      title: 'Heavy boots',
+      tag: 'measured',
+      story: [
+        'This planet packs about 8 times as much stuff as Earth into a ball not quite twice as wide.',
+        'That makes gravity about 2.3 times as strong as at home.',
+        'No wonder your jumps feel more like hiccups.',
+      ],
+      compare: 'A 10 kg backpack would feel like about 23 kg, as heavy as a full travel suitcase.',
+      sources: ['bourrier2018'],
+      find: 'easy',
+      clue: 'Your feet already know this one. Look at the cracked ground near the ship.',
+      look: 'boot-cracks',
+      x: 960,
+    },
+    {
+      id: '55-cancri-e/short-year',
+      title: 'The 18-hour year',
+      tag: 'measured',
+      story: [
+        'A year is one full trip around a star.',
+        'This planet hugs its star so tightly that the whole trip takes less than 18 hours.',
+        'Seen from here, the star would look about 60 times as wide as our Sun does from Earth.',
+      ],
+      compare: 'Celebrate your birthday at lunch, and the next one comes before breakfast.',
+      sources: ['bourrier2018', 'nasaSun'],
+      find: 'easy',
+      clue: 'Rest in the first patch of shade and look at the star.',
+      look: 'orbit-clock',
+      x: 1300,
+    },
+    {
+      id: '55-cancri-e/lava-sea',
+      title: 'The lava sea',
+      tag: 'theory',
+      story: [
+        'The side facing the star was measured at roughly 1,500 °C, and many rocks melt well below that.',
+        'So a sea of melted rock is a very good guess.',
+        'No telescope has ever seen it directly, and the readings change from one look to the next.',
+      ],
+      compare: 'A wood-fired pizza oven reaches about 450 °C. This is around 1,000 degrees hotter.',
+      sources: ['hu2024', 'patel2024', 'usgsBasalt', 'pizzaNapoletana'],
+      find: 'easy',
+      clue: 'Stand in the shade at the shore, where the glow is brightest.',
+      look: 'lava-sea',
+      x: 3030,
+    },
+    {
+      id: '55-cancri-e/strange-haze',
+      title: 'The strange haze',
+      tag: 'theory',
+      story: [
+        'When the Webb telescope measured the heat of this planet, it was cooler than bare rock should be.',
+        'One explanation is an atmosphere, a layer of gas that carries heat away, perhaps bubbling up out of the lava.',
+        'That is a good hint, but it is not proof.',
+      ],
+      compare: 'It is like finding your soup cooler than it should be, and guessing that someone blew on it.',
+      sources: ['hu2024', 'nasaHaze'],
+      find: 'explore',
+      clue: 'From the top of the big hill, a long ramp leads back over your head to a lookout.',
+      look: 'haze',
+      x: 3830,
+      y: 330,
+    },
+    {
+      id: '55-cancri-e/glass-spires',
+      title: 'Black glass spires',
+      tag: 'imagined',
+      story: [
+        'We invented these.',
+        'On Earth, lava that cools very fast can turn into a natural black glass called obsidian, so we grew a whole forest of it.',
+        'Nobody knows what really stands here, if anything does.',
+      ],
+      compare: 'Think of a broken bottle, if the bottle were as tall as a church.',
+      sources: ['usgsObsidian'],
+      find: 'explore',
+      clue: 'Something dark and shiny stands at the far end, past the last cracks.',
+      look: 'glass-spires',
+      x: 5960,
+    },
+  ],
+  notes: [
+    'Studies do not fully agree on how heavy this planet is. Some find up to about 9.4 Earth masses, which would make gravity about 2.7 times as strong as at home.',
+  ],
+  artNotes: [
+    'Nobody has seen the ground here. The landscape and its singing stones are our invention.',
+    'We turned the light down a lot. Real starlight here would be more than 2,000 times as strong as sunlight on Earth.',
+    'Astronomers know of five planets around this star. You can only visit this one.',
+  ],
+  noteSources: ['patel2024', 'archive55Cancri', 'bourrier2018', 'nasaSun'],
+};
