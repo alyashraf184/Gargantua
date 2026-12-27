@@ -43,14 +43,14 @@ describe('scan progress', () => {
 });
 
 describe('the ending', () => {
-  it('stays locked with every possible 14 out of 15', () => {
+  it('stays locked while any one of the discoveries is missing', () => {
     for (const missing of allIds) {
       const scans = new Set(allIds.filter((id) => id !== missing));
       expect(isEndingUnlocked(PLANETS, scans)).toBe(false);
     }
   });
 
-  it('opens at 15 out of 15', () => {
+  it('opens as soon as everything is found', () => {
     expect(isEndingUnlocked(PLANETS, new Set(allIds))).toBe(true);
   });
 

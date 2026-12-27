@@ -15,6 +15,13 @@ describe('settings', () => {
     });
   });
 
+  it('is an adventure unless somebody asks for calm', () => {
+    expect(DEFAULT_SETTINGS.calmMode).toBe(false);
+    expect(parseSettings(JSON.stringify({ calmMode: true }), DEFAULT_SETTINGS).calmMode).toBe(true);
+    // Settings from before calm mode existed.
+    expect(parseSettings(JSON.stringify({ autoLand: true }), DEFAULT_SETTINGS).calmMode).toBe(false);
+  });
+
   it.each([-0.1, 1.1, Number.NaN])('refuses a volume of %s', (volume) => {
     const text = JSON.stringify({ volume });
     expect(parseSettings(text, DEFAULT_SETTINGS).volume).toBe(DEFAULT_SETTINGS.volume);

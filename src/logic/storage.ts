@@ -33,6 +33,14 @@ export function writeText(storage: TextStorage | null, key: string, text: string
   }
 }
 
+/** Tries it out with a tiny note, so that we know before the player has something to lose. */
+export function canStore(storage: TextStorage | null): boolean {
+  const key = 'gargantua.test';
+  const works = writeText(storage, key, 'ok');
+  removeText(storage, key);
+  return works;
+}
+
 export function removeText(storage: TextStorage | null, key: string): void {
   try {
     storage?.removeItem(key);
