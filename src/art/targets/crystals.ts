@@ -67,13 +67,13 @@ export const drawCrystals: DrawTarget = (site) => {
 
 /** Decides where crystals stand. Small ones in front, tall ones where there is room. */
 function growReef({ kit, x }: TargetSite, area: Point): { crystal: Crystal; look: CrystalLook }[] {
-  const { terrain } = kit;
+  const { terrain, planet } = kit;
   const random = new Random('crystal reef');
   const reef: { crystal: Crystal; look: CrystalLook }[] = [];
   for (let row = 0; row < 3; row++) {
     for (let at = x - REACH.left; at < x + REACH.right; at += random.between(9, 25)) {
       const ground = terrain.groundY(at);
-      const roof = terrain.ledges
+      const roof = planet.layout.ledges
         .filter((ledge) => isOverLedge(ledge, at, 24))
         .map((ledge) => ledgeY(ledge, at) + 42)
         .filter((height) => height < ground);

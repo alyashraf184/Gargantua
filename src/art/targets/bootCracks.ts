@@ -9,6 +9,8 @@ const HEIGHT = 54;
 /** Here is the ground in the picture. The lines need a little room above it. */
 const GROUND_Y = 12;
 const VARIATIONS = 5;
+/** Rock that is already broken here does not break again. Otherwise the ground turns into a bird's nest. */
+const APART = 64;
 
 /** The ground breaks a little under every step, because you weigh so much here. */
 export const drawBootCracks: DrawTarget = ({ kit, x, y }) => {
@@ -37,7 +39,7 @@ export const drawBootCracks: DrawTarget = ({ kit, x, y }) => {
     });
   });
 
-  const trail = new Trail(kit, { x, y }, { pictures, reach: 280, most: 40, sink: HEIGHT / 2 - GROUND_Y });
+  const trail = new Trail(kit, { x, y }, { pictures, reach: 280, most: 40, sink: HEIGHT / 2 - GROUND_Y, apart: APART });
   // Somebody heavy was here before: a few cracks to notice from far away.
   for (const offset of [-78, 6, 84]) trail.addMark(x + offset);
   return {
