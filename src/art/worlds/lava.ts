@@ -1,24 +1,20 @@
-import Phaser from 'phaser';
-import { CAMERA, MOVE, VIEW } from '../../config/tuning';
+import { CAMERA, MOVE } from '../../config/tuning';
 import { relativeGravity } from '../../logic/gravity';
 import { HeatFilter } from '../../surface/heatFilter';
 import { Agate, type AgateLook } from '../agate';
-import { css, rgb } from '../color';
 import { Foreground } from '../foreground';
-import { addTagged } from '../honest';
-import { DEPTH, type ArtKit, type Living, type Moment, type SkyArt, type WorldArt } from '../kit';
+import { DEPTH, type ArtKit, type Living, type Moment, type WorldArt } from '../kit';
 import { addLand, addLedges, addStone } from '../land';
 import { Motes } from '../motes';
 import { Puffs } from '../puffs';
 import { Random } from '../random';
 import { addRidge, type RidgeLook } from '../ridges';
 import { addShelters } from '../shelters';
-import { SingingStones } from '../singingStones';
-import { paintSky, SKY_SCALE } from '../sky';
-import { Star } from '../star';
-import { STAR_LOOKS } from '../starLooks';
+import { SingingStones, stonesOn } from '../singingStones';
+import { addSky, type SkyPlan } from '../skyArt';
 import { boulder, pillar, scatterStones } from '../stones';
 import { LavaDrops } from '../weather';
+import { addLavaPools } from './lavaPools';
 
 /**
  * 55 Cancri e: dark rock with fire in its cracks, under a star that takes up a
@@ -163,12 +159,23 @@ const RIDGES: readonly RidgeLook[] = [
   },
 ];
 
-/** The sky picture is a bit larger than the view, because it moves slightly. */
-const SKY = { width: 1440, height: 800, starX: 1000, starY: 70, starRadius: 290 };
+const SKY: SkyPlan = {
+  width: 1440,
+  height: 800,
+  star: { x: 1000, y: 70, radius: 290 },
+  look: {
+    seed: 'furnace',
+    colors: ['#ffe9c4', '#ffd092', '#f8a95c', '#da7a3e', '#a65233', '#70352b', '#462326', '#2b171e'],
+    reach: 1200,
+    flatten: 1.05,
+    rings: { width: 64, strength: 0.036 },
+    wobble: 100,
+  },
+};
 
 export function createLava(kit: ArtKit): WorldArt {
-  const sky = addSky(kit);
-  const parts: Living[] = [sky, addPools(kit), addHeat(kit)];
+  const sky = addSky(kit, SKY);
+  const parts: Living[] = [sky, addLavaPools(kit), addHeat(kit)];
   RIDGES.forEach((ridge, order) => addRidge(kit, ridge, order));
 
   const ground = new Agate(GROUND);
@@ -179,8 +186,10 @@ export function createLava(kit: ArtKit): WorldArt {
     ROCKS,
     { seam: '#ffe08a', body: '#99400f' },
     new Random('furnace singers'),
+    stonesOn(kit),
   );
-  addShelters(kit, { roof: slabs, inside: new Agate(ALCOVES) }, LIGHT, new Random('furnace shelters'));
+  const inside = new Agate(ALCOVES);
+  const shades = addShelters(kit, { roof: slabs, inside }, LIGHT, new Random('furnace shelters'));
   addLand(kit, ground);
   addLedges(kit, slabs);
   const cinders = { count: 80, width: [8, 40], depth: DEPTH.onLand } as const;
@@ -225,91 +234,7 @@ export function createLava(kit: ArtKit): WorldArt {
   const puffs = new Puffs(kit, { color: '#c08a68', size: 34, seconds: 0.5, opacity: 0.55 });
   parts.push(stones, chorus, puffs, new LavaDrops(kit, gravity));
   const update = (moment: Moment): void => parts.forEach((part) => part.update(moment));
-  return { star: sky.star, update, stones, chorus, puffs };
-}
-
-function addSky({ scene, stage, pictures, isStill }: ArtKit): SkyArt {
-  const picture = pictures.paintSoft(SKY.width / SKY_SCALE, SKY.height / SKY_SCALE, (context) =>
-    paintSky(context, {
-      seed: 'furnace',
-      center: { x: SKY.starX, y: SKY.starY },
-      colors: [
-        '#ffe9c4', '#ffd092', '#f8a95c', '#da7a3e', '#a65233', '#70352b', '#462326', '#2b171e',
-      ],
-      reach: 1200,
-      flatten: 1.05,
-      rings: { width: 64, strength: 0.036 },
-      wobble: 100,
-    }),
-  );
-  const backdrop = stage.addPainted(
-    scene.add.image(0, 0, picture).setOrigin(0).setScale(SKY_SCALE).setScrollFactor(0),
-    DEPTH.sky,
-  );
-  const star = new Star(scene, { ...STAR_LOOKS.lava, radius: SKY.starRadius }, isStill);
-  stage.addMeasured(star.shape.setScrollFactor(0), DEPTH.skyObjects);
-
-  return {
-    star: () => ({ x: star.shape.x, y: star.shape.y, radius: SKY.starRadius }),
-    update({ along }: Moment): void {
-      const x = -along * (SKY.width - VIEW.width);
-      backdrop.setX(x);
-      star.shape.setPosition(x + SKY.starX, SKY.starY);
-    },
-  };
-}
-
-/** Lava at the bottom of the cracks, and its light on the air above. */
-function addPools(kit: ArtKit): Living {
-  const { scene, stage, pictures, planet, terrain } = kit;
-  const halo = pictures.paint(256, 256, (context) => {
-    const light = context.createRadialGradient(128, 128, 0, 128, 128, 128);
-    light.addColorStop(0, css(rgb('#ffb44a'), 0.85));
-    light.addColorStop(0.35, css(rgb('#ff7a26'), 0.35));
-    light.addColorStop(1, css(rgb('#ff5a14'), 0));
-    context.fillStyle = light;
-    context.fillRect(0, 0, 256, 256);
-  });
-  const halos = planet.layout.pools.map(({ from, to, y }) => {
-    // Wider than the crack, so no gap shows next to its crumbled walls.
-    const width = to - from + 16;
-    const height = terrain.groundY((from + to) / 2) - y + 12;
-    const surface = new Path2D();
-    surface.rect(1, 3, width - 2, height - 4);
-    addTagged(kit, {
-      tag: 'imagined',
-      x: from - 8,
-      y: y - 3,
-      width,
-      height,
-      depth: DEPTH.land - 1,
-      outline: surface,
-      draw: (context) => {
-        const melt = context.createLinearGradient(0, 0, 0, height);
-        melt.addColorStop(0, '#fff6b8');
-        melt.addColorStop(0.18, '#ffc94e');
-        melt.addColorStop(0.6, '#ff8426');
-        melt.addColorStop(1, '#c93c10');
-        context.fillStyle = melt;
-        context.fill(surface);
-      },
-    });
-    return stage.addPainted(
-      scene.add
-        .image((from + to) / 2, y - 6, halo)
-        .setDisplaySize((to - from) * 4.2, 210)
-        .setBlendMode(Phaser.BlendModes.ADD),
-      DEPTH.targets + 1,
-    );
-  });
-  return {
-    update({ time }: Moment): void {
-      halos.forEach((image, i) => {
-        const breath = kit.isStill() ? 0 : Math.sin(time * 1.6 + i * 1.3) + Math.sin(time * 3.7 + i);
-        image.setAlpha(0.62 + breath * 0.07);
-      });
-    },
-  };
+  return { star: sky.star, update, stones, chorus, puffs, shades };
 }
 
 /** Trembling air. It rests while the player wants less motion. */

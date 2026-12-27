@@ -2,16 +2,14 @@ import { VIEW } from '../../config/tuning';
 import { Agate, type AgateLook } from '../agate';
 import { Aurora } from '../aurora';
 import { Foreground } from '../foreground';
-import { DEPTH, type ArtKit, type Living, type Moment, type SkyArt, type WorldArt } from '../kit';
+import { DEPTH, type ArtKit, type Living, type Moment, type WorldArt } from '../kit';
 import { addLand, addLedges, addStone } from '../land';
 import { Motes } from '../motes';
 import { Puffs } from '../puffs';
 import { Random } from '../random';
 import { addRidge, type RidgeLook } from '../ridges';
-import { SingingStones } from '../singingStones';
-import { paintSky, paintStars, SKY_SCALE } from '../sky';
-import { Star } from '../star';
-import { STAR_LOOKS } from '../starLooks';
+import { SingingStones, stonesOn } from '../singingStones';
+import { addSky, type SkyPlan } from '../skyArt';
 import { boulder, scatterStones, standingStone } from '../stones';
 import { ShootingStars, Veils } from '../weather';
 
@@ -129,11 +127,30 @@ const RIDGES: readonly RidgeLook[] = [
   },
 ];
 
-/** The sky picture is a bit larger than the view, because it moves slightly. */
-const SKY = { width: 1480, height: 900, starX: 1010, starY: 420, starRadius: 50 };
+const SKY: SkyPlan = {
+  width: 1480,
+  height: 900,
+  star: { x: 1010, y: 420, radius: 50 },
+  look: {
+    seed: 'quiet ice',
+    colors: ['#8a4450', '#54304f', '#33284f', '#22234c', '#171d44', '#10173a', '#0b1130', '#080d26'],
+    reach: 1050,
+    flatten: 1.25,
+    rings: { width: 70, strength: 0.03 },
+    wobble: 110,
+  },
+  farStars: {
+    seed: 'ice stars',
+    height: 560,
+    count: 620,
+    brightnessAt: (x, y) => (1 - y * 0.6) * Math.min(1, Math.hypot(x - 1010 / 1480, (y - 0.75) * 0.5) * 3),
+  },
+  // From the top of the ice tower you look a little further down the sky.
+  heightAt: ({ scrollY }, terrain) => -130 + (terrain.height - VIEW.height - scrollY) * 0.06,
+};
 
 export function createIce(kit: ArtKit): WorldArt {
-  const sky = addSky(kit);
+  const sky = addSky(kit, SKY);
   const parts: Living[] = [sky];
   RIDGES.forEach((ridge, order) => addRidge(kit, ridge, order));
   addSpires(kit);
@@ -142,6 +159,7 @@ export function createIce(kit: ArtKit): WorldArt {
     SPIRES,
     { seam: '#8ff0ff', body: '#0d3a5c' },
     new Random('ice singers'),
+    stonesOn(kit),
   );
   const chorus = new Aurora(kit, {
     low: '#58ffc0',
@@ -180,48 +198,6 @@ export function createIce(kit: ArtKit): WorldArt {
   );
   const update = (moment: Moment): void => parts.forEach((part) => part.update(moment));
   return { star: sky.star, update, stones, chorus, puffs };
-}
-
-function addSky({ scene, stage, pictures, terrain, isStill }: ArtKit): SkyArt {
-  const picture = pictures.paintSoft(SKY.width / SKY_SCALE, SKY.height / SKY_SCALE, (context) =>
-    paintSky(context, {
-      seed: 'quiet ice',
-      center: { x: SKY.starX, y: SKY.starY },
-      colors: [
-        '#8a4450', '#54304f', '#33284f', '#22234c', '#171d44', '#10173a', '#0b1130', '#080d26',
-      ],
-      reach: 1050,
-      flatten: 1.25,
-      rings: { width: 70, strength: 0.03 },
-      wobble: 110,
-    }),
-  );
-  const starField = { width: SKY.width, height: 560 };
-  const stars = pictures.paint(starField.width, starField.height, (context) =>
-    paintStars(context, starField, new Random('ice stars'), 620, (x, y) => {
-      const nearStar = Math.hypot(x - SKY.starX / SKY.width, (y - 0.75) * 0.5);
-      return (1 - y * 0.6) * Math.min(1, nearStar * 3);
-    }),
-  );
-  const backdrop = [
-    stage.addPainted(scene.add.image(0, 0, picture).setScale(SKY_SCALE), DEPTH.sky),
-    stage.addPainted(scene.add.image(0, 0, stars), DEPTH.sky + 1),
-  ];
-  for (const image of backdrop) image.setOrigin(0).setScrollFactor(0);
-
-  const star = new Star(scene, { ...STAR_LOOKS.ice, radius: SKY.starRadius }, isStill);
-  stage.addMeasured(star.shape.setScrollFactor(0), DEPTH.skyObjects);
-
-  return {
-    star: () => ({ x: star.shape.x, y: star.shape.y, radius: SKY.starRadius }),
-    update({ along, scrollY }: Moment): void {
-      const x = -along * (SKY.width - VIEW.width);
-      // From the top of the ice tower you look a little further down the sky.
-      const y = -130 + (terrain.height - VIEW.height - scrollY) * 0.06;
-      for (const image of backdrop) image.setPosition(x, y);
-      star.shape.setPosition(x + SKY.starX, y + SKY.starY);
-    },
-  };
 }
 
 /** Big spires, among them the two that carry the ledges of the ice tower. */

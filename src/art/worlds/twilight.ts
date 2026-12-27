@@ -4,16 +4,16 @@ import { Agate, type AgateLook } from '../agate';
 import { Aurora } from '../aurora';
 import { css, mixColors, rgb, type Rgb } from '../color';
 import { Foreground } from '../foreground';
-import { DEPTH, type ArtKit, type Living, type Moment, type SkyArt, type WorldArt } from '../kit';
+import { DEPTH, type ArtKit, type Living, type Moment, type WorldArt } from '../kit';
 import { addLand, addLedges, addStone } from '../land';
 import { Motes } from '../motes';
 import { Puffs } from '../puffs';
 import { Random } from '../random';
 import { addRidge, type RidgeLook } from '../ridges';
-import { SingingStones } from '../singingStones';
-import { paintSky, paintStars, SKY_SCALE } from '../sky';
-import { Star } from '../star';
-import { STAR_LOOKS } from '../starLooks';
+import { addShelters } from '../shelters';
+import { SingingStones, stonesOn } from '../singingStones';
+import { paintStars } from '../sky';
+import { addSky, type SkyPlan } from '../skyArt';
 import { pillar, scatterStones, standingStone, boulder } from '../stones';
 import { Veils } from '../weather';
 
@@ -53,6 +53,16 @@ const LANDMARK: AgateLook = {
   deepAt: 900,
   waves: { height: 14, width: 120 },
   eyes: undefined,
+};
+
+/** The dark back wall below a roof. */
+const ALCOVE: AgateLook = {
+  ...LANDMARK,
+  seed: 'twilight alcoves',
+  layers: ['#33182c', '#43202f', '#28122a', '#4f2834'],
+  crust: '#33182c',
+  seam: '#6d3f45',
+  light: { ...LIGHT, strength: 0.15 },
 };
 
 const PEBBLES: AgateLook = {
@@ -135,17 +145,40 @@ const RIDGES: readonly RidgeLook[] = [
   },
 ];
 
+const SKY: SkyPlan = {
+  width: 1560,
+  height: 1000,
+  star: { x: 520, y: 470, radius: 106 },
+  look: {
+    seed: 'twilight',
+    colors: [
+      '#ffbd7c', '#f58d55', '#d8614c', '#a94852', '#743458', '#482852', '#2c1f47', '#1a1638',
+      '#11102a',
+    ],
+    reach: 1250,
+    flatten: 1.35,
+    rings: { width: 58, strength: 0.034 },
+    wobble: 90,
+  },
+  // Walking toward the dark side makes the star sink, as it would on a real
+  // planet that always shows its star the same face.
+  heightAt: ({ along }) => -270 + along * 230,
+};
+
 export function createTwilight(kit: ArtKit): WorldArt {
-  const sky = addSky(kit);
+  const sky = addSky(kit, SKY);
   const parts: Living[] = [sky];
   RIDGES.forEach((ridge, order) => addRidge(kit, ridge, order));
   parts.push(addNight(kit));
   addLandmarks(kit);
+  const shelter = { roof: new Agate(LANDMARK), inside: new Agate(ALCOVE) };
+  addShelters(kit, shelter, LIGHT, new Random('twilight shelters'));
   const stones = new SingingStones(
     kit,
     LANDMARK,
     { seam: '#ffcf7a', body: '#94501f' },
     new Random('twilight singers'),
+    stonesOn(kit),
   );
   const chorus = new Aurora(kit, {
     low: '#7dffd0',
@@ -191,44 +224,6 @@ function dayToNight(x: number): Rgb {
   const t = Math.min(1, Math.max(0, (x - 2700) / 3000));
   const [red, green, blue] = mixColors([255, 255, 255], [74, 96, 168], t);
   return [red / 255, green / 255, blue / 255];
-}
-
-/** The sky picture is a bit larger than the view, because it moves slightly. */
-const SKY = { width: 1560, height: 1000, starX: 520, starY: 470, starRadius: 106 };
-
-function addSky({ scene, stage, pictures, isStill }: ArtKit): SkyArt {
-  const picture = pictures.paintSoft(SKY.width / SKY_SCALE, SKY.height / SKY_SCALE, (context) =>
-    paintSky(context, {
-      seed: 'twilight',
-      center: { x: SKY.starX, y: SKY.starY },
-      colors: [
-        '#ffbd7c', '#f58d55', '#d8614c', '#a94852', '#743458', '#482852', '#2c1f47', '#1a1638',
-        '#11102a',
-      ],
-      reach: 1250,
-      flatten: 1.35,
-      rings: { width: 58, strength: 0.034 },
-      wobble: 90,
-    }),
-  );
-  const sky = stage.addPainted(
-    scene.add.image(0, 0, picture).setOrigin(0).setScale(SKY_SCALE).setScrollFactor(0),
-    DEPTH.sky,
-  );
-  const star = new Star(scene, { ...STAR_LOOKS.twilight, radius: SKY.starRadius }, isStill);
-  stage.addMeasured(star.shape.setScrollFactor(0), DEPTH.skyObjects);
-
-  return {
-    star: () => ({ x: star.shape.x, y: star.shape.y, radius: SKY.starRadius }),
-    update({ along }: Moment): void {
-      // Walking toward the dark side makes the star sink, as it would on a real
-      // planet that always shows its star the same face.
-      const x = -along * (SKY.width - VIEW.width);
-      const y = -270 + along * 230;
-      sky.setPosition(x, y);
-      star.shape.setPosition(x + SKY.starX, y + SKY.starY);
-    },
-  };
 }
 
 /** The stars slide this far while you walk through the whole world. */
