@@ -121,7 +121,8 @@ describe('WebAudio without any sound system', () => {
       audio.setAmbienceLevel(0.03, 60);
       audio.setLoop('scan', 0.5);
       audio.setRealityView(true);
-      audio.setMood({ discoveries: 0.4, stones: 1, isResting: true, pace: 0.5, hint: 1 });
+      audio.setUnderWater(true);
+      audio.setMood({ discoveries: 0.4, stones: 1, isResting: true, isInDanger: true, pace: 0.5, hint: 1 });
       audio.hush('travel');
       audio.arrive();
       audio.setWind(0.5);

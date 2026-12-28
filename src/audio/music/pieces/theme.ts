@@ -10,7 +10,7 @@ import type { Part, Piece, Section } from '../score';
  */
 
 /** Two chords that rock like slow breathing. The second one borrows a sad note. */
-const BREATHING = 'D2: F#3 A3 D4 E4 | D2: G3 Bb3 D4 E4';
+export const BREATHING = 'D2: F#3 A3 D4 E4 | D2: G3 Bb3 D4 E4';
 
 /** The question. */
 const VERSE = [
@@ -34,11 +34,11 @@ const VERSE_BELOW = [
 ].join(' | ');
 
 /** The answer. Two chords from far away make the way home feel enormous. */
-const ANSWER = [
+export const ANSWER = [
   'D2: F#3 A3 D4 E4 | C#2: F#3 A3 C#4 E4 | B1: F#3 A3 B3 D4 | G2: F#3 A3 B3 D4',
   'Bb1: F3 A3 D4 F4 | C2: G3 C4 D4 E4 | D2: F#3 A3 D4 E4 | D2: F#3 A3 D4 F#4',
 ].join(' | ');
-const ANSWER_TUNE = [
+export const ANSWER_TUNE = [
   'A4:3 D5:.5 E5:.5 | C#5:3 E5:1 | F#5:3 E5:.5 D5:.5 | B4:2 D5:1 F#5:1',
   'A5:3 G5:.5 F5:.5 | E5:1 D5:.5 E5:.5 G5:2 | F#5:4 | -:4',
 ].join(' | ');
@@ -48,7 +48,7 @@ const ANSWER_SUNG = [
   'A5:3 G5:.5 F5:.5 | E5:1 D5:.5 E5:.5 G5:1.5 -:.5 | F#5:4 | -:4',
 ].join(' | ');
 /** When everybody plays, one voice floats high above all of them. */
-const ABOVE = [
+export const ABOVE = [
   'F#5:4 | E5:3 A5:1 | D6:3 C#6:.5 D6:.5 | B5:2 F#5:2',
   'D6:3 C6:.5 Bb5:.5 | C6:2 G5:1 E5:1 | D6:4 | A5:3 -:1',
 ].join(' | ');

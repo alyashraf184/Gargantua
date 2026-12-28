@@ -14,6 +14,8 @@ const HUMAN = 0.012;
 /** A voice joins the music this quickly, and leaves it this slowly. */
 const JOIN_SECONDS = 2.5;
 const LEAVE_SECONDS = 6;
+/** Danger does not wait for anybody. */
+const ALARM_SECONDS = 0.8;
 /** New chords begin a bit early, while the old one fades. So there is no gap. */
 const EARLY = 0.4;
 /** What is left of a walking part while the player stands still. */
@@ -87,7 +89,8 @@ export class Desk {
     if (openness === this.openness) return;
     const now = this.studio.context.currentTime;
     this.silentSince = openness > 0 ? Infinity : Math.min(this.silentSince, now + LEAVE_SECONDS);
-    glide(this.gate.gain, openness, now, openness > this.openness ? JOIN_SECONDS : LEAVE_SECONDS);
+    const join = this.part.when === 'danger' ? ALARM_SECONDS : JOIN_SECONDS;
+    glide(this.gate.gain, openness, now, openness > this.openness ? join : LEAVE_SECONDS);
     this.openness = openness;
   }
 
@@ -111,10 +114,11 @@ export class Desk {
     return true;
   }
 
-  private opennessFor({ discoveries, stones, isResting, pace, hint }: Mood): number {
+  private opennessFor({ discoveries, stones, isResting, isInDanger, pace, hint }: Mood): number {
     const { from = 0, when, walks } = this.part;
     if (when === 'resting' && !isResting) return 0;
     if (when === 'chorus' && stones < 1) return 0;
+    if (when === 'danger' && !isInDanger) return 0;
     const missing = from - discoveries;
     if (missing > ONE_DISCOVERY) return 0;
     const loudness = walks ? STANDING + (1 - STANDING) * pace : 1;

@@ -7,6 +7,7 @@ import { beatsOf, keysOf, planPart, type Part, type Piece, type Section } from '
 import { renderEnsemble, ENSEMBLES } from '../src/audio/workshop/ensemble';
 import { renderStruck, STRUCK } from '../src/audio/workshop/struck';
 import { renderHall } from '../src/audio/workshop/hall';
+import { PLANETS } from '../src/data/planets';
 
 /** Always the same "random" numbers, so a test never fails by bad luck. */
 function fakeRandom(seed: number): () => number {
@@ -17,7 +18,7 @@ function fakeRandom(seed: number): () => number {
   };
 }
 
-const NAMES = ['theme', 'twilight', 'ice', 'lava', 'approach'];
+const NAMES = ['theme', 'flight', 'twilight', 'ice', 'storm', 'deep', 'bare', 'lava', 'floes', 'ash', 'blue', 'approach'];
 
 /** Every part of every section of every piece. */
 const allParts: { name: string; piece: Piece; section: Section; part: Part }[] = PIECES.flatMap(
@@ -108,8 +109,9 @@ describe('the pieces', () => {
   });
 
   it('gives every planet something new for every single discovery', () => {
-    const [, twilight, ice, lava] = PIECES;
-    for (const { sections } of [twilight, ice, lava]) {
+    const onPlanets = PIECES.filter((_, i) => !['theme', 'flight', 'approach'].includes(NAMES[i]));
+    expect(onPlanets).toHaveLength(PLANETS.length);
+    for (const { sections } of onPlanets) {
       const steps = new Set(sections.flatMap(({ parts }) => parts.map(({ from }) => from ?? 0)));
       expect([...steps].sort()).toEqual([0, 0.2, 0.4, 0.6, 0.8, 1]);
     }
@@ -162,7 +164,7 @@ describe('answers to the player', () => {
   });
 
   it('needs no note that was not prepared', () => {
-    expect(answering).toHaveLength(3);
+    expect(answering).toHaveLength(PLANETS.length + 1);
     for (const piece of answering) {
       const prepared = new Set(replyKeysOf(piece).map(({ on, key }) => `${on} ${key}`));
       for (const { harmony } of piece.sections) {

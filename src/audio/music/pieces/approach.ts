@@ -1,7 +1,7 @@
 import type { Part, Piece, Section } from '../score';
 
 /**
- * The flight to Gargantua. The three planets say goodbye, one after the other:
+ * The flight to Gargantua. Three of the planets say goodbye, one after the other:
  * first the kalimba, then the glass bells, then the cello. The deepest note never
  * moves, because where we are going, everything comes together in one point.
  */

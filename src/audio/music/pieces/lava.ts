@@ -1,4 +1,5 @@
 import type { Part, Piece, Section } from '../score';
+import { dangerIn } from './danger';
 
 /**
  * 55 Cancri e. Everything is heavy here, so the music is as well: a slow deep
@@ -94,7 +95,8 @@ const memory: Part = {
   gain: 0.42,
   when: 'resting',
 };
-const always: readonly Part[] = [ground, stones, quietSky];
+const danger = dangerIn(4);
+const always: readonly Part[] = [ground, stones, quietSky, ...danger];
 
 const sections: readonly Section[] = [
   { harmony: SMOLDERING, parts: [...always, heart, pull, glow, strings, memory] },
@@ -172,6 +174,7 @@ const sections: readonly Section[] = [
       { ...glow, gain: [0.26, 0.1] },
       stones,
       quietSky,
+      ...danger,
       { ...memory, notes: `-:4 | -:4 | -:4 | -:4 | ${MEMORY}` },
     ],
   },

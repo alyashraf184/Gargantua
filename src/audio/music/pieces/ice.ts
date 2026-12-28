@@ -1,4 +1,5 @@
 import type { Part, Piece, Section } from '../score';
+import { dangerIn } from './danger';
 
 /**
  * TRAPPIST-1 h. Almost nothing moves here. Glass bells, a glow that shifts like
@@ -79,6 +80,7 @@ const memory: Part = {
   when: 'resting',
 };
 const quietSky: Part = { play: 'chords', on: 'choir', shift: 12, gain: 0.08, tone: 1500, when: 'resting' };
+const danger = dangerIn(3);
 
 /** So little that you can hear the ice itself. */
 const silence: Section = {
@@ -88,13 +90,17 @@ const silence: Section = {
     { ...drops, perBar: 0.7 },
     stones,
     quietSky,
+    ...danger,
     { ...memory, notes: `${'-:3 | '.repeat(4)}-:3 | -:3 | A4:2 D5:.5 E5:.5 | C#5:3` },
   ],
 };
 
 const sections: readonly Section[] = [
-  { harmony: STILLNESS, parts: [glow, high, ground, drops, strings, stones, quietSky, memory] },
-  { harmony: FROZEN, parts: [glow, high, ground, bells(FROZEN_TUNE), strings, harp, stones, quietSky] },
+  { harmony: STILLNESS, parts: [glow, high, ground, drops, strings, stones, quietSky, ...danger, memory] },
+  {
+    harmony: FROZEN,
+    parts: [glow, high, ground, bells(FROZEN_TUNE), strings, harp, stones, quietSky, ...danger],
+  },
   {
     harmony: AURORA,
     parts: [
@@ -108,6 +114,7 @@ const sections: readonly Section[] = [
       choir,
       stones,
       quietSky,
+      ...danger,
     ],
   },
   {
@@ -125,6 +132,7 @@ const sections: readonly Section[] = [
       { play: 'solo', on: 'cello', notes: FROZEN_TUNE, shift: -12, gain: 0.26, from: 1 },
       stones,
       quietSky,
+      ...danger,
     ],
   },
   silence,
@@ -140,6 +148,7 @@ const sections: readonly Section[] = [
       { ...drops, perBar: 0.8 },
       stones,
       quietSky,
+      ...danger,
     ],
   },
   {
@@ -156,6 +165,7 @@ const sections: readonly Section[] = [
       choir,
       stones,
       quietSky,
+      ...danger,
     ],
   },
   silence,

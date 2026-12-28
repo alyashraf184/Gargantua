@@ -1,4 +1,5 @@
 import type { Part, Piece, Section } from '../score';
+import { dangerIn } from './danger';
 
 /**
  * TRAPPIST-1 e. A lullaby for a sunset that never ends: warm, close, and in a
@@ -97,8 +98,9 @@ const stones: Part = {
 };
 const quietSky: Part = { play: 'chords', on: 'halo', shift: 12, gain: 0.14, when: 'resting' };
 const memory: Part = { play: 'solo', on: 'flute', notes: RESTING_TUNE, gain: 0.42, when: 'resting' };
+const danger = dangerIn(6);
 /** Everybody who plays in every section. */
-const always: readonly Part[] = [ground, glow, stones, quietSky];
+const always: readonly Part[] = [ground, glow, stones, quietSky, ...danger];
 
 const piano = (notes: string): Part => ({ play: 'tune', on: 'piano', notes, gain: 1.1 });
 const cello = (notes: string, from?: number): Part => ({
@@ -119,6 +121,7 @@ const silence: Section = {
     stars,
     stones,
     quietSky,
+    ...danger,
     { ...memory, notes: `-:6 | -:6 | -:6 | -:6 | ${RESTING_TUNE}` },
   ],
 };

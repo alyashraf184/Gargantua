@@ -18,10 +18,10 @@ interface PartBasics {
    */
   from?: number;
   /**
-   * Only at special times: while the player sits and listens, or once all the
-   * stones of the planet sing.
+   * Only at special times: while the player sits and listens, once all the
+   * stones of the planet sing, or while something is after the player.
    */
-  when?: 'resting' | 'chorus';
+  when?: 'resting' | 'chorus' | 'danger';
   /** This one walks with the player: soft while they stand, clear while they go. */
   walks?: boolean;
 }
@@ -250,7 +250,8 @@ function planDrum(bars: number, beats: readonly number[], beatsPerBar: number): 
     beats.map((beat, i) => ({
       key: DRUM_KEY,
       beat: bar * beatsPerBar + beat,
-      beats: 1,
+      // A stroke late in the bar never reaches into the next one.
+      beats: Math.min(1, beatsPerBar - beat),
       force: i === 0 ? 1 : 0.6,
     })),
   ).flat();

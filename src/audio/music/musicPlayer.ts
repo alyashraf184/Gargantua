@@ -3,8 +3,15 @@ import type { Studio } from '../studio';
 import type { Orchestra } from './orchestra';
 import { Concert } from './concert';
 import { approach } from './pieces/approach';
+import { ash } from './pieces/ash';
+import { bare } from './pieces/bare';
+import { blue } from './pieces/blue';
+import { deep } from './pieces/deep';
+import { flight } from './pieces/flight';
+import { floes } from './pieces/floes';
 import { ice } from './pieces/ice';
 import { lava } from './pieces/lava';
+import { storm } from './pieces/storm';
 import { theme, THEME_FINALE } from './pieces/theme';
 import { twilight } from './pieces/twilight';
 import type { Occasion } from './replies';
@@ -23,15 +30,25 @@ const PROGRAM: Readonly<Record<Exclude<Ambience, 'silence'>, Choice>> = {
   title: { piece: theme, loudness: 0.7 },
   // The same piece as the title, so the music flies on with you without a break.
   space: { piece: theme, loudness: 0.7 },
+  // Every flight has its own beginning, and its own end.
+  flight: { piece: flight, loudness: 0.62, from: 0 },
   twilight: { piece: twilight, loudness: 0.7 },
   ice: { piece: ice, loudness: 0.7 },
   lava: { piece: lava, loudness: 0.7 },
+  storm: { piece: storm, loudness: 0.7 },
+  deep: { piece: deep, loudness: 0.7 },
+  bare: { piece: bare, loudness: 0.7 },
+  floes: { piece: floes, loudness: 0.7 },
+  ash: { piece: ash, loudness: 0.66 },
+  blue: { piece: blue, loudness: 0.7 },
   ending: { piece: approach, loudness: 0.7, from: 0 },
   finale: { piece: theme, loudness: 0.7, from: THEME_FINALE },
 };
 
 /** All pieces, in the order in which a player probably hears them. */
-export const PIECES: readonly Piece[] = [theme, twilight, ice, lava, approach];
+export const PIECES: readonly Piece[] = [
+  theme, flight, twilight, ice, storm, deep, bare, lava, floes, ash, blue, approach,
+];
 
 /** Plays the music of one place and crossfades to the next. */
 export class MusicPlayer {
