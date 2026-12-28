@@ -1,0 +1,21 @@
+/* A ring in pieces around a planet: one piece for every thing to find there. */
+
+.progress-ring {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.progress-ring__piece {
+  fill: none;
+  stroke: rgba(248, 241, 231, 0.32);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.progress-ring__piece--found {
+  stroke: var(--accent);
+  stroke-width: 3.4;
+}

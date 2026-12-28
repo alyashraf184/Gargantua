@@ -1,0 +1,120 @@
+/* Below the three buttons, at the right edge. */
+.mission {
+  position: absolute;
+  top: calc(26px + max(36px, 2.1em));
+  right: 18px;
+  max-width: 400px;
+  text-align: right;
+}
+
+.mission__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0.6em;
+}
+
+.mission__text {
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.mission__count {
+  flex: none;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.mission__clock {
+  font-size: 1.9em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.mission__count[hidden],
+.mission__clock[hidden],
+.edge-arrow[hidden] {
+  display: none;
+}
+
+.mission--hurry {
+  border-color: #ff8f7a;
+}
+
+.mission--hurry .mission__clock {
+  color: #ffb3a1;
+}
+
+.mission--done {
+  border-color: var(--accent);
+}
+
+/* Something you want to reach is outside of the picture. */
+.edge-arrow {
+  position: absolute;
+  top: 46%;
+  right: 18px;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font-size: 0.9em;
+  font-weight: 600;
+  animation: fade 0.3s ease-out;
+}
+
+.edge-arrow--left {
+  right: auto;
+  left: 18px;
+  flex-direction: row-reverse;
+}
+
+.edge-arrow__icon {
+  width: 1.3em;
+  height: 1.3em;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.edge-arrow--left .edge-arrow__icon {
+  transform: scaleX(-1);
+}
+
+/* Straight above or below. The box follows the goal from left to right. */
+.edge-arrow--up,
+.edge-arrow--down {
+  right: auto;
+  transform: translateX(-50%);
+}
+
+.edge-arrow--up {
+  top: 100px;
+}
+
+.edge-arrow--down {
+  top: auto;
+  bottom: 112px;
+}
+
+.edge-arrow--up .edge-arrow__icon {
+  transform: rotate(-90deg);
+}
+
+.edge-arrow--down .edge-arrow__icon {
+  transform: rotate(90deg);
+}
+
+/* Dark on light, like a pressed button, so it does not depend on the color. */
+.edge-arrow--urgent {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: #1a1226;
+}
+
+.edge-arrow--urgent .edge-arrow__icon {
+  stroke: #b3261e;
+}

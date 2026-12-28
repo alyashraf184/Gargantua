@@ -18,3 +18,11 @@
   opacity: 1;
   transform: none;
 }
+
+/* Longer lines would touch the radio in the corner. */
+.larger-text .thought {
+  right: 400px;
+  left: 400px;
+  line-height: 1.3;
+  text-wrap: balance;
+}

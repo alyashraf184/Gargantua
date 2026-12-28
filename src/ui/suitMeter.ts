@@ -22,17 +22,30 @@ const FEELINGS: Readonly<Record<Hazard['kind'], readonly Feeling[]>> = {
     { above: 0.35, word: 'Hot' },
     { above: -1, word: 'Too hot' },
   ],
+  air: [
+    { above: 0.6, word: 'Lots of air' },
+    { above: 0.35, word: 'Less air' },
+    { above: -1, word: 'Little air!' },
+  ],
 };
 
 const RECOVERING: Readonly<Record<Hazard['kind'], string>> = {
   cold: 'Warming up',
   heat: 'Cooling down',
+  air: 'Breathing in',
+};
+
+/** Lava is not the only thing that nobody should stand in. */
+const IN_A_POOL: Readonly<Record<Hazard['kind'], string>> = {
+  cold: 'Icy water!',
+  heat: 'Hot feet!',
+  air: 'Hot feet!',
 };
 
 /** The words next to the bar, so nobody has to judge it by its color. */
 export function feelingWord(level: number, place: Place, kind: Hazard['kind']): string {
   if (place === 'safe') return RECOVERING[kind];
-  if (place === 'pool') return 'Hot feet!';
+  if (place === 'pool') return IN_A_POOL[kind];
   return FEELINGS[kind].find(({ above }) => level > above)?.word ?? '';
 }
 

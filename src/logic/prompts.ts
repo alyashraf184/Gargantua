@@ -3,25 +3,83 @@ export interface Prompt {
   /** The keys to show, such as ['A', 'D']. */
   keys: string[];
   text: string;
+  /** It teaches something that can wait. So it goes away again after a while. */
+  isLesson?: true;
 }
 
 /** What the player has already tried since the game was opened. */
 export interface Practice {
   walked: boolean;
   jumped: boolean;
-  openedLogbook: boolean;
   usedReality: boolean;
+  usedPulse: boolean;
+  usedJetpack: boolean;
+  /** Jumped while a big gust blew. */
+  rodeGust: boolean;
+  /** Was carried up by rising air. */
+  rodeRisingAir: boolean;
+  /** Swam or flew down. */
+  dived: boolean;
+  /** Jumped out of the water. */
+  leaped: boolean;
 }
+
+/** What is after the player right now. */
+export type Peril =
+  /** A flare is coming or already here, and you stand in the open. */
+  | 'flare'
+  /** The same, but you are well hidden. */
+  | 'hidden-from-flare'
+  /** The volcano is awake, and there is nothing above your head. */
+  | 'eruption'
+  | 'hidden-from-eruption'
+  /** A storm of glass is coming or already here, and you fly in the open. */
+  | 'glass'
+  | 'hidden-from-glass'
+  /** A creature is close and awake. */
+  | 'creature'
+  /** A guardian that nobody has calmed down yet. */
+  | 'guardian'
+  /** The one moment in which a pulse helps against a guardian. */
+  | 'dizzy-guardian';
 
 export interface Situation {
   /** Scans on all planets together. */
   totalScans: number;
-  nearby: 'new-target' | 'known-target' | 'ship' | undefined;
+  nearby: 'new-target' | 'known-target' | 'ship' | 'machine' | undefined;
+  /** What holding the key does to the machine next to you. */
+  machineHint?: string;
+  peril?: Peril;
+  /** True in Reality View. A pulse only works in the imagined world. */
+  isHonest?: boolean;
+  hasJetpack?: boolean;
+  /** The next big gust, if you could ride it from here. */
+  gust?: 'coming' | 'here';
+  isNearRisingAir?: boolean;
+  /** True in a sky where the air carries you. */
+  isFlying?: boolean;
+  /** Undefined on land. */
+  water?: {
+    /** Close enough to the surface to jump out. */
+    canLeap: boolean;
+    /** The tank is almost empty, and there is no air here. */
+    isAirLow: boolean;
+  };
   /** True in front of a step that is too high to walk over. */
   isAtStep: boolean;
   /** False where you are so heavy that every jump is a small one. */
   canJumpHigher: boolean;
   isPlanetComplete: boolean;
+  /** True while there is still a mission to finish. */
+  hasMission?: boolean;
+  /** True once the mission is done. Then nobody has to walk back to the ship. */
+  canFlyHome?: boolean;
+  /** True while you have to run. Nobody wants to scan or learn anything then. */
+  isEscaping?: boolean;
+  /** What the suit cannot take much longer. */
+  weather?: 'heat' | 'cold';
+  /** Standing on something imagined, Reality View would let you fall. */
+  isOnDream?: boolean;
 }
 
 /**
@@ -30,7 +88,6 @@ export interface Situation {
  */
 const LESSONS = {
   basics: { from: 0, to: 2 },
-  logbook: { from: 1, to: 4 },
   reality: { from: 2, to: 6 },
 } as const;
 
@@ -39,25 +96,83 @@ const LESSONS = {
  * its keys: one at a time, at the moment each of them becomes useful.
  */
 export function choosePrompt(situation: Situation, practice: Practice): Prompt | null {
-  const { totalScans, nearby, isAtStep, canJumpHigher, isPlanetComplete } = situation;
+  return dangerPrompt(situation) ?? handyPrompt(situation) ?? lessonPrompt(situation, practice);
+}
+
+/** Danger first. Everything else can wait. */
+function dangerPrompt({ water, weather, isFlying, peril, isHonest }: Situation): Prompt | null {
+  if (water?.isAirLow) {
+    return isHonest
+      ? { keys: ['R'], text: 'Those bubbles are only imagined. Switch back!' }
+      : { keys: [], text: 'Quick! There is air in the bubbles, or at the top.' };
+  }
+  if (peril === 'flare') return { keys: [], text: 'A flare! Hide in the shade.' };
+  if (weather === 'heat') return { keys: [], text: isFlying ? 'Too hot down here! Fly up.' : 'Too hot! Get into the shade.' };
+  if (weather === 'cold') return { keys: [], text: 'Too cold! Find a warm place.' };
+  if (peril === 'hidden-from-flare') return { keys: [], text: 'Good. Stay here until the light is gone.' };
+  if (peril === 'eruption') {
+    return { keys: [], text: isHonest ? 'It erupts! Find a roof.' : 'It erupts! Find a roof, or jump into a chimney.' };
+  }
+  if (peril === 'hidden-from-eruption') return { keys: [], text: 'Good. No stone can hit you here.' };
+  if (peril === 'glass') return { keys: [], text: 'Glass! Fly behind something big, or dodge the lines.' };
+  if (peril === 'hidden-from-glass') return { keys: [], text: 'Good. The glass cannot get you here.' };
+  if (peril === 'dizzy-guardian') {
+    return isHonest
+      ? { keys: ['R'], text: 'It is dizzy. Switch back, then send a pulse!' }
+      : { keys: ['F'], text: 'It is dizzy. Get close and send a pulse!' };
+  }
+  return peril === 'guardian' ? { keys: [], text: 'Dodge it until it gets dizzy.' } : null;
+}
+
+/** What you can do right here. It comes before the lessons, because it is why you came. */
+function handyPrompt({ nearby, machineHint, isEscaping }: Situation): Prompt | null {
+  if (nearby === 'machine' && machineHint) return { keys: ['E'], text: machineHint };
+  if (isEscaping) return null;
+  if (nearby === 'new-target') return { keys: ['E'], text: 'Hold to scan' };
+  return nearby === 'ship' ? { keys: ['E'], text: 'Hold to fly back to the star map' } : null;
+}
+
+function lessonPrompt(situation: Situation, practice: Practice): Prompt | null {
+  const { totalScans, nearby, peril, isHonest, hasJetpack, gust, isOnDream } = situation;
+  const { water, isFlying, isAtStep, canJumpHigher, isPlanetComplete, hasMission, isEscaping } = situation;
   const isTimeFor = ({ from, to }: { from: number; to: number }): boolean =>
     totalScans >= from && totalScans <= to;
 
-  if (isTimeFor(LESSONS.basics) && !practice.walked) return { keys: ['A', 'D'], text: 'Walk' };
-  if (nearby === 'new-target') return { keys: ['E'], text: 'Hold to scan' };
-  if (nearby === 'ship') return { keys: ['E'], text: 'Hold to fly back to the star map' };
+  if (peril === 'creature' && !practice.usedPulse && !isHonest) {
+    return { keys: ['F'], text: 'Send out a pulse to stun it' };
+  }
+  if (peril === 'creature' && !practice.usedReality && !isOnDream) {
+    return { keys: ['R'], text: 'Look at it honestly. It is only imagined.' };
+  }
+  if (isTimeFor(LESSONS.basics) && !practice.walked && !water) return { keys: ['A', 'D'], text: 'Walk' };
+  if (isFlying && !practice.dived) return { keys: ['Space', 'S'], text: 'Fly up and down', isLesson: true };
+  if (water && !practice.dived) return { keys: ['Space', 'S'], text: 'Swim up and down', isLesson: true };
+  if (water?.canLeap && !practice.leaped) return { keys: ['Space'], text: 'Jump out of the water', isLesson: true };
+  if (gust && !practice.rodeGust) {
+    return gust === 'coming'
+      ? { keys: [], text: 'A big gust is coming. Get ready to jump!' }
+      : { keys: ['Space'], text: 'Jump! The wind carries you.' };
+  }
+  if (situation.isNearRisingAir && !practice.rodeRisingAir && !isHonest) {
+    return { keys: ['Space'], text: 'Jump into the rising air', isLesson: true };
+  }
   if (isTimeFor(LESSONS.basics) && !practice.jumped && isAtStep) {
     return { keys: ['Space'], text: canJumpHigher ? 'Jump. Hold it to go higher.' : 'Jump' };
   }
-  if (isTimeFor(LESSONS.logbook) && !practice.openedLogbook) {
-    return { keys: ['L'], text: 'Read your logbook' };
+  if (isEscaping) return null;
+  if (hasJetpack && !practice.usedJetpack && !water && !isFlying) {
+    return { keys: ['Space'], text: 'Press again in the air, and hold it to fly', isLesson: true };
   }
-  if (isTimeFor(LESSONS.reality) && !practice.usedReality) {
-    return { keys: ['R'], text: 'See what is real here' };
+  if (isTimeFor(LESSONS.reality) && !practice.usedReality && !isOnDream) {
+    return { keys: ['R'], text: 'See what is real here', isLesson: true };
   }
-  if (nearby === 'known-target') return { keys: ['E'], text: 'Hold to read it again' };
-  if (isPlanetComplete) {
-    return { keys: [], text: 'You found everything here. Your ship is waiting.' };
+  if (nearby === 'known-target') return { keys: ['E'], text: 'Hold to read about it' };
+  if (situation.canFlyHome) {
+    const text = isPlanetComplete ? 'All done here. Fly home' : 'Fly home, or stay and explore';
+    return { keys: ['Enter'], text, isLesson: true };
+  }
+  if (isPlanetComplete && !hasMission) {
+    return { keys: [], text: 'All done here. Your ship is waiting.', isLesson: true };
   }
   return null;
 }

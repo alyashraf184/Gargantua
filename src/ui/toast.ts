@@ -1,6 +1,7 @@
 import type { Services } from '../services';
 import '../styles/toast.css';
 import { el } from './dom';
+import { ReadingTimer } from './readingTimer';
 
 let hideCurrent: (() => void) | undefined;
 
@@ -24,11 +25,12 @@ export function showToast(app: Services, text: string, seconds = 6): void {
   const showTimer = window.setTimeout(() => {
     message.textContent = text;
   }, 60);
-  const hideTimer = window.setTimeout(() => hideCurrent?.(), seconds * 1000);
+  const hideTimer = new ReadingTimer(app.ui);
+  hideTimer.start(seconds, () => hideCurrent?.());
 
   hideCurrent = () => {
     window.clearTimeout(showTimer);
-    window.clearTimeout(hideTimer);
+    hideTimer.stop();
     remove();
     hideCurrent = undefined;
   };

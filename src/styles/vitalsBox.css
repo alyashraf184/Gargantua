@@ -1,0 +1,78 @@
+.vitals {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+}
+
+.vitals__hearts {
+  display: flex;
+  gap: 0.25em;
+}
+
+.heart {
+  width: 1.5em;
+  height: 1.4em;
+}
+
+.heart__full {
+  transform-origin: 0 0;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+/* A lost heart is only an outline, so nobody has to tell it by its color. */
+.heart__empty {
+  fill: rgba(248, 241, 231, 0.08);
+  stroke: rgba(248, 241, 231, 0.65);
+  stroke-width: 4;
+}
+
+.heart--lost .heart__full {
+  opacity: 0;
+  transform: scale(1.5);
+}
+
+.vitals__energy {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+}
+
+.vitals__bolt {
+  width: 1.1em;
+  height: 1.1em;
+  fill: #bdfff2;
+}
+
+.vitals__bar {
+  flex: 1;
+  height: 0.6em;
+  border-radius: 999px;
+  background: rgba(248, 241, 231, 0.22);
+}
+
+.vitals__fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: #5fdcc8;
+}
+
+.vitals--low {
+  border-color: #ff8f7a;
+}
+
+.vitals--shake {
+  animation: vitals-shake 0.35s ease-out;
+}
+
+@keyframes vitals-shake {
+  20% {
+    transform: translateX(-6px);
+  }
+  45% {
+    transform: translateX(5px);
+  }
+  70% {
+    transform: translateX(-3px);
+  }
+}

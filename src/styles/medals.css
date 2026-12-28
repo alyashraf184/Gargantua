@@ -1,0 +1,72 @@
+/* Four medals side by side, always in the same places. */
+.medals {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  justify-content: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.medal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  color: var(--ink-soft);
+  font-size: 0.72em;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.medal__picture {
+  width: 2.7em;
+  height: 2.7em;
+}
+
+.medal__rim,
+.medal__face {
+  fill: none;
+}
+
+/* Not won yet: only an outline, so nobody has to tell it by its color. */
+.medal__rim {
+  stroke: rgba(248, 241, 231, 0.5);
+  stroke-width: 3;
+  stroke-dasharray: 7 6;
+}
+
+.medal__sign {
+  fill: rgba(248, 241, 231, 0.28);
+}
+
+.medal--won {
+  color: var(--ink);
+}
+
+.medal--won .medal__rim {
+  fill: #a8553f;
+  stroke: #ffd2a6;
+  stroke-dasharray: none;
+}
+
+.medal--won .medal__face {
+  fill: #ffc98a;
+}
+
+.medal--won .medal__sign {
+  fill: #5a2436;
+}
+
+.medal--fresh .medal__picture {
+  animation: medal-pop 0.7s cubic-bezier(0.2, 1.8, 0.4, 1) 1.6s backwards;
+}
+
+@keyframes medal-pop {
+  from {
+    opacity: 0;
+    transform: scale(2.4) rotate(-20deg);
+  }
+}

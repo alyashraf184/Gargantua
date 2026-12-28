@@ -1,0 +1,7 @@
+.hud-box {
+  transition: opacity 0.3s ease;
+}
+
+.hud .box--shy {
+  opacity: 0.22;
+}

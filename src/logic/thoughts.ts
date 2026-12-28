@@ -16,7 +16,7 @@ export class ThoughtFinder {
     if (this.pause > 0) return undefined;
     for (const thought of this.left) {
       if (x < thought.from || x > thought.to) continue;
-      if (thought.above !== undefined && y > thought.above) continue;
+      if (y > (thought.above ?? Infinity) || y < (thought.below ?? -Infinity)) continue;
       this.left.delete(thought);
       this.pause = THOUGHTS.pauseSeconds;
       return thought;

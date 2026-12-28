@@ -1,0 +1,47 @@
+/* In the lower right corner, where there is only ground behind it. */
+.radio {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  width: 370px;
+  line-height: 1.35;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+.radio--on {
+  opacity: 1;
+  transform: none;
+}
+
+.radio__ship {
+  flex: none;
+  width: 2.8em;
+  height: 2.8em;
+}
+
+.radio__line {
+  stroke: #cfc7da;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+}
+
+/* On board, the picture is open on all sides. So the box is flat, below everything. */
+.radio--wide {
+  right: auto;
+  bottom: 14px;
+  left: 50%;
+  width: 700px;
+  min-height: 62px;
+  padding-block: 0.4em;
+  text-wrap: balance;
+  transform: translate(-50%, 8px);
+}
+
+.radio--wide.radio--on {
+  transform: translate(-50%, 0);
+}

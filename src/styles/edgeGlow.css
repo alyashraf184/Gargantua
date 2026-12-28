@@ -1,0 +1,39 @@
+/* The words and boxes say the same, so nobody has to see the color. */
+.edge-glow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 58%, var(--glow, transparent) 118%);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  pointer-events: none;
+}
+
+.edge-glow[data-kind='heat'] {
+  --glow: rgba(255, 106, 32, 0.95);
+}
+
+.edge-glow[data-kind='cold'] {
+  --glow: rgba(196, 226, 255, 0.95);
+}
+
+.edge-glow[data-kind='air'] {
+  --glow: rgba(2, 6, 22, 1);
+}
+
+.edge-glow[data-kind='hearts'] {
+  --glow: rgba(190, 34, 48, 0.8);
+}
+
+.edge-glow--hit {
+  --glow: rgba(214, 40, 48, 0.9);
+}
+
+.edge-glow--now {
+  animation: edge-hit 0.5s ease-out;
+}
+
+@keyframes edge-hit {
+  from {
+    opacity: 0.85;
+  }
+}

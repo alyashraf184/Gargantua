@@ -1,7 +1,9 @@
 import type { Tag } from '../data/types';
+import { freeTop, type Box } from '../logic/freePlace';
 import type { Services } from '../services';
 import '../styles/worldLabels.css';
 import { el } from './dom';
+import { Obstacles, type Obstacle } from './obstacles';
 import { tagBadge } from './tag';
 
 export interface WorldLabel {
@@ -18,41 +20,35 @@ const GAP = 6;
 /** How far the label floats above the spot it points at. */
 const LIFT = 14;
 
-interface Box {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-}
-
 interface Item {
   element: HTMLElement;
   key: string;
   width: number;
   height: number;
-  /** How far the label was pushed down to make room. Unknown until placed. */
+  /** How far the label was pushed up or down to make room. Unknown until placed. */
   push: number | undefined;
 }
 
 const clamp = (value: number, low: number, high: number): number =>
   Math.min(Math.max(value, low), high);
 
-const overlaps = (a: Box, b: Box): boolean =>
-  a.left < b.left + b.width + GAP &&
-  b.left < a.left + a.width + GAP &&
-  a.top < b.top + b.height + GAP &&
-  b.top < a.top + a.height + GAP;
-
 /** The honest name tags that float next to things in Reality View. */
 export class WorldLabels {
   private readonly layer = el('div', { className: 'world-labels' });
   private readonly items = new Map<string, Item>();
+  private readonly obstacles: Obstacles;
   private readonly cleanUps: (() => void)[];
   /** The part of the screen for labels. Its size is set in worldLabels.css. */
   private area: Box = { left: 0, top: 0, width: 0, height: 0 };
 
-  constructor(private readonly app: Services) {
+  /** @param boxes everything on the screen that a label should not cover */
+  constructor(
+    private readonly app: Services,
+    boxes: readonly Obstacle[],
+  ) {
+    this.obstacles = new Obstacles(boxes);
     this.cleanUps = [
+      () => this.obstacles.destroy(),
       app.ui.attach(this.layer),
       // Another text size means other sizes for everything, so measure again.
       app.settings.watch(() => this.clear()),
@@ -68,28 +64,26 @@ export class WorldLabels {
       this.items.delete(id);
     }
 
-    const placed: Box[] = [];
+    const { area } = this;
+    const placed = this.obstacles.boxes.map((box) => ({
+      ...box,
+      left: box.left - area.left,
+      top: box.top - area.top,
+    }));
     for (const label of labels) {
       const item = this.itemFor(label);
       const { width, height } = item;
-      const { area } = this;
       const lowest = area.height - height;
       const left = clamp(label.x - area.left - width / 2, 0, area.width - width);
       const home = clamp(label.y - area.top - height - LIFT, 0, lowest);
 
-      // Make room below the neighbor, or above it if there is no space left.
-      const box = { left, top: home, width, height };
-      for (const other of placed) {
-        if (!overlaps(box, other)) continue;
-        const below = other.top + other.height + GAP;
-        box.top = below <= lowest ? below : other.top - height - GAP;
-      }
-      placed.push(box);
-      // From top to bottom, so a label that is pushed down meets the next one.
-      placed.sort((a, b) => a.top - b.top);
+      const free = freeTop({ left, top: home, width, height }, placed, GAP, lowest);
+      item.element.classList.toggle('world-label--no-room', free === undefined);
+      if (free === undefined) continue;
+      placed.push({ left, top: free, width, height });
 
       // Making room for a neighbor is a soft movement, never a jump.
-      const target = box.top - home;
+      const target = free - home;
       const before = item.push ?? target;
       const speed = this.app.settings.values.reducedMotion ? 1 : 0.2;
       item.push = before + (target - before) * speed;

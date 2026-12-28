@@ -1,9 +1,12 @@
 .hud {
   position: absolute;
   inset: 0;
-  /* First the view and the name of the planet, then the boxes. */
-  animation: fade 0.9s ease-out 3.4s backwards;
   transition: opacity 0.35s ease;
+}
+
+/* First the view and the name of the planet, then the boxes. */
+.hud--arriving {
+  animation: fade 0.7s ease-out 2.1s backwards;
 }
 
 /* Somebody sits down to look at the sky. The boxes can wait. */
@@ -52,6 +55,10 @@
   align-items: center;
   gap: 0.7em;
   font-size: 0.9em;
+}
+
+.hud__scans[hidden] {
+  display: none;
 }
 
 .hud__buttons {
@@ -132,9 +139,19 @@
   animation: fade 0.25s ease-out;
 }
 
-/* Bigger hints would touch the legend of Reality View, so they step aside. */
-.larger-text .hud__legend:not([hidden]) ~ .hud__prompt {
-  left: 61%;
+/* Bigger hints would touch the boxes in the two corners next to them, so they
+   break into two lines. */
+.larger-text .hud__prompt {
+  max-width: 480px;
+  padding-block: 0.45em;
+  border-radius: 26px;
+  line-height: 1.3;
+  white-space: normal;
+  text-wrap: balance;
+}
+
+.hud__prompt kbd {
+  flex: none;
 }
 
 .hud__prompt kbd:last-of-type {
