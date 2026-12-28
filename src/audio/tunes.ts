@@ -13,6 +13,11 @@ interface Tunes {
   readonly planetChords: readonly [readonly Note[], readonly Note[]];
   /** Three falling notes that carry you back to the ship. */
   readonly wayBack: readonly Note[];
+  /** Four quick notes for one more step of a mission. */
+  readonly step: readonly (readonly [note: Note, seconds: number])[];
+  /** The victory at the end of a mission, and the two chords below it. */
+  readonly victory: readonly (readonly [note: Note, seconds: number])[];
+  readonly victoryChords: readonly [readonly Note[], readonly Note[]];
 }
 
 const BRIGHT: Tunes = {
@@ -36,6 +41,24 @@ const BRIGHT: Tunes = {
     ['D3', 'A3', 'D4', 'F#4'],
   ],
   wayBack: ['A4', 'F#4', 'D4'],
+  step: [
+    ['D4', 0],
+    ['A4', 0.12],
+    ['D5', 0.24],
+    ['F#5', 0.4],
+  ],
+  victory: [
+    ['D5', 0],
+    ['F#5', 0.16],
+    ['A5', 0.32],
+    ['D6', 0.54],
+    ['C#6', 0.86],
+    ['D6', 1.02],
+  ],
+  victoryChords: [
+    ['G3', 'B3', 'D4'],
+    ['D3', 'A3', 'D4', 'F#4'],
+  ],
 };
 
 const DARK: Tunes = {
@@ -59,10 +82,38 @@ const DARK: Tunes = {
     ['D3', 'A3', 'D4', 'A4'],
   ],
   wayBack: ['A4', 'F4', 'D4'],
+  step: [
+    ['D4', 0],
+    ['A4', 0.12],
+    ['D5', 0.24],
+    ['F5', 0.4],
+  ],
+  victory: [
+    ['D5', 0],
+    ['F5', 0.16],
+    ['A5', 0.32],
+    ['D6', 0.54],
+    ['C6', 0.86],
+    ['D6', 1.02],
+  ],
+  victoryChords: [
+    ['Bb3', 'D4', 'F4'],
+    ['D3', 'A3', 'D4', 'F4'],
+  ],
 };
 
 /**
- * The background music on the lava world is in a darker key than everywhere
- * else. The tunes have to follow it, or the two would rub against each other.
+ * The background music on some worlds is in a darker key than everywhere else.
+ * The tunes have to follow it, or the two would rub against each other.
  */
-export const TUNES: Readonly<Record<Ground, Tunes>> = { twilight: BRIGHT, ice: BRIGHT, lava: DARK };
+export const TUNES: Readonly<Record<Ground, Tunes>> = {
+  twilight: BRIGHT,
+  ice: BRIGHT,
+  lava: DARK,
+  storm: BRIGHT,
+  deep: DARK,
+  bare: DARK,
+  floes: BRIGHT,
+  ash: DARK,
+  blue: BRIGHT,
+};

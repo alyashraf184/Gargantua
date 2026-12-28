@@ -20,11 +20,14 @@ const FALL_ASLEEP_MS = 300;
 const AMBIENCE_FADE_SECONDS = 3;
 const WIND_STEP = 0.04;
 const LEVEL_FADE_SECONDS = 1;
+/** Ordering the notes of one piece takes a moment, so there is a pause for the picture after each. */
+const BETWEEN_ORDERS_MS = 120;
 
 /** The game tells its mood every frame. Only changes are worth any work. */
 function isSame(a: Mood, b: Mood): boolean {
   return (
     a.isResting === b.isResting &&
+    a.isInDanger === b.isInDanger &&
     a.discoveries === b.discoveries &&
     a.stones === b.stones &&
     a.pace === b.pace &&
@@ -55,17 +58,28 @@ export class WebAudio implements GameAudio {
 
   // The list: what the game wants to hear right now.
   private volume = 1;
+  private balance = { music: 1, sounds: 1 };
   private ambience: Ambience = 'silence';
   private ambienceLevel = 1;
   private mood = NO_MOOD;
   private wind = 0;
   private realityView = false;
+  private underWater = false;
+  private paused = false;
   private readonly loops = new Map<Loop, number>();
 
   constructor() {
     // Making instruments is not playing them, so this may start right away. The
     // first piece is ready before most people have pressed their first key.
-    this.orchestra.prepare(PIECES[0]);
+    this.prepareFrom(0);
+  }
+
+  /** Orders one piece after the other. All at once would freeze the picture. */
+  private prepareFrom(index: number): void {
+    const piece = PIECES[index];
+    if (!piece) return;
+    this.orchestra.prepare(piece);
+    setTimeout(() => this.prepareFrom(index + 1), BETWEEN_ORDERS_MS);
   }
 
   unlock(): void {
@@ -78,7 +92,6 @@ export class WebAudio implements GameAudio {
       // This browser has no Web Audio, or no sound device. The game works without.
       return;
     }
-    for (const piece of PIECES) this.orchestra.prepare(piece);
     const update = (): void => this.wakeOrSleep();
     document.addEventListener('visibilitychange', update);
     // Some presses do not count for the browser, for example Escape or the start
@@ -94,11 +107,18 @@ export class WebAudio implements GameAudio {
     this.tell((engine) => engine.setVolume(this.volume));
   }
 
+  setBalance(music: number, sounds: number): void {
+    this.balance = { music: toUnit(music), sounds: toUnit(sounds) };
+    this.tell((engine) => engine.setBalance(this.balance.music, this.balance.sounds));
+  }
+
   setAmbience(name: Ambience, fadeSeconds = AMBIENCE_FADE_SECONDS): void {
     if (name === this.ambience) return;
     // A new place starts clean, so nothing from the old one can get stuck.
     for (const loop of this.loops.keys()) this.setLoop(loop, 0);
     this.setRealityView(false);
+    this.setUnderWater(false);
+    this.setPaused(false);
     this.ambienceLevel = 1;
     this.wind = 0;
     this.ambience = name;
@@ -133,6 +153,18 @@ export class WebAudio implements GameAudio {
     if (on === this.realityView) return;
     this.realityView = on;
     this.tell((engine) => engine.setRealityView(on));
+  }
+
+  setUnderWater(on: boolean): void {
+    if (on === this.underWater) return;
+    this.underWater = on;
+    this.tell((engine) => engine.setUnderWater(on));
+  }
+
+  setPaused(on: boolean): void {
+    if (on === this.paused) return;
+    this.paused = on;
+    this.tell((engine) => engine.setPaused(on));
   }
 
   setLoop(loop: Loop, level: number): void {
@@ -186,7 +218,10 @@ export class WebAudio implements GameAudio {
 
   private catchUp(engine: SoundEngine): void {
     engine.setVolume(this.volume);
+    engine.setBalance(this.balance.music, this.balance.sounds);
     engine.setRealityView(this.realityView);
+    engine.setUnderWater(this.underWater);
+    engine.setPaused(this.paused);
     engine.setMood(this.mood);
     engine.setAmbience(this.ambience, AMBIENCE_FADE_SECONDS);
     engine.setAmbienceLevel(this.ambienceLevel, AMBIENCE_FADE_SECONDS);

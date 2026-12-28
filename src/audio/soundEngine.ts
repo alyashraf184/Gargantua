@@ -6,6 +6,7 @@ import { Mixer } from './mixer';
 import { MusicPlayer } from './music/musicPlayer';
 import type { Orchestra } from './music/orchestra';
 import { toUnit } from './noteMath';
+import { hasNature } from './places';
 import { makeStudio } from './studio';
 
 const DEFAULT_STRENGTH = 0.5;
@@ -21,6 +22,7 @@ export class SoundEngine {
   private readonly effects: EffectPlayer;
   private readonly loops: LoopPlayer;
   private ground: Ground = 'twilight';
+  private isMusicOn = true;
 
   constructor(
     private readonly context: BaseAudioContext,
@@ -28,10 +30,10 @@ export class SoundEngine {
   ) {
     const studio = makeStudio(context);
     this.mixer = new Mixer(context);
-    this.ambience = new AmbiencePlayer(studio, this.mixer.world);
+    this.ambience = new AmbiencePlayer(studio, this.mixer.nature);
     this.music = new MusicPlayer(studio, orchestra, {
-      dry: this.mixer.world.dry,
-      hall: this.mixer.world.reverb,
+      dry: this.mixer.music.dry,
+      hall: this.mixer.music.reverb,
     });
     orchestra.orderHall(context.sampleRate, (hall) => this.mixer.openHall(hall));
     this.effects = new EffectPlayer(studio, this.mixer.effects);
@@ -50,8 +52,13 @@ export class SoundEngine {
     this.mixer.setVolume(volume);
   }
 
+  setBalance(music: number, sounds: number): void {
+    this.isMusicOn = music > 0;
+    this.mixer.setBalance(music, sounds);
+  }
+
   setAmbience(name: Ambience, fadeSeconds: number): void {
-    if (name === 'twilight' || name === 'ice' || name === 'lava') this.ground = name;
+    if (hasNature(name)) this.ground = name;
     this.ambience.play(name, fadeSeconds);
     this.music.play(name, fadeSeconds);
   }
@@ -70,6 +77,8 @@ export class SoundEngine {
   }
 
   singStone(voice: number, isChorus: boolean): void {
+    // Somebody who switched the music off should still hear that a stone woke up.
+    if (!this.isMusicOn) return this.play('stone', { strength: isChorus ? 1 : voice / 5 });
     this.music.answer('stone', voice);
     if (isChorus) this.music.answer('chorus');
   }
@@ -78,12 +87,22 @@ export class SoundEngine {
     this.mixer.setRealityView(on);
   }
 
-  play(sound: Sound, { strength = DEFAULT_STRENGTH, ground = this.ground }: SoundOptions): void {
+  setUnderWater(on: boolean): void {
+    this.mixer.setUnderWater(on);
+  }
+
+  setPaused(on: boolean): void {
+    this.mixer.setPaused(on);
+  }
+
+  play(sound: Sound, options: SoundOptions): void {
+    const { strength = DEFAULT_STRENGTH, ground = this.ground, side = 0, nearness = 1 } = options;
     // A discovery is part of the music, if there is any. Its own little tune is
-    // for the case that the orchestra is not ready yet.
-    if (sound === 'scan-done' && this.music.answer('scan')) return;
-    if (sound === 'planet-complete' && this.music.answer('planet')) return;
-    this.effects.play(sound, { strength: toUnit(strength), ground });
+    // for the case that the orchestra is not ready yet, or not wanted.
+    if (sound === 'scan-done' && this.isMusicOn && this.music.answer('scan')) return;
+    if (sound === 'planet-complete' && this.isMusicOn && this.music.answer('planet')) return;
+    const place = { side: Math.max(-1, Math.min(1, side)), nearness: toUnit(nearness) };
+    this.effects.play(sound, { strength: toUnit(strength), ground }, place);
   }
 
   hush(sound: Sound): void {

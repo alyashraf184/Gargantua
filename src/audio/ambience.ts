@@ -1,14 +1,21 @@
 import type { Ambience, Ground } from './gameAudio';
 import { HappeningTimer } from './happening';
-import { PLACES } from './places';
+import { hasNature, PLACES } from './places';
 import type { Studio } from './studio';
 import { glide, Voice, type Outlets } from './voice';
 
 /** How loud the nature of each planet is, compared with its music. */
-const LOUDNESS: Readonly<Record<Ground, number>> = { twilight: 1.1, ice: 2.2, lava: 0.34 };
-
-/** In space there is no air, so there is nothing to hear but the music. */
-const hasNature = (place: Ambience): place is Ground => place in PLACES;
+const LOUDNESS: Readonly<Record<Ground, number>> = {
+  twilight: 1.1,
+  ice: 2.2,
+  lava: 0.34,
+  storm: 0.9,
+  deep: 0.55,
+  bare: 0.5,
+  floes: 0.6,
+  ash: 0.38,
+  blue: 0.52,
+};
 
 /** After this many fade lengths a place is inaudible and gets taken apart. */
 const FADES_UNTIL_GONE = 2.4;

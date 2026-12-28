@@ -1,3 +1,4 @@
+import { ADVENTURE_RECIPES } from './adventureRecipes';
 import { GROUND_CONTACT } from './footsteps';
 import type { Ground, Sound } from './gameAudio';
 import { choir, glass, kalimba, pad, starlight, thump } from './instruments';
@@ -11,7 +12,7 @@ export interface Moment {
   ground: Ground;
 }
 
-type Recipe = (begin: (placement?: Placement) => Voice, moment: Moment) => void;
+export type Recipe = (begin: (placement?: Placement) => Voice, moment: Moment) => void;
 
 /** Nothing in nature sounds exactly the same twice, so every note is a bit off. */
 function around(note: Note, cents = 12): number {
@@ -22,6 +23,8 @@ function around(note: Note, cents = 12): number {
 let lastRun: readonly Note[] | null = null;
 
 export const RECIPES: Readonly<Record<Sound, Recipe>> = {
+  ...ADVENTURE_RECIPES,
+
   click(begin) {
     const voice = begin({ wet: 0.06 });
     const frequency = between(920, 1040);
@@ -225,6 +228,15 @@ export const RECIPES: Readonly<Record<Sound, Recipe>> = {
       const frequency = frequencyOf(note);
       voice.tone({ frequency, glideTo: frequency * 1.19, gain, envelope });
     }
+  },
+
+  /** One glass note for one stone. Every stone has its own. */
+  stone(begin, { ground, strength }) {
+    const notes = TUNES[ground].victory;
+    const [note] = notes[Math.round(strength * (notes.length - 1))] ?? notes[0]!;
+    const voice = begin({ dry: 0.6, wet: 0.7, echo: 0.3 });
+    glass(voice, { frequency: around(note, 4), gain: 0.5 }, 3.4);
+    pad(voice, { notes: TUNES[ground].scanChord, gain: 0.3, brightness: 700, envelope: { attack: 0.3, hold: 0.3, release: 2 } });
   },
 
   /** One deep breath, for the most important moment of the game. */

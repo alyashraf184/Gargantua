@@ -12,6 +12,7 @@ const LOUDNESS: Readonly<Record<Loop, number>> = {
   crystals: 0.32,
   geyser: 0.72,
   lava: 0.42,
+  avalanche: 0.5,
 };
 
 /** How quickly a loop follows its level, in seconds. */
@@ -128,6 +129,32 @@ const RECIPES: Readonly<Record<Loop, LoopRecipe>> = {
     sprinkle: {
       every: [0.06, 0.4],
       play: (voice) => bubble(voice, { frequency: between(95, 300), gain: between(0.3, 1) }),
+    },
+  },
+
+  /** A wall that grows toward you: it rolls, and small pieces of it burst. */
+  avalanche: {
+    placement: { dry: 1, wet: 0.2 },
+    build: (voice) => {
+      const roll = voice.hiss({ color: 'brown', filter: { type: 'lowpass', frequency: 210 }, gain: 0.9 });
+      voice.sway(roll.loudness, 0.25, 0.7);
+      const grind = voice.hiss({
+        color: 'pink',
+        filter: { type: 'bandpass', frequency: 520, q: 0.8 },
+        gain: 0.4,
+      });
+      voice.sway(grind.loudness, 0.18, 0.31);
+      return (level, at, seconds) => glide(grind.pitch, 380 + 620 * level, at, seconds);
+    },
+    sprinkle: {
+      every: [0.04, 0.22],
+      play: (voice) =>
+        voice.hiss({
+          color: 'white',
+          filter: { type: 'bandpass', frequency: between(1600, 4200), q: 3 },
+          gain: between(0.3, 1.1),
+          envelope: { attack: 0.002, release: between(0.03, 0.09) },
+        }),
     },
   },
 };

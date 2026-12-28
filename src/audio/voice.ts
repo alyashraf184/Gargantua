@@ -17,6 +17,8 @@ export interface Placement {
   gain?: number;
   /** -1 is left, 0 is the middle, 1 is right. */
   pan?: number;
+  /** Every tone is this many times as high as its recipe says. */
+  pitch?: number;
   /** How much is heard directly. Less of it sounds farther away. */
   dry?: number;
   /** How much of it rings out in the room (reverb). */
@@ -97,6 +99,7 @@ export class Voice {
   /** All parts flow through here. Turn its gain to fade the whole voice. */
   readonly output: GainNode;
   private readonly start: number;
+  private readonly pitch: number;
   /** What is sounding, and when it will end. */
   private readonly playing = new Map<AudioScheduledSourceNode, number>();
   private readonly swaying: OscillatorNode[] = [];
@@ -106,10 +109,11 @@ export class Voice {
   constructor(
     private readonly studio: Studio,
     outlets: Outlets,
-    { at = 0, gain = 1, pan = 0, dry = 1, wet = 0, echo = 0 }: Placement = {},
+    { at = 0, gain = 1, pan = 0, pitch = 1, dry = 1, wet = 0, echo = 0 }: Placement = {},
   ) {
     const { context } = studio;
     this.start = Math.max(at, context.currentTime);
+    this.pitch = pitch;
     this.output = this.share(new GainNode(context, { gain }));
     const panner = this.share(new StereoPannerNode(context, { pan }));
     this.output.connect(panner);
@@ -127,10 +131,11 @@ export class Voice {
   }
 
   /** Add a note. */
-  tone({ frequency, type = 'sine', glideTo, ...part }: ToneOptions): Part {
+  tone({ frequency: written, type = 'sine', glideTo, ...part }: ToneOptions): Part {
+    const frequency = written * this.pitch;
     const source = new OscillatorNode(this.studio.context, { type, frequency });
     source.start(this.startOf(part));
-    this.slide(source.frequency, frequency, glideTo, part);
+    this.slide(source.frequency, frequency, glideTo && glideTo * this.pitch, part);
     return { pitch: source.frequency, loudness: this.plugIn(source, source, part) };
   }
 
