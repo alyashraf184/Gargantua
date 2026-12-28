@@ -13,10 +13,12 @@ import { PromptGuide } from '../landing/promptGuide';
 import { Bounce } from '../logic/bounce';
 import { Descent } from '../logic/descent';
 import { relativeGravity } from '../logic/gravity';
+import { landingId, wasLandedOn } from '../logic/flight/saved';
 import { isUnderControl, landingAdvice, startHeight, type LandingFault, type Touchdown } from '../logic/lander';
 import { openPauseMenu } from '../ui/pauseMenu';
 import type { MenuHandle } from '../ui/uiLayer';
 import { BaseScene, SCENES } from './baseScene';
+import type { StarMapData } from './starMapScene';
 import type { SurfaceData } from './surfaceScene';
 
 type Stage =
@@ -67,12 +69,12 @@ export class LandingScene extends BaseScene {
     this.startDescent(false);
     const isCalm = (): boolean => settings.values.reducedMotion;
     this.world = new LandingWorld(this, this.planet, startHeight(this.gravity), isCalm);
-    this.hud = new LandingHud(ui, this.planet.name, this.gravity);
+    this.hud = new LandingHud(ui, this.planet.name, this.gravity, this.maySkip ? () => this.skip() : undefined);
     this.sounds = new LandingSounds(audio, this.planet, save);
     this.world.draw(this.flyingPose(), 0, Infinity);
 
     const pauseWhenAway = (): void => {
-      if (!this.card && !this.cockpit.isAutopilot) this.pause();
+      if (!this.card && !this.cockpit.isAutopilot) this.pause('away');
     };
     const { HIDDEN, BLUR } = Phaser.Core.Events;
     this.game.events.on(HIDDEN, pauseWhenAway).on(BLUR, pauseWhenAway);
@@ -89,7 +91,9 @@ export class LandingScene extends BaseScene {
   }
 
   override update(_time: number, delta: number): void {
-    if (this.app.keys.takePress('pause')) return this.pause();
+    const { keys } = this.app;
+    if (keys.takePress('pause')) return this.pause();
+    if (keys.takePress('skip')) this.skip();
     const seconds = this.secondsOf(delta);
     this.stageSeconds += seconds;
     if (this.stage === 'flying') this.fly(seconds);
@@ -230,11 +234,23 @@ export class LandingScene extends BaseScene {
     this.card = null;
   }
 
+  /** Whoever has landed here before may step outside at once. */
+  private get maySkip(): boolean {
+    return wasLandedOn(this.planet, this.app.save);
+  }
+
+  private skip(): void {
+    const isInTheAir = this.stage === 'flying' || this.stage === 'lifting';
+    if (isInTheAir && this.maySkip) this.stepOutside();
+  }
+
+  /** The ship is safely down, or the autopilot is about to manage that. */
   private stepOutside(): void {
+    this.app.save.finishStep(landingId(this.planet.id));
     this.goTo(SCENES.surface, { planetId: this.planet.id });
   }
 
-  private pause(): void {
+  private pause(reason?: 'away'): void {
     const { keys, settings, curtain } = this.app;
     // During a fade the next scene is already on its way. And leaving a tab is
     // reported twice at once, before Phaser has really paused.
@@ -246,8 +262,11 @@ export class LandingScene extends BaseScene {
     const before = settings.values.autoLand;
     this.pauseMenu = openPauseMenu(this.app, {
       doing: 'landing',
+      ...(reason && { reason }),
+      canSkip: wasLandedOn(this.planet, this.app.save),
+      moves: { canSwim: this.planet.layout.sea !== undefined, canFly: this.planet.layout.sky !== undefined, hasJetpack: this.app.save.upgrades.has('jetpack') && !settings.values.calmMode },
       leaveLabel: 'Back to the star map',
-      onLeave: () => this.goTo(SCENES.starMap),
+      onLeave: () => this.goTo(SCENES.starMap, { cameFrom: this.planet.id } satisfies StarMapData),
       onSaveErased: () => this.goTo(SCENES.title),
       onResume: () => {
         this.scene.resume();

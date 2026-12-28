@@ -34,14 +34,15 @@ export class Airflow {
     skyHeight: number,
   ) {
     const random = new Random(look.seed + 77);
+    const { wisps } = look;
     const wispKey = paintTexture(scene, 'landing-wisp', WISP, paintWisp);
-    for (let height = 330; height < skyHeight + 300; height += 90 + random.next() * 70) {
+    for (let height = 330; wisps && height < skyHeight + 300; height += 90 + random.next() * 70) {
       const isInFront = random.next() > 0.72;
       const wisp = scene.add
         .image((random.next() - 0.5) * 2200, -height, wispKey)
         .setScale((0.9 + random.next() * 1.1) * (isInFront ? 1.5 : 1) / DETAIL)
-        .setTint(look.wisps.color)
-        .setAlpha(look.wisps.alpha * (0.5 + random.next() * 0.8) * (isInFront ? 0.6 : 1))
+        .setTint(wisps.color)
+        .setAlpha(wisps.alpha * (0.5 + random.next() * 0.8) * (isInFront ? 0.6 : 1))
         .setFlipX(random.next() > 0.5)
         .setDepth(isInFront ? 2 : 0);
       this.wisps.push(wisp);

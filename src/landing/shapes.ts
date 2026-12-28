@@ -52,6 +52,22 @@ export function basaltColumns(seed: number, height: number, width: number): Outl
   };
 }
 
+/** Old craters: flat bowls with a raised edge, on land that is almost even. */
+export function craters(seed: number, height: number, width: number): Outline {
+  const noise = new Noise(seed);
+  const random = new Random(seed);
+  const bowls = Array.from({ length: 128 }, () => ({ at: random.between(0.3, 0.7), size: random.between(0.12, 0.34) }));
+  return (x) => {
+    const place = x / width;
+    const number = Math.floor(place);
+    const { at, size } = bowls[number & 127] ?? bowls[0]!;
+    /** 0 in the middle of the bowl, and 1 on its edge. */
+    const out = Math.abs(place - number - at) / size;
+    const bowl = out < 1 ? out ** 4 * 1.35 - 0.95 : 0.4 * Math.exp((1 - out) * 5);
+    return height * (0.55 + noise.at(x * 0.0024) * 0.45 + bowl * size * 1.6);
+  };
+}
+
 /** Flat in the middle, where ships land. The given land rises on both sides. */
 export function flatMiddle(land: Outline, flatHalfWidth: number, rise: number): Outline {
   return (x) => {

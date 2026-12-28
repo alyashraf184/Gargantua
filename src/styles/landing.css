@@ -13,7 +13,7 @@
 }
 
 .landing-place,
-.landing-dials,
+.landing-corner,
 .speed-gauge {
   transition: opacity 0.5s ease;
 }
@@ -21,7 +21,7 @@
 /* The autopilot knows what it is doing, so there is no need for warnings. */
 .landing-hud--autopilot .speed-gauge,
 .landing-hud--quiet .landing-place,
-.landing-hud--quiet .landing-dials,
+.landing-hud--quiet .landing-corner,
 .landing-hud--quiet .speed-gauge {
   opacity: 0;
 }
@@ -52,11 +52,22 @@
   }
 }
 
-/* Height, drift and tilt. */
+.landing-hud--quiet .landing-corner {
+  pointer-events: none;
+}
 
-.landing-dials {
+/* Height, drift and tilt. Below them is the button to skip a landing. */
+
+.landing-corner {
   top: 24px;
   right: 28px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.landing-dials {
   display: grid;
   gap: 4px;
   width: 14.5em;

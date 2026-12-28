@@ -3,6 +3,7 @@ import { gravityNote } from '../data/landingMessages';
 import type { Lander, LandingFault, SpeedAdvice } from '../logic/lander';
 import '../styles/landing.css';
 import { el } from '../ui/dom';
+import { hudButton } from '../ui/hudButton';
 import type { UiLayer } from '../ui/uiLayer';
 import type { Prompt } from './promptGuide';
 
@@ -60,7 +61,8 @@ export class LandingHud {
   private readonly prompt = el('p', { className: 'landing-prompt' });
   private shownMessage: Message | null = null;
 
-  constructor(ui: UiLayer, planetName: string, relativeGravity: number) {
+  /** @param onSkip left out on the first landing, because that one cannot be skipped */
+  constructor(ui: UiLayer, planetName: string, relativeGravity: number, onSkip?: () => void) {
     this.needle = el(
       'div',
       { className: 'speed-gauge__needle' },
@@ -90,7 +92,12 @@ export class LandingHud {
         el('h2', { className: 'heading', text: planetName }),
         el('p', { className: 'landing-note', text: gravityNote(relativeGravity) }),
       ),
-      el('dl', { className: 'landing-dials' }, dial('Height', this.height), this.driftRow, this.tiltRow),
+      el(
+        'div',
+        { className: 'landing-corner' },
+        el('dl', { className: 'landing-dials' }, dial('Height', this.height), this.driftRow, this.tiltRow),
+        onSkip && hudButton('Skip', 'Enter', onSkip),
+      ),
       this.gauge,
       this.prompt,
     );
@@ -110,8 +117,10 @@ export class LandingHud {
     const arrow = drift < 3 ? '' : lander.vx > 0 ? ' →' : ' ←';
     setText(this.drift, `${(drift / LANDING.pixelsPerMeter).toFixed(1)} m/s${arrow}`);
     setText(this.tilt, `${Math.abs(Math.round(lander.tilt))}°`);
-    this.driftRow.classList.toggle('dial--over', drift > LANDING.safeDrift);
-    this.tiltRow.classList.toggle('dial--over', Math.abs(lander.tilt) > LANDING.safeTilt);
+    // High up, there is plenty of time to change both. A warning would only worry people.
+    const isLow = lander.height < LANDING.closeHeight;
+    this.driftRow.classList.toggle('dial--over', isLow && drift > LANDING.safeDrift);
+    this.tiltRow.classList.toggle('dial--over', isLow && Math.abs(lander.tilt) > LANDING.safeTilt);
 
     // Next to the ship, but never off the edge of the screen.
     const x = Math.min(VIEW.width - 230, screen.x + 82 * screen.zoom);

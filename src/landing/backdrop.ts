@@ -120,15 +120,19 @@ export function createBackdrop(
     return image.setOrigin(0.5, above / (above + 300));
   }
 
-  const ground = paint('ground', GROUND.reach * 2, GROUND.above + GROUND.below, fine, (pen) =>
-    paintStone(
-      pen,
-      { ...look, haze: { color: look.haze, top: 0, bottom: 0.04 } },
-      (x) => GROUND.above - look.ground(x - GROUND.reach),
-      { dot: fine, layerScale: 1.15, seed: look.seed },
-    ),
-  );
-  ground.setScrollFactor(1).setOrigin(0.5, GROUND.above / (GROUND.above + GROUND.below));
+  const { ground } = look;
+  if (ground) {
+    paint('ground', GROUND.reach * 2, GROUND.above + GROUND.below, fine, (pen) =>
+      paintStone(
+        pen,
+        { ...look, haze: { color: look.haze, top: 0, bottom: 0.04 } },
+        (x) => GROUND.above - ground(x - GROUND.reach),
+        { dot: fine, layerScale: 1.15, seed: look.seed },
+      ),
+    )
+      .setScrollFactor(1)
+      .setOrigin(0.5, GROUND.above / (GROUND.above + GROUND.below));
+  }
 
   return {
     update({ climb, side, closeness, calm }) {

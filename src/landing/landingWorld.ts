@@ -5,6 +5,7 @@ import type { Planet } from '../data/types';
 import { sharpnessOf } from '../view';
 import { Airflow } from './airflow';
 import { createBackdrop, type Backdrop } from './backdrop';
+import { LandingDeck } from './deck';
 import { GroundEffects } from './groundEffects';
 import { Lamps } from './lamps';
 import { closenessToGround, LandingCamera } from './landingCamera';
@@ -27,6 +28,7 @@ export class LandingWorld {
   private readonly effects: GroundEffects;
   private readonly backdrop: Backdrop;
   private readonly air: Airflow;
+  private readonly deck: LandingDeck | undefined;
   private readonly lamps: Lamps;
   private readonly view: LandingCamera;
   private readonly legs = new LegSpring();
@@ -40,6 +42,7 @@ export class LandingWorld {
     const look = LANDING_LOOKS[planet.terrain];
     this.backdrop = createBackdrop(scene, planet.terrain, look, isCalm);
     this.air = new Airflow(scene, look, startHeight);
+    if (!look.ground) this.deck = new LandingDeck(scene);
     this.lamps = new Lamps(scene);
     this.effects = new GroundEffects(scene, look.dust);
     this.ship = createShip(scene, { style: 'painted', calm: isCalm })
@@ -58,12 +61,14 @@ export class LandingWorld {
       .setPosition(x, -height)
       .setAngle(tilt)
       .setLegs(this.legs.compression)
+      .setGround(height)
       .setFlame(flame);
 
     this.view.follow({ x, height, fallSpeed }, calm, Math.max(seconds, 0.001) * viewSpeed);
     const { climb, side } = this.view;
     this.backdrop.update({ climb, side, closeness: closenessToGround(height), calm });
     this.air.update({ climb, side, fallSpeed, calm }, seconds);
+    this.deck?.update(seconds, calm);
     this.lamps.update(seconds, calm);
     this.effects.update({ x, height, flame }, seconds);
   }
