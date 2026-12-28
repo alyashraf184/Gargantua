@@ -26,6 +26,8 @@ const PICTURES = 4;
 export class Foreground implements Living {
   private readonly rocks: { image: Phaser.GameObjects.Image; x: number; width: number }[] = [];
   private readonly usualScroll: number;
+  /** In deep water, there is nothing right in front of the camera. */
+  private readonly canDive: boolean;
 
   constructor({ scene, stage, pictures, planet, terrain }: ArtKit, look: ForegroundLook) {
     const random = new Random(`${planet.id} foreground`);
@@ -44,6 +46,7 @@ export class Foreground implements Living {
       });
     });
     this.usualScroll = terrain.groundY(planet.layout.shipX) - 470;
+    this.canDive = terrain.sea !== undefined;
     const end = (planet.layout.width - VIEW.width) * CLOSENESS + VIEW.width;
     for (let x = random.between(-100, 300); x < end; x += random.between(520, 1500)) {
       const scale = BLUR * random.between(0.65, 1.15);
@@ -60,7 +63,8 @@ export class Foreground implements Living {
 
   update({ scrollX, scrollY }: Moment): void {
     // Climb up and they sink out of the picture. They never come any higher.
-    const sink = Math.max(0, this.usualScroll - scrollY) * CLOSENESS;
+    const above = this.usualScroll - scrollY;
+    const sink = Math.max(this.canDive ? -above : 0, above) * CLOSENESS;
     for (const { image, x, width } of this.rocks) {
       const left = x - scrollX * CLOSENESS;
       image.setVisible(left < VIEW.width && left > -width && sink < TALLEST);

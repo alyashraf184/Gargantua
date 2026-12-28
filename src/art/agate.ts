@@ -32,6 +32,11 @@ export interface AgateLook {
   deepAt: number;
   /** How far the layers wander up and down, and how wide those waves are. */
   waves: { height: number; width: number };
+  /**
+   * 0, or left out: the layers follow the edge, like those of an onion.
+   * 1: they run straight through the whole stone, like those of a cake.
+   */
+  across?: number;
   /** Rings around hidden centers, like the "eyes" in a real agate. */
   eyes?: { every: number; radius: number; rings: number };
   light: {
@@ -41,8 +46,8 @@ export interface AgateLook {
     y: number;
     strength: number;
   };
-  /** Changes the colors from left to right, for example from day to night. */
-  tint?: (x: number) => Rgb;
+  /** Changes the colors from place to place, for example from day to night. */
+  tint?: (x: number, y: number) => Rgb;
 }
 
 /** Steps per pixel of depth in the list of layers. */
@@ -112,7 +117,7 @@ export class Agate {
         const c = a + columns;
         const d = c + 1;
         if (depths[a] < -1 && depths[b] < -1 && depths[c] < -1 && depths[d] < -1) continue;
-        const tint = look.tint?.(part.x + cellX * cell) ?? NO_TINT;
+        const tint = look.tint?.(part.x + cellX * cell, part.y + cellY * cell) ?? NO_TINT;
         const dustiness = clamp(ups[a] * 1.7 - 0.3) * 0.85;
         const firstX = Math.ceil(cellX * cellDots);
         const endX = Math.min(width, Math.ceil((cellX + 1) * cellDots));
@@ -235,6 +240,7 @@ function findPlaces(field: Field, look: AgateLook): Float32Array {
   const rounded = blur(field, ROUNDING);
   const eyes = placeEyes(field, look);
   const { height, width } = look.waves;
+  const { across = 0 } = look;
 
   for (let row = 0; row < rows; row++) {
     const y = area.y + row * cell;
@@ -247,8 +253,9 @@ function findPlaces(field: Field, look: AgateLook): Float32Array {
       const ripple = noise.at(x / (width * 0.18) + 40, y / (width * 0.12)) * height * 0.14;
       // Close to the edge the layers follow the surface more faithfully.
       const freedom = clamp(depth / 60) * 0.8 + 0.2;
-      const base = depth + (rounded[index] - depth) * clamp((depth - 5) / 45);
-      let place = base + (wave + ripple) * freedom;
+      const onion = depth + (rounded[index] - depth) * clamp((depth - 5) / 45);
+      const cake = y + x * 0.35;
+      let place = onion + (cake - onion) * across + (wave + ripple) * freedom;
       for (const eye of eyes) {
         const distance = ((x - eye.x) / eye.wide) ** 2 + ((y - eye.y) / eye.tall) ** 2;
         if (distance < 6) place += eye.rings * Math.exp(-distance) * freedom;

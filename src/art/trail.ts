@@ -10,7 +10,12 @@ export interface TrailLook {
   most: number;
   /** How far below the surface the middle of a mark sits. */
   sink: number;
+  /** No new mark is made this close to an old one. Without this, there can be any number. */
+  apart?: number;
 }
+
+/** The ring for the scan goes around this many marks. */
+const LATEST = 5;
 
 /** Marks that your boots leave behind, close to one place. */
 export class Trail {
@@ -35,6 +40,13 @@ export class Trail {
   addMark(x: number): void {
     const { kit, look, marks } = this;
     const { scene, stage, terrain } = kit;
+    const old = marks.findIndex((mark) => Math.abs(mark.x - x) < (look.apart ?? 0));
+    if (old !== -1) {
+      // Somebody stepped on it again, so it counts as the latest one.
+      marks.push(...marks.splice(old, 1));
+      this.findMiddle();
+      return;
+    }
     const picture = look.pictures[this.made++ % look.pictures.length];
     const oldest = marks.length >= look.most ? marks.shift() : undefined;
     // Your weight here was measured, so the marks stay visible in Reality View.
@@ -46,8 +58,11 @@ export class Trail {
       .setPosition(x, terrain.groundY(x) + look.sink)
       .setRotation(Math.atan2(slope, 16));
     marks.push(mark);
+    this.findMiddle();
+  }
 
-    const latest = marks.slice(-5);
+  private findMiddle(): void {
+    const latest = this.marks.slice(-LATEST);
     this.middle = {
       x: latest.reduce((sum, image) => sum + image.x, 0) / latest.length,
       y: latest.reduce((sum, image) => sum + image.y, 0) / latest.length,

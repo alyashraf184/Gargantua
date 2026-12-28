@@ -11,6 +11,8 @@ export interface SkyLook {
   /** Colors from the star outward, spread evenly over this many pixels. */
   colors: readonly string[];
   reach: number;
+  /** The first color ends this far away from the middle. Left out, the colors begin in the middle. */
+  begins?: number;
   /** Rings are flattened a little, because skies look wider than tall. */
   flatten: number;
   rings: { width: number; strength: number };
@@ -29,6 +31,7 @@ export function paintSky(context: CanvasRenderingContext2D, look: SkyLook): void
   const image = context.createImageData(width, height);
   const list = listOfColors(look.colors.map(rgb));
   const ringOffsets = ringPattern(look);
+  const { begins = 0 } = look;
 
   let at = 0;
   for (let row = 0; row < height; row++) {
@@ -40,7 +43,7 @@ export function paintSky(context: CanvasRenderingContext2D, look: SkyLook): void
         noise.at(column / 60 + 9, row / 22) * look.wobble * 0.16;
       const distance = Math.hypot(x, y) + bend;
       const ring = ringOffsets[Math.max(0, Math.round(distance)) % ringOffsets.length];
-      const place = Math.max(0, Math.min(1, distance / look.reach + ring));
+      const place = Math.max(0, Math.min(1, (distance - begins) / look.reach + ring));
       const color = list[Math.round(place * (list.length - 1))];
       // Tiny random changes hide the steps between two very similar colors.
       const speck = random.between(-1.6, 1.6);

@@ -19,7 +19,12 @@ export interface MotesLook {
   sway: number;
   /** True for things that shine, such as sparks. */
   shines: boolean;
+  /** Only between these two heights of the world, for example only above the water. */
+  within?: { top: number; bottom: number };
 }
+
+/** They fade away over this many pixels where their part of the world ends. */
+const FADE = 34;
 
 interface Mote {
   image: Phaser.GameObjects.Image;
@@ -78,7 +83,7 @@ export class Motes {
   update({ seconds, scrollX, scrollY, gust }: Moment): void {
     if (!this.isStill()) this.time += seconds;
     this.blown += gust * this.look.gustSpeed * seconds;
-    const { drift, sway, opacity } = this.look;
+    const { drift, sway, opacity, within } = this.look;
     const { time } = this;
     for (const { image, x, y, closeness, pace, phase } of this.motes) {
       const swing = Math.sin(time * 0.5 * pace + phase);
@@ -90,7 +95,10 @@ export class Motes {
         wrap(y + drift.y * pace * time + swing * sway * 0.3 - scrollY * closeness, VIEW.height),
       );
       const twinkle = 0.5 + 0.5 * Math.sin(time * 1.3 * pace + phase * 3);
-      image.setAlpha((opacity[0] + (opacity[1] - opacity[0]) * twinkle) * this.strength);
+      const y0 = image.y + scrollY;
+      const room = within ? Math.min(y0 - within.top, within.bottom - y0) / FADE : 1;
+      const visible = Math.min(1, Math.max(0, room)) * this.strength;
+      image.setAlpha((opacity[0] + (opacity[1] - opacity[0]) * twinkle) * visible);
     }
   }
 }

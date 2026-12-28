@@ -1,3 +1,4 @@
+import { FIRST_SCARF, type Scarf } from '../data/scarves';
 import type { Point } from './field';
 import { HONEST } from './honest';
 
@@ -22,6 +23,18 @@ export interface Pose {
   scan: number;
   /** 0 is standing, 1 is sitting on the ground and looking up. */
   rest: number;
+  /** 0 on land, 1 while swimming. Then `step` is where in the stroke we are. */
+  swim: number;
+  /** How far the whole body leans forward, in radians. Half of pi is lying on the belly. */
+  tilt: number;
+  /** 0 has none, a bit is folded on the back, and at 1 they are wide open. */
+  wings: number;
+  /** 0 to 1: both arms are up in the air. This and the next two are 0 if left out. */
+  cheer?: number;
+  /** 1 right after a hit, when the head snaps back. It fades quickly. */
+  flinch?: number;
+  /** 0 to 1: no strength left. Down on the knees, with a hanging head. */
+  faint?: number;
   /** Seconds, for breathing and blinking. */
   time: number;
   /** The scarf, from the neck to its tip. Same coordinates as the body. */
@@ -53,10 +66,13 @@ export const PAINTED_SUIT: AstronautColors = {
   pack: '#a9939a',
   visor: '#2a1c3b',
   visorShine: '#ffb37a',
-  scarf: '#2fae9f',
-  scarfTip: '#7fe0cf',
+  scarf: FIRST_SCARF.color,
+  scarfTip: FIRST_SCARF.tip,
   lamp: '#8ff5e2',
 };
+
+/** The same suit with another scarf. */
+export const suitWith = ({ color, tip }: Scarf): AstronautColors => ({ ...PAINTED_SUIT, scarf: color, scarfTip: tip });
 
 /** The explorer is invented too, so Reality View shows only lines. */
 export const WIRE_SUIT: AstronautColors = {
@@ -79,18 +95,33 @@ const SHIN = 8.8;
 const HIP_HEIGHT = 18;
 /** How high the hips are when sitting. */
 const SITTING_HEIGHT = 5.5;
+/** And when kneeling. */
+const KNEELING_HEIGHT = 11.5;
+/** A swimmer turns around this height. */
+const MIDDLE = 24;
+
+/** Where a spot of the upright body is after the whole body has leaned forward. */
+export function tilted({ x, y }: Point, tilt: number): Point {
+  const [cos, sin] = [Math.cos(tilt), Math.sin(tilt)];
+  return { x: x * cos - (y + MIDDLE) * sin, y: x * sin + (y + MIDDLE) * cos - MIDDLE };
+}
 
 export function drawAstronaut(context: CanvasRenderingContext2D, pose: Pose, colors: AstronautColors): void {
+  const { cheer = 0, flinch = 0, faint = 0 } = pose;
+  const longer = 1 + HAPPY_ARMS * cheer;
   const lightness = 1 - pose.weight;
   const bounce = -Math.cos(pose.step * 4 * Math.PI) * (0.7 + lightness * 1.3) * pose.pace;
   const breath = Math.sin(pose.time * 1.8) * 0.45 * (1 - pose.pace);
   const grounded = 1 - pose.air;
   const upright = -HIP_HEIGHT + pose.squash * 7 + pose.weight * 1.4 + (bounce + breath) * grounded;
-  const hip = upright + (-SITTING_HEIGHT - upright) * pose.rest;
+  const seated = upright + (-SITTING_HEIGHT - upright) * pose.rest;
+  const hip = seated + (-KNEELING_HEIGHT - seated) * faint * (1 - pose.swim);
   const lean =
     pose.pace * (0.08 + pose.weight * 0.13) * grounded +
     pose.squash * 0.14 +
     pose.air * 0.06 -
+    flinch * 0.42 +
+    faint * 0.62 -
     pose.rest * (0.2 + Math.sin(pose.time * 1.1) * 0.012);
 
   context.lineCap = 'round';
@@ -100,22 +131,40 @@ export function drawAstronaut(context: CanvasRenderingContext2D, pose: Pose, col
   const backFoot = footPlace(pose, 0.5);
   const swing = Math.sin(pose.step * 2 * Math.PI) * 0.75 * pose.pace * grounded;
 
-  drawLeg(context, colors, hip, backFoot, colors.suitShade);
-  inBody(context, hip, lean, () => {
-    drawArm(context, colors, armAngles(pose, swing), colors.suitShade, false);
-    drawPack(context, colors, pose.time);
+  leaning(context, pose.tilt, () => {
+    drawLeg(context, colors, hip, backFoot, colors.suitShade);
+    inBody(context, hip, lean, () => {
+      drawArm(context, colors, cheering(armAngles(pose, swing), BACK_ARM_UP, cheer), colors.suitShade, false, longer);
+      if (pose.wings > 0) drawWing(context, colors, pose, true);
+      drawPack(context, colors, pose.time);
+    });
   });
   drawScarf(context, colors, pose.scarf);
-  drawLeg(context, colors, hip, frontFoot, colors.suit);
-  inBody(context, hip, lean, () => {
-    drawTorso(context, colors);
-    drawHelmet(context, colors, pose.rest * -0.16);
-    const angles = armAngles(pose, -swing);
-    const raised = { upper: -1.25, lower: -1.7 };
-    const upper = angles.upper + (raised.upper - angles.upper) * pose.scan;
-    const lower = angles.lower + (raised.lower - angles.lower) * pose.scan;
-    drawArm(context, colors, { upper, lower }, colors.suit, pose.scan > 0.3);
+  leaning(context, pose.tilt, () => {
+    drawLeg(context, colors, hip, frontFoot, colors.suit);
+    inBody(context, hip, lean, () => {
+      drawTorso(context, colors);
+      if (pose.wings > 0) drawWing(context, colors, pose, false);
+      // Whoever swims looks where they are going.
+      const looksUp = pose.rest * 0.16 + Math.min(0.5, pose.tilt * 0.35) + flinch * 0.3 + cheer * 0.16;
+      drawHelmet(context, colors, faint * 0.42 - looksUp);
+      const angles = armAngles(pose, -swing);
+      const raised = { upper: -1.25, lower: -1.7 };
+      const upper = angles.upper + (raised.upper - angles.upper) * pose.scan;
+      const lower = angles.lower + (raised.lower - angles.lower) * pose.scan;
+      drawArm(context, colors, cheering({ upper, lower }, FRONT_ARM_UP, cheer), colors.suit, pose.scan > 0.3, longer);
+    });
   });
+}
+
+/** Everything in here leans forward with the body. */
+function leaning(context: CanvasRenderingContext2D, tilt: number, draw: () => void): void {
+  context.save();
+  context.translate(0, -MIDDLE);
+  context.rotate(tilt);
+  context.translate(0, MIDDLE);
+  draw();
+  context.restore();
 }
 
 function inBody(context: CanvasRenderingContext2D, hip: number, lean: number, draw: () => void): void {
@@ -139,22 +188,52 @@ function footPlace(pose: Pose, offset: number): Point {
 
   const isFront = offset === 0;
   const upright = { x: isFront ? 4 : -4.5, y: 0 };
-  const standing = blend(upright, { x: isFront ? 12.5 : 16.5, y: 0 }, pose.rest);
+  const sitting = blend(upright, { x: isFront ? 12.5 : 16.5, y: 0 }, pose.rest);
+  const standing = blend(sitting, { x: isFront ? -9 : -13, y: 0 }, pose.faint ?? 0);
   const rising = isFront ? { x: 1, y: -1 } : { x: -7, y: 1 };
   const falling = isFront ? { x: 6, y: -5 } : { x: -5, y: -2 };
   const flying = blend(rising, falling, (pose.fall + 1) / 2);
-  return blend(blend(standing, walking, Math.min(1, pose.pace * 3)), flying, pose.air);
+  const dry = blend(blend(standing, walking, Math.min(1, pose.pace * 3)), flying, pose.air);
+  // Legs kick up and down, one after the other.
+  const kick = Math.sin((pose.step + offset) * 4 * Math.PI) * (0.35 + 0.65 * pose.pace);
+  return blend(dry, { x: kick * 7 - 1.5, y: 1 - Math.max(0, kick) * 3 }, pose.swim);
 }
 
-function armAngles(pose: Pose, swing: number): { upper: number; lower: number } {
+interface ArmAngles {
+  upper: number;
+  lower: number;
+}
+
+/** Up on both sides of the helmet, so that it does not hide them. */
+const FRONT_ARM_UP: ArmAngles = { upper: -1.75, lower: -2.65 };
+const BACK_ARM_UP: ArmAngles = { upper: 1.75, lower: 2.65 };
+/** The arms are short and the helmet is big. Happy arms may be this much longer. */
+const HAPPY_ARMS = 0.6;
+
+function cheering(arm: ArmAngles, up: ArmAngles, amount: number): ArmAngles {
+  return { upper: arm.upper + (up.upper - arm.upper) * amount, lower: arm.lower + (up.lower - arm.lower) * amount };
+}
+
+function armAngles(pose: Pose, swing: number): ArmAngles {
+  const { flinch = 0, faint = 0 } = pose;
   // Angles from hanging straight down. Positive swings backward.
   const floating = 0.5 + pose.fall * 0.6;
   const upper = swing + 0.12 + pose.air * floating * Math.sign(swing || 1);
   const lower = swing - 0.35 - pose.pace * 0.35 - pose.air * 0.3;
+  // Both arms reach forward together, and then push the water back.
+  const reach = (1 + Math.cos(pose.step * 2 * Math.PI)) / 2;
+  const wide = 0.3 + 0.7 * pose.pace;
+  const stroke = { upper: -0.5 - 2.3 * reach * wide, lower: -1.1 - 1.8 * reach * wide };
   // Sitting, the hands lie on the ground behind the back.
+  const mix = (dry: number, sitting: number, swimming: number): number => {
+    const onLand = dry + (sitting - dry) * pose.rest;
+    return onLand + (swimming - onLand) * pose.swim;
+  };
+  // After a hit both arms fly forward, and without strength they just hang down.
+  const limp = (angle: number, hanging: number): number => angle + (hanging - angle) * faint - flinch * 0.9;
   return {
-    upper: upper + (0.85 - upper) * pose.rest,
-    lower: lower + (0.5 - lower) * pose.rest,
+    upper: limp(mix(upper, 0.85, stroke.upper), -0.75),
+    lower: limp(mix(lower, 0.5, stroke.lower), -0.6),
   };
 }
 
@@ -213,18 +292,19 @@ function drawLeg(
 function drawArm(
   context: CanvasRenderingContext2D,
   colors: AstronautColors,
-  angles: { upper: number; lower: number },
+  angles: ArmAngles,
   color: string,
   holdsScanner: boolean,
+  longer: number,
 ): void {
   const shoulder = { x: 0.5, y: -14.5 };
   const elbow = {
-    x: shoulder.x - Math.sin(angles.upper) * 7.4,
-    y: shoulder.y + Math.cos(angles.upper) * 7.4,
+    x: shoulder.x - Math.sin(angles.upper) * 7.4 * longer,
+    y: shoulder.y + Math.cos(angles.upper) * 7.4 * longer,
   };
   const hand = {
-    x: elbow.x - Math.sin(angles.lower) * 7,
-    y: elbow.y + Math.cos(angles.lower) * 7,
+    x: elbow.x - Math.sin(angles.lower) * 7 * longer,
+    y: elbow.y + Math.cos(angles.lower) * 7 * longer,
   };
   limb(context, colors, [shoulder, elbow, hand], 5.6, color);
   if (holdsScanner) {
@@ -250,6 +330,36 @@ function drawPack(context: CanvasRenderingContext2D, colors: AstronautColors, ti
   context.fillStyle = colors.lamp;
   context.fill();
   context.globalAlpha = 1;
+}
+
+/** A small wing of cloth on the backpack. Both of them beat together with the legs. */
+function drawWing(context: CanvasRenderingContext2D, colors: AstronautColors, pose: Pose, isFar: boolean): void {
+  const { wings, step, pace } = pose;
+  const beat = Math.sin(step * 2 * Math.PI) * (0.16 + 0.34 * pace);
+  // Folded, they hang down along the back.
+  const angle = -1.15 + (1.4 + (isFar ? 0.42 : 0) + beat * (isFar ? 1 : -1)) * wings;
+  const size = 0.62 + 0.38 * wings;
+  context.save();
+  context.translate(-11, -13);
+  context.rotate(angle);
+  context.scale(size, size);
+  context.beginPath();
+  context.moveTo(2, -3);
+  context.bezierCurveTo(-8, -15, -24, -19, -38, -13);
+  context.quadraticCurveTo(-31, -9, -29, -3);
+  context.quadraticCurveTo(-21, -6, -18, 3);
+  context.quadraticCurveTo(-10, -1, 0, 5);
+  context.closePath();
+  shape(context, colors, isFar ? colors.scarf : colors.scarfTip);
+  context.beginPath();
+  for (const [x, y] of [[-38, -13], [-29, -3], [-18, 3]] as const) {
+    context.moveTo(0, 0);
+    context.lineTo(x, y);
+  }
+  context.lineWidth = 1.2;
+  context.strokeStyle = colors.net ?? colors.outline;
+  context.stroke();
+  context.restore();
 }
 
 function drawTorso(context: CanvasRenderingContext2D, colors: AstronautColors): void {

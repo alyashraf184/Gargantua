@@ -11,6 +11,21 @@ const TILE_GRID = 4;
 
 let nextNumber = 0;
 
+const isPowerOfTwo = (size: number): boolean => size > 0 && (size & (size - 1)) === 0;
+
+/**
+ * Some sizes, like 512 x 128, make Phaser think of wallpaper: the picture starts again
+ * at its own edge, and a thin line of the left side shows up on the right.
+ */
+function keepEdgesApart(texture: Phaser.Textures.Texture): void {
+  // Every other size already keeps its edges apart. Saying it again would send the whole
+  // picture to the graphics card a second time, which makes every arrival slower.
+  const { width, height } = texture.source[0] ?? { width: 0, height: 0 };
+  if (!isPowerOfTwo(width) || !isPowerOfTwo(height)) return;
+  const { CLAMP_TO_EDGE } = Phaser.Textures.WrapMode;
+  texture.setWrap(CLAMP_TO_EDGE, CLAMP_TO_EDGE);
+}
+
 /**
  * Paints pictures with code and turns them into something Phaser can show.
  * When the scene ends, all of them are thrown away again to free the memory.
@@ -23,6 +38,7 @@ export class Pictures {
     const name = `picture-${nextNumber++}`;
     const texture = this.scene.textures.createCanvas(name, Math.ceil(width), Math.ceil(height));
     if (!texture) throw new Error('The browser could not make a picture.');
+    keepEdgesApart(texture);
     this.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => texture.destroy());
     return texture;
   }
@@ -56,6 +72,7 @@ export class Pictures {
     const texture = this.scene.textures.create(name, canvas, ...size);
     if (!texture) throw new Error('The browser could not make a picture.');
     texture.add('__BASE', 0, 0, 0, ...size);
+    keepEdgesApart(texture);
     this.scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => texture.destroy());
     return name;
   }

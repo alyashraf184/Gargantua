@@ -1,11 +1,14 @@
 import type Phaser from 'phaser';
 import type { Loop } from '../audio/gameAudio';
+import type { Adventure } from '../data/adventure';
 import type { Planet, ScanTarget } from '../data/types';
 import type { Terrain } from '../logic/terrain';
 import type { Stage } from '../surface/stage';
+import type { Point } from './field';
 import type { Pictures } from './pictures';
 import type { Puffs } from './puffs';
 import type { SingingStones } from './singingStones';
+import type { FloeArt } from './water/floeArt';
 
 /** Everything an artist needs to draw a planet's surface. */
 export interface ArtKit {
@@ -13,10 +16,15 @@ export interface ArtKit {
   stage: Stage;
   pictures: Pictures;
   planet: Planet;
+  /** The dangerous side of the planet. Missing in calm mode. */
+  adventure: Adventure | undefined;
   terrain: Terrain;
   /** True if the player asked for less motion. It can change at any time. */
   isStill: () => boolean;
 }
+
+/** The part of the kit that is enough for things that do not stand on a planet. */
+export type PictureKit = Pick<ArtKit, 'scene' | 'stage' | 'pictures' | 'isStill'>;
 
 /** What the art gets to know, every frame. */
 export interface Moment {
@@ -57,12 +65,43 @@ export interface SkyArt extends Living {
   star(): ScreenSpot;
 }
 
+/** The darkness below a roof of stone. */
+export interface Shade {
+  image: Phaser.GameObjects.Image;
+  /** Height of the roof, and of the ground below it. */
+  top: number;
+  bottom: number;
+}
+
+/** Water that is deep enough to dive. */
+export interface WaterArt extends Living {
+  /** Something fell in here, or jumped out. The strength runs from 0 to 1. */
+  splash(x: number, strength: number): void;
+  /** @param brightness 0 is the usual dark of the deep. At 1, something down there gives a lot of light. */
+  lightUp(brightness: number): void;
+}
+
+/** A mountain that can wake up. */
+export interface VolcanoArt extends Living {
+  /** 0 only smokes, around 0.4 it glows and grumbles, and at 1 it throws out fire. */
+  wake(level: number): void;
+  readonly isAwake: boolean;
+  /** Where its name tag goes on the screen. */
+  label(moment: Pick<Moment, 'scrollX' | 'scrollY'>): Point;
+}
+
 /** The scenery of one kind of world. */
 export interface WorldArt extends SkyArt {
   readonly stones: SingingStones;
   /** What the sky does once all stones sing. Its strength runs from 0 to 1. */
   readonly chorus: { strength: number };
   readonly puffs: Puffs;
+  /** Where it is dark, if there are roofs. Something that glows can light it up. */
+  readonly shades?: readonly Shade[];
+  readonly water?: WaterArt;
+  /** Ice that swims on the water. */
+  readonly floes?: FloeArt;
+  readonly volcano?: VolcanoArt;
 }
 
 /** What someone needs to know to draw a scan target. */
@@ -96,17 +135,26 @@ export function ringInWorld(x: number, y: number, radius: number): TargetView['r
   return ({ scrollX, scrollY }) => ({ x: x - scrollX, y: y - scrollY, radius });
 }
 
+/** The dark of deep water swallows everything. Only what gives light stays visible in it. */
+export const glowDepth = ({ terrain }: Pick<ArtKit, 'terrain'>, usual: number): number =>
+  terrain.sea === undefined ? usual : DEPTH.glowing;
+
 /** What is drawn in front of what. Higher numbers are closer to the player. */
 export const DEPTH = {
   sky: 0,
   skyObjects: 10,
   far: 20,
+  /** Everything far away that is under water. */
+  water: 30,
   behindLand: 40,
   land: 50,
   onLand: 60,
   targets: 70,
   ship: 80,
   explorer: 90,
+  /** The dark of deep water, and what still shines in it. */
+  dark: 96,
+  glowing: 97,
   air: 100,
   marks: 110,
 } as const;

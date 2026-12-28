@@ -1,7 +1,7 @@
 import { REALITY } from '../config/tuning';
 import type { Tag } from '../data/types';
 import { css, numberToRgb } from './color';
-import type { ArtKit } from './kit';
+import type { PictureKit } from './kit';
 
 /**
  * How Reality View draws things. The rules are the same everywhere:
@@ -31,13 +31,15 @@ export interface TaggedDrawing {
   outline: Path2D;
   /** Extra lines inside, for the wireframe of imagined things. */
   net?: Path2D;
+  /** True if the wireframe hides nothing of what is behind it. */
+  isHollow?: true;
 }
 
 /**
  * Adds something to the world and makes sure it follows the rules above.
  * Returns all its pictures, so that moving parts can be moved together.
  */
-export function addTagged(kit: ArtKit, drawing: TaggedDrawing): Phaser.GameObjects.Image[] {
+export function addTagged(kit: PictureKit, drawing: TaggedDrawing): Phaser.GameObjects.Image[] {
   const { scene, stage, pictures } = kit;
   const { tag, x, y, width, height, depth, draw } = drawing;
   const add = (paint: (context: CanvasRenderingContext2D) => void): Phaser.GameObjects.Image =>
@@ -52,7 +54,7 @@ export function addTagged(kit: ArtKit, drawing: TaggedDrawing): Phaser.GameObjec
 
 function drawHonest(
   context: CanvasRenderingContext2D,
-  { tag, width, height, draw, outline, net }: TaggedDrawing,
+  { tag, width, height, draw, outline, net, isHollow }: TaggedDrawing,
 ): void {
   context.lineCap = 'round';
   context.lineJoin = 'round';
@@ -73,7 +75,7 @@ function drawHonest(
     return;
   }
   context.fillStyle = HONEST.background;
-  context.fill(outline);
+  if (!isHollow) context.fill(outline);
   if (net) {
     context.lineWidth = 1;
     context.strokeStyle = HONEST.net;

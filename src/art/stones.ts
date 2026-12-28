@@ -47,6 +47,29 @@ export function standingStone(
   return [...left, peak, ...right.reverse()];
 }
 
+/** A stone that floats in space, narrow at both ends. x, y is its lowest point. */
+export function floatingStone(
+  random: Random,
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  lean: number,
+): Point[] {
+  const left: Point[] = [];
+  const right: Point[] = [];
+  const steps = Math.max(6, Math.round(height / 28));
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const middle = x + lean * t;
+    const half = (width / 2) * (0.2 + 0.8 * Math.sin(Math.PI * (0.05 + 0.9 * t)) ** 0.8);
+    const level = y - width * 0.2 - (height - width * 0.4) * t;
+    left.push({ x: middle - half * random.between(0.86, 1.1), y: level });
+    right.push({ x: middle + half * random.between(0.86, 1.1), y: level });
+  }
+  return [{ x, y }, ...left, { x: x + lean, y: y - height }, ...right.reverse()];
+}
+
 /** A column that holds something up. Wider at both ends. */
 export function pillar(random: Random, x: number, top: number, bottom: number, width: number): Point[] {
   const left: Point[] = [];

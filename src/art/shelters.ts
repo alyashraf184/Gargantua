@@ -2,7 +2,7 @@ import type { Stretch } from '../data/types';
 import type { Agate, AgateLook } from './agate';
 import { css, rgb } from './color';
 import type { Point } from './field';
-import { DEPTH, type ArtKit } from './kit';
+import { DEPTH, type ArtKit, type Shade } from './kit';
 import { addStone } from './land';
 import type { Random } from './random';
 import { pillar } from './stones';
@@ -10,6 +10,8 @@ import { pillar } from './stones';
 /** From the ground to the underside of the roof. Tall enough to jump below it. */
 const HEIGHT = 164;
 const OVERHANG = 24;
+/** The shade fades away at both ends, over this many pixels. */
+const SOFT = 26;
 
 export interface ShelterStone {
   roof: Agate;
@@ -18,16 +20,21 @@ export interface ShelterStone {
 }
 
 /**
- * Stone alcoves with a thick roof: the only cool places on a hot planet. Their
- * dark inside covers exactly the stretch where the suit recovers.
+ * Stone alcoves with a thick roof: the only cool places on a hot planet, and a
+ * place to hide when the star flares up. Their dark inside covers exactly the
+ * stretch where you are safe.
+ *
+ * @returns the darkness in all of them
  */
 export function addShelters(
   kit: ArtKit,
   stone: ShelterStone,
   light: AgateLook['light'],
   random: Random,
-): void {
-  for (const shelter of kit.planet.layout.shelters) addShelter(kit, stone, light, random, shelter);
+): Shade[] {
+  const { planet, adventure } = kit;
+  const shelters = [...planet.layout.shelters, ...(adventure?.roofs ?? [])];
+  return shelters.map((shelter) => addShelter(kit, stone, light, random, shelter));
 }
 
 function addShelter(
@@ -36,13 +43,16 @@ function addShelter(
   light: AgateLook['light'],
   random: Random,
   { from, to }: Stretch,
-): void {
+): Shade {
   const { terrain } = kit;
   const ground = Math.min(terrain.groundY(from), terrain.groundY(to));
-  // The roof reaches further out on the side the light comes from.
-  const shift = HEIGHT * (light.x / -light.y) * 0.6;
-  const left = { x: from - OVERHANG, y: ground - HEIGHT + 8 };
-  const right = { x: to + shift + OVERHANG, y: ground - HEIGHT - 12 };
+  // The roof reaches further out on the side the light comes from, and is a
+  // little higher there. A small shelter only gets a small roof.
+  const reach = Math.min(HEIGHT * Math.abs(light.x / light.y) * 0.6, (to - from) * 0.5);
+  const isLitFromLeft = light.x < 0;
+  const [high, low] = [ground - HEIGHT - 12, ground - HEIGHT + 8];
+  const left = { x: from - OVERHANG - (isLitFromLeft ? reach : 0), y: isLitFromLeft ? high : low };
+  const right = { x: to + OVERHANG + (isLitFromLeft ? 0 : reach), y: isLitFromLeft ? low : high };
   const undersideAt = (x: number): number =>
     left.y + ((right.y - left.y) * (x - left.x)) / (right.x - left.x);
 
@@ -58,7 +68,7 @@ function addShelter(
     addStone(kit, stone.roof, post, DEPTH.behindLand + 1);
   }
   addStone(kit, stone.roof, roof(random, left, right), DEPTH.behindLand + 2);
-  addShade(kit, { from, to }, ground);
+  return addShade(kit, { from, to }, ground);
 }
 
 /** A thick slab, a little higher on the side of the star. */
@@ -78,7 +88,7 @@ function roof(random: Random, left: Point, right: Point): Point[] {
 }
 
 /** A shadow in front of everything, so whoever stands inside gets darker too. */
-function addShade(kit: ArtKit, { from, to }: Stretch, ground: number): void {
+function addShade(kit: ArtKit, { from, to }: Stretch, ground: number): Shade {
   const { scene, stage, pictures } = kit;
   const top = ground - HEIGHT;
   const width = to - from;
@@ -93,11 +103,12 @@ function addShade(kit: ArtKit, { from, to }: Stretch, ground: number): void {
     context.globalCompositeOperation = 'destination-in';
     const ends = context.createLinearGradient(0, 0, width, 0);
     ends.addColorStop(0, css(rgb('#000000'), 0));
-    ends.addColorStop(16 / width, css(rgb('#000000'), 1));
-    ends.addColorStop(1 - 16 / width, css(rgb('#000000'), 1));
+    ends.addColorStop(SOFT / width, css(rgb('#000000'), 1));
+    ends.addColorStop(1 - SOFT / width, css(rgb('#000000'), 1));
     ends.addColorStop(1, css(rgb('#000000'), 0));
     context.fillStyle = ends;
     context.fillRect(0, 0, width, HEIGHT + 40);
   });
-  stage.addPainted(scene.add.image(from, top, picture).setOrigin(0), DEPTH.air - 1);
+  const image = stage.addPainted(scene.add.image(from, top, picture).setOrigin(0), DEPTH.air - 1);
+  return { image, top, bottom: ground };
 }

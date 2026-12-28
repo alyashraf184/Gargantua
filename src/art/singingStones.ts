@@ -5,7 +5,7 @@ import { Agate, type AgateLook } from './agate';
 import { css, rgb } from './color';
 import { areaAround } from './field';
 import { createGlow } from './glow';
-import { DEPTH, type ArtKit, type Living, type Moment } from './kit';
+import { DEPTH, type ArtKit, type Living, type Moment, type PictureKit } from './kit';
 import { addStone, paintStone } from './land';
 import type { Random } from './random';
 import { standingStone } from './stones';
@@ -45,6 +45,21 @@ export interface SongLight {
   body: string;
 }
 
+/** Where the stones are, and what shape they have. */
+export interface StonePlaces {
+  stones: readonly SingingStone[];
+  /** Height of the lowest point of a stone. */
+  footOf: (stone: SingingStone) => number;
+  shape: typeof standingStone;
+}
+
+/** The stones that stand on the ground of a planet. */
+export const stonesOn = ({ planet, terrain }: ArtKit): StonePlaces => ({
+  stones: planet.layout.stones,
+  footOf: ({ x }) => terrain.groundY(x),
+  shape: standingStone,
+});
+
 /**
  * The tall stones that sing. Asleep, they are just rocks. Touch one, and light
  * climbs up through its layers.
@@ -56,15 +71,16 @@ export class SingingStones implements Living {
   private time = 0;
 
   constructor(
-    private readonly kit: ArtKit,
+    private readonly kit: PictureKit,
     look: AgateLook,
     light: SongLight,
     random: Random,
+    private readonly places: StonePlaces,
   ) {
     const stone = new Agate(look);
     const glow = new Agate(glowingInside(look, light));
     const color = Phaser.Display.Color.HexStringToColor(light.seam).color;
-    this.singers = kit.planet.layout.stones.map((it) => this.addSinger(it, stone, glow, color, random));
+    this.singers = places.stones.map((it) => this.addSinger(it, stone, glow, color, random));
 
     const picture = kit.pictures.paint(256, 256, (context) => paintRing(context, light.seam));
     this.waves = Array.from({ length: WAVES }, () => ({
@@ -92,7 +108,7 @@ export class SingingStones implements Living {
     wave.image.setPosition(x, singer.footY - height * 0.5);
   }
 
-  update({ seconds, scrollX, explorer }: Moment): void {
+  update({ seconds, scrollX, explorer }: Pick<Moment, 'seconds' | 'scrollX' | 'explorer'>): void {
     const isStill = this.kit.isStill();
     if (!isStill) this.time += seconds;
     for (const singer of this.singers) {
@@ -149,10 +165,10 @@ export class SingingStones implements Living {
     color: number,
     random: Random,
   ): Singer {
-    const { kit } = this;
-    const { scene, pictures, terrain } = kit;
-    const footY = terrain.groundY(stone.x);
-    const points = standingStone(random, stone.x, footY, stone.width, stone.height, stone.lean);
+    const { kit, places } = this;
+    const { scene, pictures } = kit;
+    const footY = places.footOf(stone);
+    const points = places.shape(random, stone.x, footY, stone.width, stone.height, stone.lean);
     addStone(kit, look, points, DEPTH.behindLand);
 
     const area = areaAround(points, SPILL);

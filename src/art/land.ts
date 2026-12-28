@@ -4,7 +4,7 @@ import { Agate } from './agate';
 import { css, rgb } from './color';
 import { areaAround, fieldBelow, fieldInside, type Area, type Point } from './field';
 import { HONEST } from './honest';
-import { DEPTH, type ArtKit } from './kit';
+import { DEPTH, type ArtKit, type PictureKit } from './kit';
 import { Random } from './random';
 import { highest } from './ridges';
 import { WireLand } from './wireLand';
@@ -36,14 +36,16 @@ export function addLand(kit: ArtKit, stone: Agate): void {
 /** The stone shelves you can jump onto from below. */
 export function addLedges(kit: ArtKit, stone: Agate): void {
   const random = new Random(`${kit.planet.id} ledges`);
-  for (const ledge of kit.terrain.ledges) {
+  for (const ledge of kit.planet.layout.ledges) {
+    // Floes are made of ice, and they swim. See FloeArt.
+    if (ledge.floe) continue;
     addStone(kit, stone, shelfUnder(ledge, random), DEPTH.land);
   }
 }
 
 /** Paints one closed shape, with a wireframe twin for Reality View. */
 export function addStone(
-  kit: ArtKit,
+  kit: PictureKit,
   stone: Agate,
   points: readonly Point[],
   depth: number,
@@ -70,7 +72,7 @@ export function paintStone(
 }
 
 /** The outline of a shape, and lines from its corners to a point inside. */
-function drawWireStone(context: CanvasRenderingContext2D, points: readonly Point[]): void {
+export function drawWireStone(context: CanvasRenderingContext2D, points: readonly Point[]): void {
   const middleX = points.reduce((sum, point) => sum + point.x, 0) / points.length;
   const middleY = points.reduce((sum, point) => sum + point.y, 0) / points.length;
   const trace = (): void => {
