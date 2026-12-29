@@ -49,6 +49,60 @@ const LOOKS: Readonly<Record<Planet['terrain'], MarbleLook>> = {
     layers: 8,
     eye: 0.1,
   },
+  // Sea-green clouds with a little violet, and one great storm.
+  storm: {
+    bands: [[0.04, 0.16, 0.2], [0.13, 0.4, 0.4], [0.42, 0.72, 0.6], [0.88, 0.97, 0.88]],
+    seam: [0.8, 0.74, 0.98],
+    seamGlow: 0,
+    air: [0.5, 1, 0.8],
+    layers: 12,
+    eye: 0.45,
+  },
+  // White and mint-colored ice with one dark, watery eye.
+  deep: {
+    bands: [[0.05, 0.13, 0.31], [0.2, 0.47, 0.58], [0.64, 0.83, 0.87], [0.95, 0.98, 0.98]],
+    seam: [0.8, 0.76, 0.97],
+    seamGlow: 0,
+    air: [0.6, 0.9, 1],
+    layers: 7,
+    eye: 0.95,
+  },
+  // Pale bone, rust and charcoal, with hardly any glow: there is no air to shine.
+  bare: {
+    bands: [[0.13, 0.06, 0.075], [0.44, 0.19, 0.15], [0.76, 0.5, 0.36], [0.95, 0.86, 0.74]],
+    seam: [1, 0.95, 0.86],
+    seamGlow: 0,
+    air: [0.42, 0.18, 0.12],
+    layers: 8,
+    eye: 0.6,
+  },
+  // Turquoise water with white ice and coral, and one very big eye.
+  floes: {
+    bands: [[0.05, 0.27, 0.36], [0.24, 0.64, 0.68], [0.97, 0.66, 0.57], [0.98, 0.96, 0.93]],
+    seam: [1, 1, 0.98],
+    seamGlow: 0.05,
+    air: [0.42, 0.78, 0.82],
+    layers: 9,
+    eye: 1.15,
+  },
+  // Sulfur yellow and rust between dark ash, and glowing cracks.
+  ash: {
+    bands: [[0.2, 0.15, 0.22], [0.62, 0.29, 0.2], [0.93, 0.76, 0.33], [0.42, 0.35, 0.4]],
+    seam: [1, 0.56, 0.22],
+    seamGlow: 0.55,
+    air: [0.9, 0.6, 0.36],
+    layers: 10,
+    eye: 0.2,
+  },
+  // Deep blue all over, with long white stripes of clouds. This color was really measured.
+  blue: {
+    bands: [[0.03, 0.09, 0.36], [0.09, 0.27, 0.72], [0.26, 0.56, 0.93], [0.82, 0.93, 1]],
+    seam: [0.94, 0.98, 1],
+    seamGlow: 0.12,
+    air: [0.32, 0.58, 1],
+    layers: 15,
+    eye: 0.35,
+  },
 };
 
 /** The square we draw on is this much bigger than the planet, to fit the glow. */

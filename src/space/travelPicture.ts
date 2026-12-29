@@ -1,24 +1,23 @@
 import Phaser from 'phaser';
 import { createShip, type Ship } from '../art/ship';
-import { STAR_MAP, VIEW } from '../config/tuning';
+import { VIEW } from '../config/tuning';
 import { systemOf } from '../data/planets';
 import type { Planet } from '../data/types';
 import { between, ramp } from '../logic/ease';
-import type { Point } from '../logic/lens';
+import { ARRIVAL, starRadiusFrom } from './arrival';
 import { addDeepField, DeepFieldView } from './deepField';
 import { Marble } from './marble';
 import { mixDust, OPEN_SPACE, SKY_NEAR } from './skyColors';
 import { addStarDisc } from './starDisc';
+import { drawWake } from './wake';
 
-/** Where everything ends up, just before the landing begins. */
-const STAR_PLACE: Point = { x: 792, y: 148 };
-const PLANET_PLACE: Point = { x: 1052, y: 452 };
-const PLANET_RADIUS = 262;
+const { star: STAR_PLACE, planet: PLANET_PLACE, planetRadius: PLANET_RADIUS } = ARRIVAL;
 /** How much longer the stars get at full speed. */
 const LONGEST_TRAIL = 40;
 /** The ship is painted standing up, about 110 high. Here it is smaller and lies on its side. */
 const SHIP_SCALE = 0.56;
 const SHIP_MIDDLE = 55 * SHIP_SCALE;
+const WAKE_PIECES = 26;
 /** How much sky flies by in total, in pixels. */
 const SKY_LENGTH = 950;
 
@@ -41,15 +40,8 @@ export class TravelPicture {
   ) {
     this.view.twinkle = 0;
     addDeepField(scene, this.view);
-    const system = systemOf(destination);
-    const starSize = STAR_MAP.sunSize * system.starRadiusSuns.value ** STAR_MAP.starSizePower;
-    this.star = addStarDisc(
-      scene,
-      STAR_PLACE,
-      starSize * 1.25,
-      system.starTemperatureK.value,
-      () => isStill,
-    );
+    const kelvin = systemOf(destination).starTemperatureK.value;
+    this.star = addStarDisc(scene, STAR_PLACE, starRadiusFrom(destination), kelvin, () => isStill);
     this.planet = new Marble(scene, destination, PLANET_PLACE, 1);
     this.planet.spin = isStill ? 0 : 0.05;
     this.wake = scene.add.graphics().setBlendMode(Phaser.BlendModes.ADD);
@@ -92,22 +84,8 @@ export class TravelPicture {
       .setPosition(x - SHIP_MIDDLE, y)
       .setRotation(Math.PI / 2 + Math.cos(share * Math.PI * 3) * 0.03)
       .setFlame(0.45 + 0.55 * speed);
-    this.drawWake(x - 30, y, 60 + 330 * speed, 0.35 + 0.65 * speed);
-  }
-
-  /** A soft line of light behind the engine. */
-  private drawWake(x: number, y: number, length: number, strength: number): void {
-    const { wake } = this;
-    wake.clear();
-    const steps = 26;
-    for (let step = 0; step < steps; step++) {
-      const from = step / steps;
-      const light = (1 - from) ** 2 * strength;
-      const piece = length / steps;
-      wake.lineStyle(between(9, 1, from), 0xff8a4a, 0.26 * light);
-      wake.lineBetween(x - from * length, y, x - from * length - piece, y);
-      wake.lineStyle(between(3, 0.5, from), 0xffe6bd, 0.75 * light);
-      wake.lineBetween(x - from * length, y, x - from * length - piece, y);
-    }
+    const piece = (60 + 330 * speed) / WAKE_PIECES;
+    const wake = Array.from({ length: WAKE_PIECES + 1 }, (_, i) => ({ x: x - 30 - i * piece, y }));
+    drawWake(this.wake, wake, 0.35 + 0.65 * speed);
   }
 }

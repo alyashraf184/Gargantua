@@ -2,7 +2,7 @@ import type Phaser from 'phaser';
 import { VIEW } from '../config/tuning';
 import type { Point } from '../logic/lens';
 import type { Rgb } from '../logic/starColor';
-import { DEEP_FIELD_GLSL } from './deepFieldGlsl';
+import { DEEP_FIELD_GLSL, MOST_LAMPS } from './deepFieldGlsl';
 
 /** The colors of the faint dust between the stars. */
 export interface DustColors {
@@ -78,7 +78,7 @@ export function addDeepField(scene: Phaser.Scene, view: DeepFieldView): Phaser.G
         set('uPond', view.pond);
         set('uOpen', view.open);
         set('uCaptured', view.captured);
-        const lamps = [0, 1, 2].map((index) => view.lamps[index] ?? NO_LAMP);
+        const lamps = Array.from({ length: MOST_LAMPS }, (_, index) => view.lamps[index] ?? NO_LAMP);
         set('uLamp[0]', lamps.flatMap(({ x, y, size, light }) => [x, y, size, light]));
         set('uLampColor[0]', lamps.flatMap(({ color }) => color));
       },

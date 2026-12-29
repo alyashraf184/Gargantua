@@ -1,5 +1,8 @@
 import { NOISE_2D } from './noiseGlsl';
 
+/** The picture has room for this many stars with a name. */
+export const MOST_LAMPS = 6;
+
 /**
  * The program that paints deep space. It runs on the graphics card, once for
  * every pixel, 60 times per second. It is written in GLSL, the language that
@@ -36,9 +39,9 @@ uniform float uPond;
 uniform float uOpen;
 uniform float uCaptured;
 
-// Three stars with a name. Place in the endless sky (x, y), size, and brightness.
-uniform vec4 uLamp[3];
-uniform vec3 uLampColor[3];
+// Stars with a name. Place in the endless sky (x, y), size, and brightness.
+uniform vec4 uLamp[${MOST_LAMPS}];
+uniform vec3 uLampColor[${MOST_LAMPS}];
 
 const vec3 NIGHT = vec3(0.020, 0.017, 0.038);
 const vec3 DEEPEST = vec3(0.007, 0.006, 0.014);
@@ -133,7 +136,7 @@ vec3 starLayer(vec2 sky, float cell, float seed, float chance, float size, vec2 
 vec3 namedStars(vec2 sky, vec2 outward, vec2 squeeze)
 {
   vec3 sum = vec3(0.0);
-  for (int i = 0; i < 3; i++)
+  for (int i = 0; i < ${MOST_LAMPS}; i++)
   {
     vec4 lamp = uLamp[i];
     vec2 offset = sky - lamp.xy;

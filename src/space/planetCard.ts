@@ -1,3 +1,4 @@
+import { FINALE } from '../data/finale';
 import type { Planet } from '../data/types';
 import { systemOf } from '../data/planets';
 import { formatCelsius, formatDistance, formatKelvin, formatTimesEarth } from '../logic/format';
@@ -25,8 +26,12 @@ function fact(label: string, value: string, ...hint: (string | Node)[]): HTMLEle
   );
 }
 
-/** The strip at the bottom of the map with everything about one planet. */
-export function planetCard(planet: Planet, scans: Scans, onTravel: () => void): HTMLElement {
+/** The strip at the bottom of the map in calm mode: what is known about one planet. */
+export function planetCard(
+  planet: Planet,
+  scans: Scans,
+  onTravel: () => void,
+): HTMLElement {
   const found = countFound(planet, scans);
   const total = planet.targets.length;
   const { massEarths, radiusEarths, temperature } = planet;
@@ -87,7 +92,7 @@ export function secretCard(wasSeen: boolean, onTravel: () => void): HTMLElement 
   return el(
     'div',
     { className: 'planet-card planet-card--secret' },
-    el('h2', { className: 'heading', text: '?' }),
+    el('h2', { className: 'heading', text: wasSeen ? FINALE.title : '?' }),
     travel,
   );
 }

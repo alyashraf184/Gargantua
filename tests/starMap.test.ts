@@ -95,6 +95,8 @@ describe('the star map', () => {
   });
 
   it('makes room for a new star system, even one with very wide orbits', () => {
+    // The sky is full by now, so the made-up star takes the place of a real one.
+    const place = 'lp-791-18';
     const modelSystem = first(SYSTEMS);
     const model = first(PLANETS);
     const far: StarSystem = {
@@ -105,7 +107,7 @@ describe('the star map', () => {
         { name: 'b', orbitAu: 0.4, radiusEarths: 1 },
         { name: 'c', orbitAu: 6, radiusEarths: 11 },
       ],
-      map: { x: 840, y: 420 },
+      map: { x: 220, y: 415, widest: 110 },
     };
     const planet: Planet = {
       ...model,
@@ -114,8 +116,9 @@ describe('the star map', () => {
       system: 'made-up',
       orbitAu: { ...model.orbitAu, value: 0.4 },
     };
-    const planets = [...PLANETS, planet];
-    const all = [...SYSTEMS, far].map((system) => layoutSystem(system, planets));
+    const planets = [...PLANETS.filter(({ system }) => system !== place), planet];
+    const systems = [...SYSTEMS.filter(({ id }) => id !== place), far];
+    const all = systems.map((system) => layoutSystem(system, planets));
     expectGoodMap(all, planets);
     for (const { orbit } of all.flatMap(({ dots }) => dots)) expect(orbit).toBeLessThan(320);
   });
