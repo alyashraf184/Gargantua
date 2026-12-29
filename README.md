@@ -1,13 +1,18 @@
 # Gargantua
 
-A cozy 2D game about real planets around other stars. You fly a small ship
-between three of them, land, walk around, scan things and fill a logbook.
+**[Play it in your browser](https://alyashraf184.github.io/gargantua/)** (free, with a keyboard)
+
+A 2D adventure about nine real planets around other stars. You fly a small ship
+through asteroids and comets, land, explore, dodge creatures and flares, finish
+missions, build better gear, scan things and fill a logbook.
 
 The special part is a button called **Reality View**. It shows which parts of a
-world were really measured, which are theory, and which we simply made up.
+world were really measured, which are theory, and which we simply made up. It is also
+your best trick: while it is on, imagined creatures cannot hurt you. Real dangers still can.
 
-There is no combat, no death and no lost progress. A full visit to all three
-planets takes about 20 to 30 minutes.
+Nothing you find is ever lost. If you run out of hearts, you wake up at the last
+stone you touched. And if you only want to look around in peace, switch on
+**Calm mode** in the settings: then nothing can hurt you.
 
 ## Play it as a Windows program
 
@@ -50,7 +55,7 @@ http://localhost:5173. The page updates by itself whenever you save a file.
 |---|---|
 | `npm run dev` | Starts the game for working on it |
 | `npm test` | Runs the fast tests of the rules, the data and the texts |
-| `npm run playtest` | A robot plays the whole game in Chrome with real key presses, from New Game to the credits. Takes about ten minutes |
+| `npm run playtest` | A robot plays the whole game in Chrome with real key presses, from New Game to the credits, and two planets in calm mode. Takes about an hour |
 | `npm run playtest:show` | The same, but you can watch it |
 | `npm run build` | Makes the finished game in the `dist` folder |
 | `npm run preview` | Shows that finished game |
@@ -67,59 +72,77 @@ not work, because browsers only load game code from a web address.
 |---|---|
 | Walk | A and D, or the left and right arrows |
 | Jump | Space (W and the up arrow work too). Hold it to go higher |
-| Scan, or board the ship | Hold E |
-| Logbook | L |
+| Fly with the jetpack, once you have built it | Space again in the air, and hold it |
+| Swim, or fly where there is no ground | Space for up, S for down (the arrows work too) |
+| Scan, repair something, or board the ship | Hold E |
+| Read more about what you just scanned, or open the logbook | L |
+| Fly home after a finished mission | Enter |
 | Reality View | R |
+| Stun pulse | F or Q |
 | Pause | Esc |
 | Sit down and enjoy the view | Press nothing for a moment |
+| Flying: steer the ship | W, A, S and D, or the arrows |
+| Flying: pulse against small rocks, and Reality View | F and R |
+| Flying and landing: skip a way you already know | Enter |
 | Landing: turn the ship | A and D, or the left and right arrows |
 | Landing: fire the engine | W, the up arrow or Space |
 
-Menus work with the mouse, the arrow keys and Tab. The settings have volume,
-reduced motion, larger text, automatic landing, and a way to erase the saved game.
+Crystal shards are the money of this game. Spend them in the **Workshop** on the star map.
+Every planet has four medals to win, and a finished mission can be played again from the map.
+The game ends after all nine missions, or after all 45 discoveries. You choose the way.
+
+Menus work with the mouse, the arrow keys and Tab. The settings have three
+volumes (everything, music, sounds), full screen, reduced motion, larger text, an autopilot,
+calm mode, and a way to erase the saved game.
 
 ## How the project is organized
 
 ```
 src/
   data/      The planets, their texts and their sources. Plain facts, no code.
+             planets/ has the calm side of each planet, adventures/ its dangers
+             and its mission, and flights/ the way there.
   logic/     The rules: gravity, walking, landing, saving, scan progress.
+             adventure/ has creatures, storms and missions, flight/ the asteroids.
              No pictures and no keyboard in here, so tests can check everything.
-  config/    tuning.ts has every number that changes how the game feels.
+  config/    Every number that changes how the game feels. One file for the calm
+             game, one for the dangers, and one for flying.
   scenes/    One file per screen. They connect the other parts.
-  surface/   Walking around on a planet: camera, scanning, Reality View.
+  surface/   Walking around on a planet: camera, scanning, Reality View, missions.
+  flight/    What you see and hear on the way to a planet.
   landing/   Flying down to a planet.
   space/     The star map, traveling and the ending.
   art/       Paints everything with code. worlds/ has one file per landscape,
-             targets/ has one file per thing you can scan.
+             targets/ one per thing you can scan, adventure/ everything dangerous.
   audio/     Makes every sound with code. music/pieces/ has the notes of each piece.
   ui/        Menus, cards and the logbook, as normal web page parts.
   input/     The keyboard.
   styles/    Colors, sizes and layout of the menus.
 desktop/     The Windows program: a window around the finished game.
-tests/       Fast tests. One of them is a robot that tries to reach everything.
-tools/       playtest/ is the robot that plays the game in a real browser.
+tests/       Fast tests. Some of them are robots that play every mission and every
+             flight, a careful one and a careless one.
+tools/       playtest/ lets the same robots play the game in a real browser.
              desktop/ packs the Windows program and paints its icon.
 ```
 
 The most useful idea in here: **rules, data and pictures are kept apart.** That is
-why a test can walk through a whole planet in a second, and why a new planet needs
-no new code.
+why a test can play a whole mission in a second, and why a new planet needs no new
+code.
 
 More to read: `DECISIONS.md` explains why things are the way they are,
 `PROGRESS.md` says what is finished, and `IDEAS.md` collects ideas for later.
 
 ## Add a planet
 
-If the new planet uses a landscape we already have (`twilight`, `ice` or `lava`),
-you only touch `src/data/planets.ts`:
+If the new planet uses a landscape we already have (they are listed under `terrain` in
+`src/data/types.ts`), you only touch the folder `src/data`:
 
-1. **Copy a planet** that is close to what you want, for example `trappist1h`, and
-   give the copy a new `id`, `name` and `visitOrder`.
+1. **Copy a planet** from `src/data/planets/` that is close to what you want, for example
+   `trappist1h.ts`, and give the copy a new `id`, `name` and `visitOrder`.
 2. **Fill in the real numbers** (mass, radius, year, orbit, temperature). Each one
-   needs a source. Add new sources to the `SOURCES` list at the top of the file.
+   needs a source. Add new sources to `src/data/sources.ts`.
    Gravity and jump height are calculated for you.
-3. **New star?** Add it to `SYSTEMS` as well.
+3. **New star?** Add it to `src/data/systems.ts` as well.
 4. **Shape the land** with `corners`, from left to right. Two corners with the same
    x make a cliff. Keep steps lower than the jump height: about 157 pixels at
    0.82 g, 224 at 0.57 g and 56 at 2.27 g.
@@ -128,12 +151,16 @@ you only touch `src/data/planets.ts`:
    the pictures listed under `TargetLook` in `src/data/types.ts`.
 6. **Place five singing stones** (`stones`) and write a few `thoughts`: short lines that
    the explorer thinks at a certain place.
-7. **Add it to the `PLANETS` list** at the bottom of the file.
+7. **Add it to the `PLANETS` list** in `src/data/planets/index.ts`. Now the planet works,
+   and it is calm.
+8. **Make it dangerous**, if you like. Copy a file in `src/data/adventures/` for the
+   creatures, the shards, the mission and the words on its map card (`brief`), and one in `src/data/flights/` for the way
+   there. Add each of them to the `index.ts` next to it.
 
 Then run `npm test`. It tells you if a tag or a source is missing, if an id is
-used twice, if a target cannot be reached, or if a spot would trap the player. The
-star map, the landing, the logbook and the ending pick up the new planet on their
-own.
+used twice, if a target cannot be reached, if a spot would trap the player, or if the
+mission is too hard for the robots. The star map, the landing, the logbook and the ending
+pick up the new planet on their own.
 
 A new kind of landscape or a new picture for a target does need code. Copy a file
 in `src/art/worlds/` or `src/art/targets/` and add it to the `index.ts` next to it.
@@ -141,7 +168,7 @@ in `src/art/worlds/` or `src/art/targets/` and add it to the `index.ts` next to 
 ## Where the facts come from
 
 Every real number has a source with a link, listed at the end of each logbook page
-and in `SOURCES` in `src/data/planets.ts`. Most come from the
+and in `src/data/sources.ts`. Most come from the
 [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu) and from the
 research papers it points to. They were checked in December 2026.
 
@@ -157,10 +184,20 @@ is updated and a sentence no longer fits, a test fails.
   data anywhere.
 - Your progress is stored in your own browser (in `localStorage`, a small notebook
   that browsers keep for each website). It holds the names of the things you have
-  scanned, the stones you woke and your settings, nothing about you.
+  scanned, found and built, the stones you woke, your medals and best times, and your
+  settings, nothing about you.
 - The Windows program is locked down as well. The game inside cannot open files, start
   programs or reach the internet. It can only ask to quit. A link to a source opens in
   your normal browser, and only if you click it.
+
+## How it gets online
+
+Every push to the `main` branch starts `.github/workflows/publish.yml` on GitHub. It runs all
+tests, builds the game and puts it on the web page above. If a test fails, the old version stays.
+
+- `licenses.txt` in every build names the free code inside the game. The licenses of that code ask for it.
+- If the game moves to another address, change `SITE_URL` at the top of `vite.config.ts`.
+- The game needs a keyboard, so do not mark it as made for phones.
 
 ## Made with
 

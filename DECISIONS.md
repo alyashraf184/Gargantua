@@ -164,11 +164,11 @@ flies with the same two controls as you.
 
 **Why:** pillar 3, no punishment. The interesting part should come back right away.
 
-## 20. The three stars that stay lit in the ending are real
+## 20. The stars that stay lit in the ending are real
 
-When Gargantua turns into wireframe, three of the stars around it get a name and the
-tag MEASURED: our Sun, and the two stars whose planets you have visited. Their colors
-come from their real temperatures. Their places in the picture are ours.
+When Gargantua turns into wireframe, six of the stars around it get a name and the tag
+MEASURED: our Sun, and the five stars whose planets you have visited. Their colors come
+from their real temperatures. Their places in the picture are ours.
 
 **Why:** the last picture should show the difference between real and invented one
 more time, without another explanation.
@@ -236,7 +236,7 @@ fewer little graphics programs. The longest frame went from 125 to 7 millisecond
 
 Every planet has five tall stones. Touch one and it lights up from the inside, sings a
 note, and stays awake. When all five sing, the sky answers. No list mentions them before
-you find the first one, and they do not count toward the 15 discoveries.
+you find the first one, and they do not count toward the discoveries.
 
 **Why:** scanning is the plan, but a world feels alive when it also answers without being
 asked. The stones are invented, and the logbook says so.
@@ -337,3 +337,426 @@ If a computer cannot keep up, the game goes back to one dot per pixel on the nex
 
 **Why:** fullscreen should be the most beautiful way to play and not the blurriest. But a
 smooth game matters more than a sharp one.
+
+## 39. Version 2 is a game with danger, and version 1 stays inside it
+
+Hearts, creatures, missions and flares are new. This replaces the old rule "no combat, no
+death". What stays: scans, crystal shards and finished mission steps can never be lost.
+Whoever loses all hearts wakes up at the last singing stone they touched.
+
+"Calm mode" in the settings switches all danger off and plays every planet like version 1.
+
+**Why:** the walk was beautiful but felt like a slideshow. A game needs something that can
+go wrong. But a game about wonder should not punish anybody for exploring.
+
+## 40. Reality View is the special power
+
+Nobody has found life on another planet, so every creature is tagged IMAGINED. While
+Reality View is on, imagined things cannot touch you, but imagined platforms and walls are
+gone as well. Real dangers (cold, heat and flares) still hurt. It uses up energy.
+
+**Why:** the honest heart of the game, "what do we know and what did we make up?", becomes
+the thing you play with. No other game has this rule, and it teaches without a lesson.
+
+## 41. You stun creatures, you never kill them
+
+The suit sends out a pulse of light that stuns everything close by for four seconds. There
+are no weapons. Guardians, the large creatures, are calmed and not killed.
+
+**Why:** it fits an explorer better than a gun, and it keeps the game friendly.
+
+## 42. The adventure lies on top of the planet
+
+The files in `src/data/planets` describe the calm planets. Everything dangerous is in a second
+file per planet, in `src/data/adventures`. Calm mode simply does not load it.
+
+**Why:** both ways to play stay complete, and neither can break the other.
+
+## 43. One simulation without pictures
+
+All rules of the adventure are in `src/logic/adventure`. `AdventureRun` moves everything
+forward 120 times per second and only reports events, such as "a rock has landed". The
+scene turns those into pictures and sounds.
+
+**Why:** a test can play a whole mission in two seconds. In `tests/hero.ts` lives a robot
+that does this: once carefully, and once without ever hiding or using the pulse. The
+careful one has to win almost without a scratch, and the careless one has to win as well.
+
+## 44. Everything that hurts gives a warning first
+
+The ground shakes before a crawler jumps, a moth glows before it dives, a mark on the
+ground shows where a rock will fall, and a flare is announced seven seconds before. No
+warning is only a color or only a sound.
+
+**Why:** losing a heart should feel like your own mistake and never like bad luck.
+
+## 45. The wind pushes jumps, but never somebody who stands still
+
+**Why:** scanning and repairing need a quiet moment. The gusts in the data have no direction
+that science knows, so the texts do not claim one.
+
+## 46. What you own is counted again every time
+
+The saved game only holds names: which shards were found, which missions are done and which
+upgrades were built. How many shards you have left to spend is calculated from that.
+
+**Why:** two numbers that should always agree will disagree one day. With one source of
+truth, a shard can never be lost or paid twice, even if the game is closed at a bad moment.
+
+## 47. The workshop opens the next planet
+
+Shards pay for upgrades. The heat shield is the only one you *need*: without it, 55 Cancri e
+stays closed, and its card on the star map says why and shows the way to the workshop. The
+first two planets hold twice as many shards as the shield costs.
+
+**Why:** a reason to look into every corner, but never a reason to collect for hours.
+
+## 48. Imagined things have no power in Reality View
+
+Creatures cannot touch you, imagined geysers cannot throw you, and lava cannot burn you. But
+dream stones, thin ice and imagined walls are gone as well. The pulse does not work either,
+because it belongs to the same imagined world.
+
+**Why:** one simple rule without exceptions. Players can work out everything else themselves.
+
+## 49. Nature is a toy as well as a danger
+
+A geyser bubbles before it goes off, and then it is a lift. Thin ice holds for a good second
+and grows back. Lava costs a heart, but it throws you up, so nobody is ever stuck in it.
+
+**Why:** the same thing that scares you the first time is fun the second time.
+
+## 50. Guardians get dizzy
+
+A guardian has three rounds of moves, and every move has its own warning. After each round it
+is dizzy for four seconds. A pulse in that moment calms it a little, and after three of them
+it is a friend for good. If you lose, it remembers how calm it already was.
+
+**Why:** learning a pattern feels better than hitting something until it falls over.
+
+## 51. One brain for two robots
+
+`tests/heroBrain.ts` decides what a player would do. The fast tests use it without pictures,
+and `npm run playtest` uses the same brain in the real game, where it can only press keys.
+Every adventure is won twice in the fast tests: once by a careful player, and once by a
+careless one who never hides and never sends a pulse.
+
+**Why:** if both of them can win, the level is fair, and we notice at once when a small change
+makes a place impossible.
+
+## 52. Loudness is measured, not guessed
+
+Every sound was measured the way radio stations do it (in LUFS, a unit that knows which tones
+our ears hear better). Small things sit around −27, warnings around −20, and the voice of a
+guardian around −16.
+
+**Why:** the loudest sound should be the most important one. A computer without ears can still
+check that.
+
+## 53. Nothing on the screen covers anything else
+
+Name tags look for the closest free place, and they step aside for every box in the corners.
+If there is no room, a tag fades out. Things that belong together, like a staircase of dream
+stones, share one tag. All hints were measured with normal and with large text.
+
+**Why:** Reality View is there to be read.
+
+## 54. The way to a planet is a level of its own
+
+Between the star map and the landing you fly the ship yourself, for about a minute: through
+rocks, gates, caves and comets, with two singing stones as checkpoints. You only have to do it
+once. After that, Enter skips the way. After two crashes the autopilot offers to take over,
+and with "Autopilot" or "Calm mode" in the settings the old, quiet trip is back.
+
+**Why:** the trip was the most beautiful moment in which you could do nothing. But a level that
+somebody has to repeat before every visit would soon feel like a toll gate.
+
+## 55. The free way comes first, and the rocks later
+
+`src/logic/flight/course.ts` first draws a line that winds up and down, and then fills the
+space around it. The dice always fall the same way, so everybody gets the same course and can
+learn it. A rock that moves depends on how far the ship has come, and never on the clock.
+
+**Why:** the computer places hundreds of rocks, and still there is always a way through. Tests
+follow the line and measure the gaps, and a robot pilot flies every level.
+
+## 56. In space the same rules count as on the ground
+
+The rocks are imagined, so Reality View flies right through them, and a pulse has no power
+while it is on. A flare is real: only the shade of a giant rock helps, and in Reality View even
+that shade is gone. Shards from the way are safe, whatever happens to the ship.
+
+**Why:** whoever has learned one rule on the first planet can trust it everywhere.
+
+## 57. Our comets fly tail first
+
+A tail is not smoke from an engine. The light and the wind of a star push it away from the
+star. Our comets come from the direction of the star, so the tail arrives before the snowball.
+
+**Why:** it looks wrong at first, and that is a good moment to tell somebody why it is right.
+
+## 58. The flight is the main theme with the wind in its hair
+
+The flight has the same key and the same tune as the title, half again as fast. Every singing
+stone brings more players along, braking makes them quieter, and when the planet comes into
+view, the music jumps to its last and largest part.
+
+**Why:** you should be able to hear with closed eyes how far you have come.
+
+## 59. A storm has a rhythm, and so does a star
+
+On TRAPPIST-1 g big gusts come again and again: a long quiet time, a warning, the gust. The
+flares of the star use the same small piece of code (`src/logic/adventure/rhythm.ts`). The
+storm never moves somebody who stands still, and it carries jumps much farther than usual.
+
+**Why:** a danger that comes by surprise is unfair. A danger with a rhythm can be learned, and
+sooner or later somebody uses it to fly.
+
+## 60. Swimming is walking with one more direction
+
+Under the ice of TRAPPIST-1 f the same body swims, with the same walls and the same collisions
+as on land. The air in the suit takes the place of warmth, and bubbles are the shelters.
+
+**Why:** two kinds of movement with separate rules would mean two kinds of mistakes. For robots
+the water is cut into squares, so they can still prove that nobody gets trapped.
+
+## 61. Something runs after you, instead of a clock
+
+In the escape from the hidden ocean a wall of frost follows you. It gets slower when it is
+close, and faster when it is far away.
+
+**Why:** numbers that count down say "hurry". A wall that crackles behind you makes you hurry.
+
+## 62. On TRAPPIST-1 b, shade is alive
+
+There are few roofs on the bare rock. Gentle giants with wide hats carry shade around, and a
+huge sail flies ahead of you in the escape. Whoever stuns a giant loses the shade, because it
+closes its hat. All of this is imagined, so it helps nobody in Reality View. The heat and the
+flares are real.
+
+**Why:** every planet should turn something around that you have learned. Here the creature
+that you must not stun is the one that saves you.
+
+## 63. No air, no wind
+
+TRAPPIST-1 b almost certainly has no thick air. So nothing flutters there, no dust drifts, the
+sky is black next to the star, and you hear the planet only through your boots and your suit.
+
+**Why:** the silence is the fact. A pretty breeze would have told people something wrong.
+
+## 64. Planets may change places on the star map
+
+Every planet has a number that says when to visit it, and the map shows "Next stop". The order
+follows what a player has learned, and not the distance from the star. In the logbook, planets
+stand below their star with only their letter, so there is room for nine.
+
+**Why:** TRAPPIST-1 b is the closest one to its star, but also one of the hardest.
+
+## 65. All floes share one rhythm
+
+On LHS 1140 b the ice floes rest at the same time and drift at the same time. While they rest,
+every floe is close to one neighbor, and after the next trip it is close to the other one.
+Whoever jumps off a floe that moves keeps its speed.
+
+**Why:** if every floe had its own timing, crossing the water would be luck. With one rhythm it
+is a dance that anybody can learn. In calm mode more floes lie still, so you can walk across.
+
+## 66. Cold water works like lava
+
+The sea of LHS 1140 b empties the suit very quickly, but it does not cost a heart at once. The
+rule is the same as for the lava pools, only the words are different. It is real in Reality
+View, too, because water next to ice is cold no matter what we made up.
+
+**Why:** a jump that is a bit too short should be scary, and not the end.
+
+## 67. Guardians show where they will hit
+
+Before the great ray glides, arrows appear above the ground wherever she would hit you, and
+dots where she flies over your head. The arrows and the hits use the same line of code
+(`isLowOver` in `src/logic/adventure/guardian.ts`), so a sign can never be wrong.
+
+**Why:** a warning that is nearly right is worse than none.
+
+## 68. The volcano is a danger and an elevator at once
+
+On LP 791-18 d a volcano erupts in a steady rhythm. While it is awake, stones with fire inside
+fall everywhere, but hot air also comes out of the chimneys and carries you up to places that
+are hard to reach. The volcano waits while you are busy with the guardian.
+
+**Why:** a danger that you only wait for is boring. This one is also a chance. Two dangers at
+once would only be loud.
+
+## 69. Real volcanoes throw stones, so Reality View does not help
+
+Stones from the volcano and the wall of ash are tagged as theory: nobody has seen a volcano
+there, but volcanoes really do this. So they hurt in Reality View, too, and it shows them with
+dashed lines. When the ash ram makes stones fall, they are imagined. Every stone remembers
+which kind it is (`isReal` in `src/logic/adventure/skyfall.ts`).
+
+**Why:** Reality View is only a fair power if it follows the same rule everywhere: what we made
+up cannot hurt you, and what could be real can.
+
+## 70. Falling stones land on the first thing in their way
+
+The mark lies on a ledge if there is one, and whoever stands below it is safe.
+
+**Why:** people look up and see a roof. The game has to agree with their eyes.
+
+## 71. A planet without ground
+
+HD 189733 b is a giant made of gas, so there is nothing to stand on. The air gets thicker and
+thicker the deeper you go. In the game it carries you: your suit has small wings, and you fly
+with the same keys that you swim with on TRAPPIST-1 f. The same code moves you in both places
+(`src/logic/swimming.ts`), only the numbers are different.
+
+You land on metal decks that we made up. The logbook says so, and it also says that the real
+wind would blow you away before you could blink.
+
+**Why:** a floor would have been a lie about the one thing that makes this planet special.
+
+## 72. The blue sky stays blue in Reality View
+
+Reality View hides what we made up. But the blue of this planet was really measured by the
+Hubble telescope, so the sky keeps its color while everything in it turns into wires. A label
+says "This blue", with the tag MEASURED.
+
+**Why:** it is the shortest way to say: this strange color is the true part.
+
+## 73. Glass rain is a theory, so it hurts in Reality View
+
+Telescopes found tiny grains of quartz in the clouds, and nobody has seen glass rain. So the
+storm of glass has the tag THEORY and follows decision 69: it hurts in both views. Every line
+of glass shows its way for one second before it comes. Behind a big piece of glass you are safe.
+
+**Why:** the rule stays the same on every planet, and you always get a fair warning.
+
+## 74. Feet land on an edge, not inside it
+
+Whoever flies sideways against the upper edge of a deck is lifted onto it, if their feet are
+only a few pixels too low. A test found this: the robot could hover with its feet inside a
+deck, and never land.
+
+**Why:** a tiny step should feel like a step and not like a bug.
+
+## 75. In the sky, a stone wakes up when you fly past it
+
+Singing stones are the checkpoints of the game. On the ground you walk right through them. On
+HD 189733 b people fly past, above or below, so there a stone counts from much farther away
+(`reachInSky` in `src/config/tuning.ts`).
+
+**Why:** the careless robot flew past three stones, lost all its hearts and woke up almost at
+the beginning. A checkpoint that you can miss by accident is not a friendly one.
+
+## 76. A planet also has to be fair to somebody who starts tired
+
+On TRAPPIST-1 b the suit now heats up 1.35 times as fast as in calm mode, not 1.8 times
+(`heat` in `src/data/adventures/trappist1b.ts`).
+
+**Why:** the tests always began next to the ship, with a cool suit, and there the planet was
+fair. But the robot in the real game began its mission far out in the sun with a hot suit, and
+got hit ten times. In 140 simulated games with such a bad start, 33 went wrong (five hits or
+more) with the old number, and 7 with the new one. Careless players still get hurt a lot.
+
+## 77. The last review before publishing: play first, read later
+
+A scan used to stop the game and open a card full of text. Now holding E takes 0.6 seconds
+instead of 1.5, a small banner shows the find, and the game goes on behind it. **L** opens the
+whole card for everybody who wants to know more. Every new discovery also gives you one heart
+and refills your suit, so it is worth a detour.
+
+**Why:** 45 forced reading breaks made the game feel like a lesson. No fact was removed. They
+only wait until somebody asks for them.
+
+## 78. The star map gives you a mission, not a table of numbers
+
+The card of a planet now says what is new there, which mission waits, what is dangerous, how
+hard it is and what you can win. Gravity, temperature and distance are still in the logbook, and
+calm mode still shows them on the map.
+
+**Why:** the map is where you decide what to play next. "Climb faster than the lava" helps with
+that. "1,796 K" does not.
+
+## 79. The nine planets of the journey stand in the middle, on one line
+
+The small planets that show where you are used to be off center, because the next stop was larger
+than the others and had a label below it. Now all of them share one center line and the row sits
+exactly in the middle, on the title and on the map. TRAPPIST-1 is in the middle of the star map,
+too, with two other stars on each side.
+
+**Why:** it looked crooked. The test that keeps an empty corner in the sky for the secret at
+the end found that the first new map had none, so the positions were searched again.
+
+## 80. The ending opens after all missions, or after all discoveries
+
+Before, only 45 of 45 scans opened it. Now nine finished missions are enough, too. "Next stop"
+follows the missions, and in calm mode the discoveries.
+
+**Why:** whoever plays for the adventure should see the end of it without a scavenger hunt.
+Whoever loves the scavenger hunt still gets there.
+
+## 81. Medals, best times and "Mission again"
+
+Every planet has four medals: a clean flight with every shard, a mission without a scratch, a
+fast mission, and all shards. A finished mission can be played again from the star map. It starts
+at the first step and gives no shards, so nobody has to repeat it to get rich. Only a mission
+played from start to end in one go counts for a medal.
+
+Medals and times are saved as names in the list `steps` (such as `trappist-1e/medal-swift`).
+
+**Why:** a reason to come back. The save file keeps its shape, so old saves still work.
+
+## 82. Shards that are left buy a scarf
+
+After about six planets everything useful is built. Three new scarf colors cost 30 shards each
+and change nothing but your looks (`src/data/scarves.ts`).
+
+**Why:** a crystal that is worth nothing is a sad crystal.
+
+## 83. Hints come in this order: danger, what you came for, lessons
+
+A lesson such as "press R" disappears after 9 seconds, comes back 40 seconds later, and gives up
+after three times. While you have to run, nothing is taught at all. Messages from the ship are
+about 15 words long at most.
+
+**Why:** the first hint a new player needs is "hold E", and it was hidden behind one about pulses.
+
+## 84. The whole game waits when you look away
+
+Clicking on another window now pauses the walk, too, not only the flight. After a pause in a
+flight, time starts slowly.
+
+**Why:** without this, a crawler bit you while you answered a message.
+
+## 85. Slow computers get help within three seconds
+
+The game measured 180 pictures before it switched to a softer one. A computer that manages only
+three pictures per second needed a whole minute for that. Now three seconds are enough. Computers
+with less than 8 GB of memory start with a slightly softer picture. And every painted picture is
+sent to the graphics card once, not twice, which makes arriving on a planet faster.
+
+## 86. A new game is a different game
+
+Two open tabs join their progress, so nothing gets lost. But that also brought an erased game
+back from the dead. Every new game now has its own random number, and only tabs with the same
+number are joined. A save that cannot be read is never deleted without a copy.
+
+## 87. Sound knows where things are
+
+Creatures and stones are heard from the left or the right, and get quieter with distance. Sounds
+that repeat change their pitch a little each time. The settings have separate sliders for music
+and for everything else, and all sounds stop in the pause menu.
+
+## 88. What a published game needs
+
+- `licenses.txt` in every build names Phaser and the free code inside it. Their licenses ask for that.
+- A phone without a keyboard gets a friendly message, instead of a game that cannot be played.
+- A link to the game can show a picture in a chat. That only works after `SITE_URL` in
+  `vite.config.ts` contains the real address.
+- The Windows program is about 49 MB smaller, because it leaves out 54 languages of the browser inside.
+
+## 89. GitHub builds and publishes the game
+
+The game lives on GitHub Pages, a free host for plain files. After every push, GitHub tests and
+builds it on its own computer. The helpers it uses are pinned to one exact version.
+
+**Why:** nobody can forget the tests, and a broken version never replaces a working one.

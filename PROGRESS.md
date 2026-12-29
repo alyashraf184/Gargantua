@@ -18,7 +18,42 @@ wrong. If work stops halfway, start here and then read `git log`.
 - [x] 11. Accessibility and performance
 - [x] 12. Final playthrough and release
 
-## Next
+## Version 2: from a walk to a game
+
+Version 1 was beautiful but calm. Version 2 adds danger, goals and more planets. The rules
+behind it are in DECISIONS.md, from entry 39 on. Everything calm stays: "Calm mode" in the
+settings plays version 1 on every planet.
+
+- [x] Stage 1. TRAPPIST-1 e: hearts, energy, checkpoints, Reality View as a power, dangers, two creatures, one mission
+- [x] Stage 2. Crystal shards and the workshop with upgrades
+- [x] Stage 3. The same for TRAPPIST-1 h and 55 Cancri e, with the first two guardians
+- [x] Stage 4. Flying to a planet is a level of its own
+- [x] Stage 5. Six new planets: TRAPPIST-1 b, f and g, LHS 1140 b, LP 791-18 d, HD 189733 b
+  - [x] TRAPPIST-1 g, the endless storm
+  - [x] TRAPPIST-1 f, the hidden ocean
+  - [x] TRAPPIST-1 b, the bare rock
+  - [x] LHS 1140 b, the bull's-eye ocean
+  - [x] LP 791-18 d, the restless one
+  - [x] HD 189733 b, the blue storm
+- [x] Stage 6. A robot plays everything from New Game to the credits, documents, new Windows program
+- [x] Stage 7. The last review before publishing: more play and less reading, medals, replaying
+  missions, a new star map card, many small touches and bug fixes (DECISIONS.md, entries 77 to 88)
+- [x] Stage 8. Online on GitHub Pages
+
+After every stage: type check, all tests, robots that finish every level, a look at the real
+game in the browser, and one careful read of everything that changed.
+
+At the end, a robot played the whole game in Chrome from New Game to the credits (33 of 33
+steps, 50 minutes), and another one played two planets in calm mode. After that, only one
+number changed: the heat on TRAPPIST-1 b (DECISIONS.md, entry 76). The robot then played that
+planet twice more, but not the whole game again.
+
+After stage 7 everything was checked again in the finished project: 2,248 of 2,248 tests, and
+the robot played the whole game from New Game to the credits (38 of 38 steps, 51 minutes,
+together with the short game in calm mode). The new Windows program was started once and
+showed the title and the star map.
+
+## Version 1
 
 Version 1 is finished, and it had one complete review afterwards. The review added singing stones, quiet moments, weather, and music that answers the player. It also fixed every bug that was found on the way (DECISIONS.md, entries 28 to 34). The robot played the whole game from New Game to the credits again (15 of 15 steps), and the finished build was checked with new, broken and full saves. Ideas for a version 2 are in IDEAS.md.
 
@@ -26,8 +61,10 @@ After that the game became a Windows program that starts in fullscreen, and the 
 
 ## Known problems
 
+- No real person has played version 2 yet. Robots can tell whether a level can be won, but not whether it is fun.
+- The new sounds for near misses and gates were made without ears, like the music.
 - The music was measured and drawn as pictures, but a person still has to judge it by ear.
 - Speed was measured on one fast computer that was slowed down on purpose, not on a real ordinary laptop.
+- On a slow computer, the picture can stand still for a few seconds while a planet is being painted.
 - The Windows program was only tried on one computer. It has no signature, so Windows may warn people who download it.
 - Only tested in Chrome. Firefox and Safari should work, but nobody has tried them.
-- No real person has tried the landing yet. Only robots with human-like reaction times have.

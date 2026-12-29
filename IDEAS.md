@@ -1,13 +1,12 @@
 # Ideas for later
 
-Good ideas that are not in version 1, on purpose. Finishing a small game beats
+Good ideas that are not in the game yet, on purpose. Finishing a small game beats
 starting a big one.
 
 ## More to discover
 
 - **More planets.** A new planet that uses an existing kind of terrain only needs
-  a new entry in `src/data/planets.ts` (the README explains how). TRAPPIST-1 has
-  four more that would fit.
+  new files in `src/data` (the README explains how). TRAPPIST-1 has two more, c and d.
 - **Star dimming minigame.** Planets like these were found because their star gets
   a tiny bit darker when they pass in front of it. Players could look for that
   little dip themselves.
@@ -20,7 +19,6 @@ starting a big one.
 
 ## More to play with
 
-- **Ride the ice geyser** on TRAPPIST-1 h to reach a high ledge.
 - **A photo mode** to save pictures of the worlds, with an honest little label
   that says what is real in them.
 - **Compare jumps.** Draw your jump on Earth next to your jump here.
@@ -28,7 +26,6 @@ starting a big one.
 
 ## More to hear
 
-- **A separate slider for the music**, for players who only want the wind.
 - **A music room** in the logbook, where you can replay the pieces you have unlocked.
 
 ## More people
@@ -38,3 +35,9 @@ starting a big one.
 - **Sounds as text** for players who cannot hear them, such as "(low rumble)".
 - **A test with a real screen reader user.** The menus are built for it, but
   nobody who depends on one has tried them yet.
+
+## Small comforts
+
+- **A Credits button** on the title screen. Today the credits only roll after the ending.
+- **The name of the planet on the dark curtain** while a slow computer paints the next world.
+- **A picture quality setting.** The game chooses by itself, and usually well.
