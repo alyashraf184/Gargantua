@@ -1,17 +1,24 @@
 import type { Page } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { ENDING } from '../../src/config/tuning';
+import { adventureOf } from '../../src/data/adventures';
 import { FINALE } from '../../src/data/finale';
+import { flightOf } from '../../src/data/flights';
 import { PLANETS } from '../../src/data/planets';
-import type { Planet, ScanTarget } from '../../src/data/types';
+import type { Planet } from '../../src/data/types';
+import { upgradeById } from '../../src/data/upgrades';
+import { NAMED_STARS } from '../../src/space/ending/namedStars';
+import { AdventureRobot } from './adventureRobot';
 import { startGame, wait, waitForGame, type Game, type Key } from './browser';
+import { FlightRobot } from './flightRobot';
 import { LandingRobot } from './landingRobot';
 import { allText, waitForScene } from './peek';
-import { WalkRobot } from './walkRobot';
+import { click, expectNoSpoiler, flipCalmMode, flyUntilDown, lookAround, note, read, textOf } from './playerSteps';
 
 /**
  * Plays the whole game in Chrome like a person would, from "New Game" to the
- * credits: with real key presses, and in real time. Takes about ten minutes.
+ * credits: with real key presses, and in real time. It takes about an hour, because
+ * the robot fights, hides and repairs its way through every mission.
  *
  *   npm run playtest        plays in the background
  *   npm run playtest:show   opens a window, so you can watch the robot
@@ -33,13 +40,6 @@ afterEach(() => {
 });
 
 const press = (key: Key): Promise<void> => page.keyboard.press(key);
-const textOf = (selector: string): Promise<string> => page.locator(selector).innerText();
-const note = (...words: unknown[]): void => console.log('  ', ...words);
-
-/** Until everything is scanned, only the title may hint at how the game ends. */
-async function expectNoSpoiler(): Promise<void> {
-  expect(await allText(page)).not.toMatch(/black hole|gargantua/i);
-}
 
 it('opens with a fresh title screen', async () => {
   await waitForScene(page, 'Title');
@@ -53,43 +53,52 @@ it('opens with a fresh title screen', async () => {
 
 describe.each(inOrder)('$name', (planet) => {
   it('is suggested on the star map, and can be reached', async () => {
-    expect(await textOf('.spot__next')).toBe('Good place to go next');
+    expect(await textOf(page, '.spot__next')).toBe('Next stop');
     // The suggested planet is already picked. One Enter goes to "Travel".
-    const card = await textOf('.star-map__card');
+    const card = await textOf(page, '.star-map__card');
     expect(card).toContain(planet.name);
-    expect(card).toContain(`0 of ${planet.targets.length} scanned`);
-    await expectNoSpoiler();
+    expect(card).toContain(`0 of ${planet.targets.length}`);
+    expect(card).toContain(adventureOf(planet.id)?.mission.title);
+    await expectNoSpoiler(page);
+    // After the workshop, the "Travel" button is already picked.
+    if (adventureOf(planet.id)?.needs) await buildWhatItNeeds(planet);
+    else await press('Enter');
     await press('Enter');
-    await press('Enter');
-    await waitForScene(page, 'Travel');
-    await expectNoSpoiler();
+    if (flightOf(planet.id)) await flyThere(planet);
+    else await waitForScene(page, 'Travel');
+    await expectNoSpoiler(page);
     await waitForScene(page, 'Landing');
   });
 
   it('can be landed on', async () => {
-    const robot = new LandingRobot(page, planet);
-    if (planet.visitOrder === 2) await crashTwiceAndAskForHelp(robot);
-    else await flyUntilDown(robot);
+    if (planet.visitOrder === 2) await crashTwiceAndAskForHelp(new LandingRobot(page, planet));
+    else await flyUntilDown(page, planet);
     await waitForScene(page, 'Surface', 60);
-    await expectNoSpoiler();
+    await expectNoSpoiler(page);
   });
 
-  it('can be explored completely, on foot', async () => {
-    const robot = new WalkRobot(page, planet);
+  it('can be explored completely, with all its dangers', async () => {
+    const adventure = adventureOf(planet.id);
+    if (!adventure) throw new Error(`There is nothing to do on ${planet.name}.`);
+    const robot = new AdventureRobot(page, planet);
     for (const [index, target] of planet.targets.entries()) {
-      await robot.goToTarget(target);
-      await scan(target);
+      await robot.scan(target);
+      await read(page, target);
       found++;
-      expect(await textOf('.hud')).toContain(`${index + 1} of ${planet.targets.length}`);
+      expect(await textOf(page, '.hud')).toContain(`${index + 1} of ${planet.targets.length}`);
       if (found === 2) await useReality(planet);
       if (found === 3) await refresh(planet);
     }
-    note(planet.name, JSON.stringify(robot.statistics));
+    const report = await robot.finishMission();
+    await page.getByText(adventure.mission.thanks).waitFor({ timeout: 10_000 });
+    note('finished the mission', JSON.stringify(report));
+    if (planet.visitOrder === 1) await tryCalmMode();
     await robot.goToShip();
     await page.keyboard.down('KeyE');
     await waitForScene(page, 'StarMap');
     await page.keyboard.up('KeyE');
-    expect(await textOf('.star-map__total')).toContain(`${found}/${total}`);
+    expect(await textOf(page, '.star-map__total')).toContain(`${found} of ${total} discoveries`);
+    expect(await textOf(page, '.star-map__total')).toContain(`${planet.visitOrder} of ${inOrder.length} missions`);
   });
 });
 
@@ -99,7 +108,7 @@ describe('the ending', () => {
     expect(await secret.count()).toBe(0);
     await secret.waitFor({ timeout: 15_000 });
     expect(await secret.innerText()).toBe('?');
-    await expectNoSpoiler();
+    await expectNoSpoiler(page);
   });
 
   it('is still there after a refresh', async () => {
@@ -115,7 +124,7 @@ describe('the ending', () => {
   it('flies calmly to the dark, and to the credits', async () => {
     await flyToTheDark();
     await page.waitForSelector('.credits', { timeout: 60_000 });
-    expect(await textOf('.credits')).toContain('Thank you');
+    expect(await textOf(page, '.credits')).toContain('Thank you');
     await wait(1);
     await press('Enter');
     await waitForScene(page, 'StarMap');
@@ -124,12 +133,12 @@ describe('the ending', () => {
   it('adds a bonus page to the logbook, which does not count', async () => {
     await press('KeyL');
     const tab = page.getByRole('tab', { name: FINALE.title });
-    await tab.click();
+    await click(tab);
     // The page shows this line in capital letters.
-    const bonus = (await textOf('.bonus-page')).toLowerCase();
+    const bonus = (await textOf(page, '.bonus-page')).toLowerCase();
     expect(bonus).toContain(FINALE.countNote.toLowerCase());
     await press('Escape');
-    expect(await textOf('.star-map__total')).toContain(`${total}/${total}`);
+    expect(await textOf(page, '.star-map__total')).toContain(`${total} of ${total} discoveries`);
   });
 
   it('can be seen again, also after a refresh', async () => {
@@ -138,30 +147,50 @@ describe('the ending', () => {
     await waitForScene(page, 'Title');
     await press('Enter');
     await waitForScene(page, 'StarMap');
-    await lookAround();
-    await page.locator('.spot--secret').click();
-    await page.getByRole('button', { name: 'Fly there again' }).click();
+    await click(page.locator('.spot--secret'));
+    await click(page.getByRole('button', { name: 'Fly there again' }));
     await waitForScene(page, 'Ending');
   });
 });
 
 /* ---------- the parts of the story ---------- */
 
-async function flyUntilDown(robot: LandingRobot): Promise<void> {
-  for (let attempt = 1; attempt <= 3; attempt++) {
-    await robot.land();
-    await page.waitForSelector('.down-banner, .bump-card');
-    const isDown = (await page.locator('.down-banner').count()) > 0;
-    note(isDown ? `landed on try ${attempt}` : `bumped: ${await textOf('.bump-card h2')}`);
-    if (isDown) return;
-    await lookAround();
-    await press('Enter');
+/** On the second way, the robot crashes until the autopilot takes over. */
+async function flyThere(planet: Planet): Promise<void> {
+  await waitForScene(page, 'Flight');
+  expect(await page.getByRole('button', { name: 'Skip' }).count()).toBe(0);
+  const robot = new FlightRobot(page);
+  if (planet.visitOrder === 2) {
+    await robot.crashUntilSomebodyHelps();
+    await click(page.getByRole('button', { name: 'Let the autopilot fly' }));
+    await waitForScene(page, 'Travel');
+    note('the autopilot took the long way around after two crashes');
+    return;
   }
-  throw new Error('The robot could not land in three tries.');
+  const report = await robot.fly();
+  note('flew there', JSON.stringify(report));
+  await page.waitForSelector('.arrival');
+  expect(await textOf(page, '.arrival')).toContain(planet.name);
+  await lookAround();
+  await press('Enter');
 }
 
-/** A new card or screen ignores the player for a moment, so nothing is pressed by accident. */
-const lookAround = (): Promise<void> => wait(1);
+/** A planet that is still closed says what is missing, and the workshop builds it. */
+async function buildWhatItNeeds({ id, name }: Planet): Promise<void> {
+  const needs = adventureOf(id)?.needs;
+  if (!needs) return;
+  expect(await textOf(page, '.star-map__card')).toContain(needs.why);
+  const map = page.locator('.star-map__card');
+  expect(await map.getByRole('button', { name: `Travel to ${name}` }).count()).toBe(0);
+  await click(map.getByRole('button', { name: 'Workshop' }));
+  const upgrade = upgradeById(needs.upgrade);
+  await click(page.getByRole('button', { name: `Build ${upgrade.name} for ${upgrade.cost} shards` }));
+  expect(await textOf(page, '.workshop__words')).toContain('built and tested');
+  await click(page.getByRole('button', { name: 'Done' }));
+  await map.getByRole('button', { name: `Travel to ${name}` }).waitFor();
+  note(`built: ${upgrade.name}`);
+  await lookAround();
+}
 
 async function crashTwiceAndAskForHelp(robot: LandingRobot): Promise<void> {
   await robot.crash();
@@ -172,30 +201,10 @@ async function crashTwiceAndAskForHelp(robot: LandingRobot): Promise<void> {
   await robot.crash();
   const help = page.getByRole('button', { name: 'Let the autopilot land' });
   expect(await help.count()).toBe(1);
-  await lookAround();
-  await help.click();
+  await click(help);
   await page.waitForSelector('.down-banner', { timeout: 60_000 });
   note('the autopilot landed after two bumps');
 }
-
-async function scan(target: ScanTarget): Promise<void> {
-  expect(await textOf('.hud__prompt')).toContain('Hold to scan');
-  await page.keyboard.down('KeyE');
-  await page.waitForSelector('.scan-card', { timeout: 4000 });
-  await page.keyboard.up('KeyE');
-  const card = await textOf('.scan-card');
-  expect(card.toLowerCase()).toContain(target.tag);
-  for (const text of [target.title, target.story.join(' '), target.compare]) {
-    expect(withoutSpecialSpaces(card)).toContain(text);
-  }
-  await expectNoSpoiler();
-  await lookAround();
-  await press('KeyE');
-  await page.waitForSelector('.scan-card', { state: 'detached' });
-  note('scanned:', target.title);
-}
-
-const withoutSpecialSpaces = (text: string): string => text.replaceAll('\u00a0', ' ');
 
 async function useReality(planet: Planet): Promise<void> {
   await press('KeyR');
@@ -204,8 +213,27 @@ async function useReality(planet: Planet): Promise<void> {
   expect(labels.toLowerCase()).toContain('imagined');
   await press('KeyR');
   await press('KeyL');
-  expect(await textOf('.logbook')).toContain(planet.nickname);
+  expect(await textOf(page, '.logbook')).toContain(planet.nickname);
   await press('KeyL');
+}
+
+/** All danger can be switched off in the middle of a planet, and on again. */
+async function tryCalmMode(): Promise<void> {
+  const flip = async (): Promise<void> => {
+    await press('Escape');
+    await click(page.getByRole('button', { name: 'Settings' }));
+    await flipCalmMode(page);
+    await press('Escape');
+    await press('Escape');
+    await wait(3);
+    await waitForScene(page, 'Surface');
+  };
+  expect(await page.locator('.vitals').count()).toBe(1);
+  await flip();
+  expect(await page.locator('.vitals').count()).toBe(0);
+  await flip();
+  expect(await page.locator('.vitals').count()).toBe(1);
+  note('switched calm mode on and off');
 }
 
 /** Closing the tab in the middle of a planet must not lose anything. */
@@ -213,19 +241,24 @@ async function refresh(planet: Planet): Promise<void> {
   await page.reload();
   await waitForGame(page);
   await waitForScene(page, 'Title');
-  expect(await textOf('.title')).toContain(`${found} of ${total} discoveries`);
+  expect(await textOf(page, '.title')).toContain(`${found} of ${total} discoveries`);
   await press('Enter');
   await waitForScene(page, 'StarMap');
   await press('Enter');
   await press('Enter');
+  if (flightOf(planet.id)) {
+    // Nobody has to fly the same way twice.
+    await waitForScene(page, 'Flight');
+    await press('Enter');
+  }
   await waitForScene(page, 'Landing');
-  await flyUntilDown(new LandingRobot(page, planet));
+  await flyUntilDown(page, planet);
   await waitForScene(page, 'Surface', 60);
   note('refreshed the page, and nothing was lost');
 }
 
 async function flyToTheDark(): Promise<void> {
-  await page.locator('.spot--secret').click();
+  await click(page.locator('.spot--secret'));
   await press('Enter');
   await waitForScene(page, 'Ending');
   const start = performance.now();
@@ -244,9 +277,9 @@ async function flyToTheDark(): Promise<void> {
   await page.keyboard.down('KeyE');
   await page.waitForSelector('.final-card', { timeout: 10_000 });
   await page.keyboard.up('KeyE');
-  const card = await textOf('.final-card');
+  const card = await textOf(page, '.final-card');
   for (const line of [...FINALE.measured.story, ...FINALE.imagined.story]) {
-    expect(withoutSpecialSpaces(card)).toContain(line);
+    expect(card).toContain(line);
   }
   await lookAround();
   await press('Enter');
@@ -254,6 +287,6 @@ async function flyToTheDark(): Promise<void> {
   await press('KeyR');
   await page.waitForSelector('.star-label');
   const real = (await page.locator('.star-label').allInnerTexts()).join(' ').toLowerCase();
-  expect(real.match(/measured/g)).toHaveLength(3);
+  expect(real.match(/measured/g)).toHaveLength(NAMED_STARS.length);
   await page.waitForSelector('.ending-words--closing', { timeout: 40_000 });
 }

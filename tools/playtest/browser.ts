@@ -2,7 +2,7 @@ import { chromium, type Page } from 'playwright-core';
 import { createServer } from 'vite';
 
 /** The keys a player uses, by the names browsers give them. */
-export type Key = 'KeyA' | 'KeyD' | 'KeyE' | 'KeyL' | 'KeyR' | 'KeyW' | 'Space' | 'Escape' | 'Enter';
+export type Key = 'KeyA' | 'KeyD' | 'KeyE' | 'KeyF' | 'KeyL' | 'KeyR' | 'KeyW' | 'Space' | 'Escape' | 'Enter';
 
 export interface Game {
   page: Page;
@@ -39,6 +39,12 @@ export async function startGame(isVisible: boolean): Promise<Game> {
 
 export async function waitForGame(page: Page): Promise<void> {
   await page.waitForFunction(() => 'gargantua' in window);
+}
+
+/** Loads the brains of the robots into the page. It has to be done again after every refresh. */
+export async function wakeLivePlayer(page: Page): Promise<void> {
+  await page.addScriptTag({ type: 'module', url: '/tools/playtest/livePlayer.ts' });
+  await page.waitForFunction(() => window.livePlayer !== undefined);
 }
 
 export const wait = (seconds: number): Promise<void> =>

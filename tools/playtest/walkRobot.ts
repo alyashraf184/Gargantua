@@ -3,9 +3,9 @@ import { MOVE, SCAN } from '../../src/config/tuning';
 import type { Planet, ScanTarget } from '../../src/data/types';
 import type { Move, Spot } from '../../tests/explorer';
 import { bodyFor, terrainFor } from '../../tests/helpers';
+import { routerFor, type Router } from '../../tests/route';
 import { wait, type Key } from './browser';
 import { lookAround, type OnSurface } from './peek';
-import { Router } from './route';
 
 const SECONDS_PER_TICK = 1 / MOVE.ticksPerSecond;
 /** Below this comfort, the robot stops in the next safe place to rest. */
@@ -18,6 +18,7 @@ export class WalkRobot {
   private readonly router: Router;
   private readonly braking: number;
   private readonly down = new Set<Key>();
+  private comfort = 1;
   /** For the report at the end. */
   readonly statistics = { jumps: 0, rests: 0, rescues: 0, lowestComfort: 1 };
 
@@ -25,7 +26,7 @@ export class WalkRobot {
     private readonly page: Page,
     private readonly planet: Planet,
   ) {
-    this.router = new Router(planet);
+    this.router = routerFor(planet);
     this.braking = bodyFor(planet).braking;
   }
 
@@ -49,7 +50,8 @@ export class WalkRobot {
       const plan = this.router.plan(walker, costs);
       if (plan.kind === 'arrived') return;
       if (plan.kind === 'walk') await this.walkTo(walker.x, plan.toX);
-      else await this.jump(plan.move);
+      else if (plan.kind === 'move') await this.jump(plan.move);
+      else throw new Error(`This robot cannot swim, so it cannot explore ${this.planet.name}.`);
     }
     throw new Error(`The robot got lost on ${this.planet.name}.`);
   }
@@ -73,7 +75,9 @@ export class WalkRobot {
     const now = await lookAround(this.page);
     const { statistics } = this;
     if (now.comfort < statistics.lowestComfort) statistics.lowestComfort = now.comfort;
-    if (now.comfort === 0) statistics.rescues++;
+    // The meter stays empty until the ship has picked the robot up. That is one rescue.
+    if (now.comfort === 0 && this.comfort > 0) statistics.rescues++;
+    this.comfort = now.comfort;
     return now;
   }
 
