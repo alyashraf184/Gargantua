@@ -1,4 +1,4 @@
-import { PLANETS } from '../data/planets';
+import { PLANETS, systemOf } from '../data/planets';
 import { countFound } from '../logic/progress';
 import type { Services } from '../services';
 import '../styles/logbook.css';
@@ -25,8 +25,11 @@ export interface LogbookOptions {
 
 interface Page {
   id: string;
+  /** The whole name, for screen readers. */
   label: string;
-  /** Read out loud by screen readers after the label. */
+  /** What the tab says. The tabs of all planets of one star share a heading. */
+  short: string;
+  star?: string;
   progress: string;
   stone: SVGSVGElement;
   build(): HTMLElement;
@@ -34,20 +37,47 @@ interface Page {
 
 function allPages(app: Services, extraPages: LogbookOptions['extraPages'] = []): Page[] {
   const { scans } = app.save;
+  const { calmMode } = app.settings.values;
   return [
-    ...PLANETS.map((planet) => ({
-      id: planet.id,
-      label: planet.name,
-      progress: `${countFound(planet, scans)}/${planet.targets.length}`,
-      stone: agateSlice(STONE[planet.terrain], planet.visitOrder * 1.9),
-      build: () => planetPage(planet, app.save),
-    })),
+    ...PLANETS.map((planet) => {
+      const star = systemOf(planet).name;
+      return {
+        id: planet.id,
+        label: planet.name,
+        // Planets are called like their star, plus one letter.
+        short: planet.name.replace(star, '').trim(),
+        star,
+        progress: `${countFound(planet, scans)}/${planet.targets.length}`,
+        stone: agateSlice(STONE[planet.terrain], planet.visitOrder * 1.9),
+        build: () => planetPage(planet, app.save, calmMode),
+      };
+    }),
     ...extraPages.map((page) => ({
       ...page,
+      short: page.label,
       progress: '',
       stone: agateSlice(STONE.plain, 2.6),
     })),
   ];
+}
+
+/** Puts tabs that belong to the same star below one heading. */
+function groupByStar(pages: readonly Page[], tabs: readonly HTMLElement[]): HTMLElement[] {
+  const groups: { star?: string; tabs: HTMLElement[] }[] = [];
+  pages.forEach(({ star }, i) => {
+    const last = groups.at(-1);
+    if (last && last.star === star) last.tabs.push(tabs[i]);
+    else groups.push({ star, tabs: [tabs[i]] });
+  });
+  return groups.map(({ star = '', tabs: own }) =>
+    el(
+      'div',
+      { className: 'logbook__group', attributes: { role: 'presentation' } },
+      // Every tab already tells screen readers its whole name.
+      el('span', { className: 'logbook__star', text: star, attributes: { 'aria-hidden': 'true' } }),
+      el('div', { className: 'logbook__row', attributes: { role: 'presentation' } }, ...own),
+    ),
+  );
 }
 
 function keyHint(keys: readonly string[], text: string): HTMLElement {
@@ -79,12 +109,21 @@ export function openLogbook(app: Services, options: LogbookOptions): MenuHandle 
       'button',
       {
         className: 'logbook__tab',
-        attributes: { type: 'button', role: 'tab', 'aria-controls': 'logbook-paper' },
+        attributes: {
+          type: 'button',
+          role: 'tab',
+          'aria-controls': 'logbook-paper',
+          'aria-label': `${page.label} ${page.progress}`.trim(),
+        },
         onClick: () => show(index),
       },
       page.stone,
-      page.label,
-      el('span', { className: 'logbook__count', text: page.progress }),
+      el(
+        'span',
+        { className: 'logbook__name' },
+        page.short,
+        el('span', { className: 'logbook__count', text: page.progress }),
+      ),
     ),
   );
 
@@ -101,7 +140,7 @@ export function openLogbook(app: Services, options: LogbookOptions): MenuHandle 
     el(
       'div',
       { className: 'logbook__top' },
-      el('div', { className: 'logbook__tabs', attributes: { role: 'tablist' } }, ...tabs),
+      el('div', { className: 'logbook__tabs', attributes: { role: 'tablist' } }, ...groupByStar(pages, tabs)),
       closeButton,
     ),
     paper,

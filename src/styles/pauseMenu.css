@@ -3,6 +3,11 @@
   gap: 2.4em;
 }
 
+/* The bands would cross the words of the ship here. */
+.pause .agate-corner--bottom-left {
+  display: none;
+}
+
 .pause__menu {
   width: 16em;
   display: flex;
@@ -10,8 +15,22 @@
   gap: 0.4em;
 }
 
+.pause__menu .soft {
+  text-wrap: balance;
+}
+
 .pause__menu .menu {
   margin-top: 1em;
+}
+
+/* Quiet, because the player may have read it already. */
+.pause__radio {
+  margin-top: 1em;
+  color: var(--ink-soft);
+  font-family: var(--serif);
+  font-size: 0.94em;
+  font-style: italic;
+  line-height: 1.4;
 }
 
 .pause__controls {
@@ -30,13 +49,13 @@
   display: flex;
   align-items: center;
   gap: 1em;
-  min-height: 2em;
+  min-height: 1.85em;
 }
 
 .controls dt {
   display: flex;
   gap: 0.3em;
-  width: 4.6em;
+  width: 5.6em;
   font-size: 0.88em;
 }
 

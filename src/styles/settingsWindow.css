@@ -1,12 +1,43 @@
 .settings {
-  width: 37em;
+  --between: 3em;
+  width: 61em;
   display: flex;
   flex-direction: column;
-  gap: 0.7em;
+  gap: 0.8em;
 }
 
-.settings > .button {
-  align-self: flex-end;
+/* The bands would cross the words of the last row here. */
+.settings .agate-corner--bottom-left {
+  display: none;
+}
+
+/* Two columns that share their rows, so that all lines meet in the middle. */
+.settings__columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(4, auto);
+  column-gap: var(--between);
+}
+
+.settings__column {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+}
+
+/* The saved game stands below the left column, and Done below the right one. */
+.settings__footer {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--between);
+  align-items: center;
+  padding-top: 0.6em;
+  border-top: 1px solid var(--line-soft);
+}
+
+.settings__footer > .button {
+  grid-column: 2;
+  justify-self: end;
   min-width: 9em;
 }
 
@@ -19,7 +50,8 @@
   border-top: 1px solid var(--line-soft);
 }
 
-.setting:first-child {
+/* The line above it already belongs to the footer. */
+.settings__save {
   border-top: 0;
 }
 
@@ -50,7 +82,7 @@
 /* The slider: a thin line with a small polished stone to drag. */
 .slider {
   --filled: 50%;
-  width: 11em;
+  width: 9em;
   height: 32px;
   margin: 0;
   background: transparent;

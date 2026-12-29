@@ -10,8 +10,9 @@
 
 .title__note {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 0.8em;
+  gap: 0.6em;
   max-width: 34em;
   margin-top: 28px;
   font-family: var(--serif);
@@ -25,8 +26,19 @@
     0 0 20px var(--night);
 }
 
+.title__note--warning {
+  margin-top: 14px;
+  color: var(--accent);
+  font-family: var(--sans);
+  font-size: 0.94em;
+}
+
 .title__menu {
   margin-top: 40px;
+}
+
+.title__note--warning + .title__menu {
+  margin-top: 26px;
 }
 
 .title__menu .button {
@@ -41,4 +53,14 @@
   background: rgba(7, 6, 13, 0.72);
   color: var(--ink-soft);
   font-size: 0.86em;
+}
+
+.title__version {
+  position: absolute;
+  right: 24px;
+  bottom: 18px;
+  padding-block: 0.35em;
+  color: var(--ink-soft);
+  font-size: 0.8em;
+  text-shadow: 0 0 6px var(--night);
 }

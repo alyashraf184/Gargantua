@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { Agate, type AgateLook } from '../art/agate';
-import { drawAstronaut, PAINTED_SUIT, type Pose } from '../art/astronaut';
+import { drawAstronaut, type AstronautColors, type Pose } from '../art/astronaut';
 import { css, rgb } from '../art/color';
 import { fieldBelow, type Outline, type Point } from '../art/field';
 import { Pictures } from '../art/pictures';
@@ -75,6 +75,7 @@ export class TitlePicture {
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly isStill: () => boolean,
+    private readonly suit: () => AstronautColors,
   ) {
     this.pictures = new Pictures(scene);
     Object.assign(this.sky.scroll, { x: SKY.x, y: SKY.y });
@@ -158,6 +159,9 @@ export class TitlePicture {
       weight: 0.1,
       scan: 0,
       rest: 0,
+      swim: 0,
+      tilt: 0,
+      wings: 0,
       time,
       scarf: scarfInWind(time),
     };
@@ -165,7 +169,7 @@ export class TitlePicture {
     context.save();
     context.scale(scale, scale);
     context.translate(feetX, feetY);
-    drawAstronaut(context, pose, PAINTED_SUIT);
+    drawAstronaut(context, pose, this.suit());
     context.restore();
     this.figure.refresh();
   }

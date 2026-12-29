@@ -15,6 +15,8 @@ export interface MenuOptions {
    * that somebody who was just steering cannot close them unseen.
    */
   settleMs?: number;
+  /** Runs once when the menu is gone, no matter who closed it. */
+  onGone?: () => void;
 }
 
 /** The second half of a double click must not press something in a new window. */
@@ -30,6 +32,8 @@ interface OpenMenu extends MenuOptions {
   element: HTMLElement;
   /** What had keyboard focus before, so we can give it back on close. */
   previousFocus: Element | null;
+  /** The last thing in this menu that had the focus. */
+  lastFocus?: HTMLElement;
   openedAt: number;
   close(): void;
 }
@@ -62,11 +66,17 @@ export class UiLayer {
     // "capture" means we see each key before the game does.
     window.addEventListener('keydown', this.handleKey, { capture: true });
     root.addEventListener('click', this.handleClick, { capture: true });
+    root.addEventListener('focusin', this.rememberFocus);
   }
 
   /** While a menu is open, the game itself must not react to keys. */
   get isMenuOpen(): boolean {
     return this.menus.length > 0;
+  }
+
+  /** How many windows lie on top of each other. */
+  get openMenus(): number {
+    return this.menus.length;
   }
 
   /** While the next scene is on its way, no key and no click does anything. */
@@ -99,6 +109,7 @@ export class UiLayer {
       if (menu.previousFocus instanceof HTMLElement && menu.previousFocus.isConnected) {
         menu.previousFocus.focus({ preventScroll: true });
       }
+      menu.onGone?.();
     };
     const menu: OpenMenu = {
       ...options,
@@ -142,6 +153,17 @@ export class UiLayer {
     (preferred ?? element.querySelector<HTMLElement>(FOCUSABLE))?.focus({ preventScroll: true });
   }
 
+  private readonly rememberFocus = ({ target }: FocusEvent): void => {
+    const menu = this.menus.at(-1);
+    if (menu && target instanceof HTMLElement && menu.element.contains(target)) menu.lastFocus = target;
+  };
+
+  /** A click on an empty place takes the focus away. The next key brings it back. */
+  private returnFocus({ element, lastFocus }: OpenMenu): void {
+    if (lastFocus?.isConnected && lastFocus.matches(FOCUSABLE)) lastFocus.focus({ preventScroll: true });
+    else this.focusFirst(element);
+  }
+
   private readonly handleClick = (event: MouseEvent): void => {
     const menu = this.menus.at(-1);
     if (!menu) return;
@@ -155,7 +177,11 @@ export class UiLayer {
   private readonly handleKey = (event: KeyboardEvent): void => {
     const menu = this.menus.at(-1);
     if (!menu || this.isAsleep || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (performance.now() - menu.openedAt < (menu.settleMs ?? 0)) return;
+    if (performance.now() - menu.openedAt < (menu.settleMs ?? 0)) {
+      // Otherwise, the button would be pressed as soon as the key is let go.
+      if (PRESSING_KEYS.has(event.code)) event.preventDefault();
+      return;
+    }
 
     // A key held down since before the menu opened must not press its buttons.
     if (event.repeat && PRESSING_KEYS.has(event.code)) {
@@ -183,6 +209,13 @@ export class UiLayer {
     }
 
     const direction = ARROWS[event.code];
+    const isFocusLost = !menu.element.contains(document.activeElement);
+    if (isFocusLost && (direction || PRESSING_KEYS.has(event.code))) {
+      event.preventDefault();
+      this.returnFocus(menu);
+      return;
+    }
+
     // Left and right turn pages here. Holding them does nothing more.
     if (menu.scrollArea && event.repeat && direction) {
       event.preventDefault();

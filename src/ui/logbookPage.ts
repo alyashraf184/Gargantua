@@ -1,5 +1,10 @@
+import type { Adventure, DangerNote } from '../data/adventure';
+import { adventureOf } from '../data/adventures';
+import { flightOf } from '../data/flights';
 import { systemOf } from '../data/planets';
 import type { Planet, ScanTarget, Tag } from '../data/types';
+import { isMissionDone, shardsFound } from '../logic/adventure/saved';
+import { flightShardsFound, SHARDS_PER_FLIGHT } from '../logic/flight/saved';
 import { countFound } from '../logic/progress';
 import type { SaveStore } from '../logic/save';
 import { countAwake } from '../logic/stones';
@@ -84,6 +89,27 @@ function hiddenEntry(target: ScanTarget): HTMLElement {
   );
 }
 
+function dangerEntry({ name, tag, text, sources: keys }: DangerNote, sources: PageSources): HTMLElement {
+  return el(
+    'div',
+    { className: 'danger' },
+    el(
+      'p',
+      { className: 'entry__proof' },
+      tagBadge(tag),
+      ...keys.map((key) => sources.link(key, `“${name}”`)),
+    ),
+    el('h4', { className: 'danger__name', text: name }),
+    el('p', { className: 'danger__text', text }),
+  );
+}
+
+/** Real dangers and imagined ones, side by side, with their tags. */
+function dangerSection(title: string, dangers: readonly DangerNote[], sources: PageSources): HTMLElement {
+  const entries = dangers.map((note) => dangerEntry(note, sources));
+  return section(title, '', el('div', { className: 'dangers' }, ...entries));
+}
+
 function tagGuide(): HTMLElement {
   const tags: readonly Tag[] = ['measured', 'theory', 'imagined'];
   return section(
@@ -103,7 +129,22 @@ function songLine(planet: Planet, awake: ReadonlySet<string>): HTMLElement | nul
   return el('p', { className: 'page__song', text });
 }
 
-function header(planet: Planet, save: Pick<SaveStore, 'scans' | 'stones'>): HTMLElement {
+/** The parts of a saved game that a page needs. */
+type Progress = Pick<SaveStore, 'scans' | 'stones' | 'shards' | 'steps'>;
+
+function missionLines(planet: Planet, adventure: Adventure, save: Progress): HTMLElement[] {
+  const { title } = adventure.mission;
+  const isDone = isMissionDone(planet, adventure, save.steps);
+  const shards = shardsFound(planet, adventure, save.shards).length;
+  const onTheWay = flightShardsFound(planet, save.shards).length;
+  const wayWords = flightOf(planet.id) ? `, and ${onTheWay} of ${SHARDS_PER_FLIGHT} on the way` : '';
+  return [
+    el('p', { text: `${isDone ? 'Mission done' : 'Mission'}: ${title}` }),
+    el('p', { text: `${shards} of ${adventure.shards.length} shards${wayWords}` }),
+  ];
+}
+
+function header(planet: Planet, adventure: Adventure | undefined, save: Progress): HTMLElement {
   const found = countFound(planet, save.scans);
   const total = planet.targets.length;
   return el(
@@ -115,15 +156,21 @@ function header(planet: Planet, save: Pick<SaveStore, 'scans' | 'stones'>): HTML
       el('h2', {}, lettering(planet.name)),
       el('p', { className: 'page__nickname', text: planet.nickname }),
       el('p', { className: 'page__progress' }, pebbles(found, total), `${found} of ${total} found`),
+      ...(adventure ? missionLines(planet, adventure, save) : []),
       songLine(planet, save.stones),
     ),
     agateSlice(STONE[planet.terrain], planet.visitOrder * 1.9),
   );
 }
 
-/** Everything we know, and do not know, about one planet. */
-export function planetPage(planet: Planet, save: Pick<SaveStore, 'scans' | 'stones'>): HTMLElement {
+/**
+ * Everything we know, and do not know, about one planet.
+ *
+ * @param isCalm true leaves out dangers and missions, because there are none
+ */
+export function planetPage(planet: Planet, save: Progress, isCalm: boolean): HTMLElement {
   const { scans } = save;
+  const adventure = isCalm ? undefined : adventureOf(planet.id);
   const sources = new PageSources();
   const found = countFound(planet, scans);
   const total = planet.targets.length;
@@ -135,14 +182,18 @@ export function planetPage(planet: Planet, save: Pick<SaveStore, 'scans' | 'ston
   sources.add(starRadiusSuns.source, 'the size of the star');
   sources.add(planetsSource, 'the planets around it');
 
+  // In the order in which they are read, so the numbers of the sources go up.
   const entries = planet.targets.map((target) =>
     scans.has(target.id) ? foundEntry(target, sources) : hiddenEntry(target),
   );
+  const dangers = adventure && dangerSection('What can hurt you here', adventure.dangers, sources);
+  const flight = isCalm ? undefined : flightOf(planet.id);
+  const way = flight && dangerSection('On the way here', flight.notes, sources);
 
   return el(
     'article',
     { className: 'page' },
-    header(planet, save),
+    header(planet, adventure, save),
     el(
       'div',
       { className: 'page__facts' },
@@ -151,7 +202,13 @@ export function planetPage(planet: Planet, save: Pick<SaveStore, 'scans' | 'ston
       notes('What we drew differently', planet.artNotes),
       tagGuide(),
     ),
-    section('Discoveries', '', el('ul', {}, ...entries)),
+    el(
+      'div',
+      { className: 'page__finds' },
+      section('Discoveries', '', el('ul', {}, ...entries)),
+      dangers,
+      way,
+    ),
     agateDivider(),
     section(
       'Sources',

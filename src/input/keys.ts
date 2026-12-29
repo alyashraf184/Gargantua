@@ -8,6 +8,8 @@ export type Action =
   | 'scan'
   | 'logbook'
   | 'reality'
+  | 'pulse'
+  | 'skip'
   | 'pause';
 
 /**
@@ -27,6 +29,10 @@ const BINDINGS: Readonly<Record<string, readonly Action[]>> = {
   KeyE: ['scan'],
   KeyL: ['logbook'],
   KeyR: ['reality'],
+  KeyF: ['pulse'],
+  KeyQ: ['pulse'],
+  Enter: ['skip'],
+  NumpadEnter: ['skip'],
   Escape: ['pause'],
 };
 
@@ -53,6 +59,16 @@ export class Keys {
     return false;
   }
 
+  /** Where the keys want to go. If both are held, the one that was pressed last wins. */
+  steer(less: Action, more: Action): -1 | 0 | 1 {
+    let way: -1 | 0 | 1 = 0;
+    for (const code of this.held) {
+      if (BINDINGS[code]?.includes(less)) way = -1;
+      if (BINDINGS[code]?.includes(more)) way = 1;
+    }
+    return way;
+  }
+
   /** True while no game key is held. */
   get isIdle(): boolean {
     return this.held.size === 0;
@@ -69,6 +85,9 @@ export class Keys {
   }
 
   private readonly handleDown = (event: KeyboardEvent): void => {
+    // Tab would move the keyboard to the buttons in the corner, or out of the game.
+    // All of them have a key of their own, and every window can be used with Tab.
+    if (event.code === 'Tab' && !event.defaultPrevented && !this.isBlocked()) event.preventDefault();
     const actions = BINDINGS[event.code];
     // Leave browser shortcuts such as Ctrl+R alone.
     if (!actions || event.ctrlKey || event.metaKey || event.altKey) return;

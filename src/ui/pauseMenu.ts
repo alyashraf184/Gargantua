@@ -6,10 +6,28 @@ import type { MenuHandle } from './uiLayer';
 import { windowSheet } from './window';
 
 /** What the player is doing. It decides which keys are explained. */
-type Doing = 'walking' | 'landing' | 'last-flight';
+type Doing = 'walking' | 'adventure' | 'flight' | 'landing' | 'last-flight';
+
+/** What else than walking and jumping is possible on this planet, and with this suit. */
+export interface Moves {
+  canSwim?: boolean;
+  /** In a sky without ground. */
+  canFly?: boolean;
+  hasJetpack?: boolean;
+}
 
 export interface PauseActions {
   doing: Doing;
+  /** Set if the game paused by itself, because the player went to another window. */
+  reason?: 'away';
+  /** True if Enter skips the way, because the player has flown it before. */
+  canSkip?: boolean;
+  /** True if Enter flies home, because the mission is done. */
+  canFlyHome?: boolean;
+  /** The last thing the ship said, for everybody who missed it. */
+  lastRadio?: string;
+  /** Only on a planet. */
+  moves?: Moves;
   onResume(): void;
   /** Leave out where there is no logbook. The pause menu stays open below it. */
   onLogbook?(): void;
@@ -19,18 +37,42 @@ export interface PauseActions {
   onSaveErased?(): void;
 }
 
-interface Controls {
-  title: string;
-  list: readonly { keys: readonly string[]; does: string }[];
+interface Control {
+  keys: readonly string[];
+  does: string;
 }
 
-const ON_FOOT: Controls = {
-  title: 'On foot',
+interface Controls {
+  title: string;
+  list: readonly Control[];
+}
+
+function onFoot({ canSwim, canFly, hasJetpack }: Moves, isDangerous: boolean, canFlyHome = false): Controls {
+  const reality = { keys: ['R'], does: 'Reality View' };
+  const logbook = { keys: ['L'], does: 'Logbook' };
+  return {
+    title: canFly ? 'With wings' : 'On foot',
+    list: [
+      { keys: ['A', 'D'], does: canFly ? 'Fly left and right' : 'Walk' },
+      canFly ? { keys: ['Space', 'S'], does: 'Fly up and down' } : { keys: ['Space'], does: 'Jump' },
+      ...(hasJetpack && !canFly ? [{ keys: ['Space'], does: 'Again in the air: jetpack' }] : []),
+      ...(canSwim ? [{ keys: ['Space', 'S'], does: 'Swim up and down' }] : []),
+      ...(isDangerous
+        ? [{ keys: ['F'], does: 'Pulse' }, reality, { keys: ['E'], does: 'Hold to scan or use' }, logbook]
+        : [{ keys: ['E'], does: 'Hold to scan' }, logbook, reality]),
+      ...(canFlyHome ? [{ keys: ['Enter'], does: 'Fly home (mission done)' }] : []),
+    ],
+  };
+}
+
+const SKIP: Control = { keys: ['Enter'], does: 'Skip' };
+
+const PILOT: Controls = {
+  title: 'Flying',
   list: [
-    { keys: ['A', 'D'], does: 'Walk' },
-    { keys: ['Space'], does: 'Jump' },
-    { keys: ['E'], does: 'Hold to scan' },
-    { keys: ['L'], does: 'Logbook' },
+    { keys: ['W', 'S'], does: 'Up and down' },
+    { keys: ['A', 'D'], does: 'Fall back and pull ahead' },
+    { keys: ['F'], does: 'Pulse' },
     { keys: ['R'], does: 'Reality View' },
   ],
 };
@@ -39,7 +81,7 @@ const LANDING: Controls = {
   title: 'Landing',
   list: [
     { keys: ['A', 'D'], does: 'Turn the ship' },
-    { keys: ['W'], does: 'Fire the thruster' },
+    { keys: ['W'], does: 'Fire the engine' },
   ],
 };
 
@@ -51,11 +93,33 @@ const FLYING: Controls = {
   ],
 };
 
-const HELP: Readonly<Record<Doing, { calm: string; controls: readonly Controls[] }>> = {
-  walking: { calm: 'Take your time. The planet will wait.', controls: [ON_FOOT, LANDING] },
-  landing: { calm: 'Take your time. The planet will wait.', controls: [LANDING, ON_FOOT] },
-  'last-flight': { calm: 'Take your time. Nothing out here is in a hurry.', controls: [FLYING] },
+const CALM_WORDS: Readonly<Record<Doing, string>> = {
+  walking: 'Take your time. The planet will wait.',
+  adventure: 'Everything waits while you rest.',
+  flight: 'Everything waits while you rest.',
+  landing: 'Take your time. The planet will wait.',
+  'last-flight': 'Take your time. Nothing out here is in a hurry.',
 };
+
+const withSkip = (controls: Controls, canSkip = false): Controls =>
+  canSkip ? { ...controls, list: [...controls.list, SKIP] } : controls;
+
+function controlsFor(
+  { doing, moves = {}, canSkip, canFlyHome }: PauseActions,
+  isAdventure: boolean,
+): readonly Controls[] {
+  switch (doing) {
+    case 'walking':
+    case 'adventure':
+      return [onFoot(moves, doing === 'adventure', canFlyHome), LANDING];
+    case 'flight':
+      return [withSkip(PILOT, canSkip), LANDING];
+    case 'landing':
+      return [withSkip(LANDING, canSkip), onFoot(moves, isAdventure)];
+    case 'last-flight':
+      return [FLYING];
+  }
+}
 
 function controlList({ title, list }: Controls): HTMLElement {
   return el(
@@ -78,8 +142,8 @@ function controlList({ title, list }: Controls): HTMLElement {
 }
 
 export function openPauseMenu(app: Services, actions: PauseActions): MenuHandle {
-  const { onLogbook, onSaveErased } = actions;
-  const help = HELP[actions.doing];
+  const { doing, reason, lastRadio, onLogbook, onSaveErased } = actions;
+  const title = reason === 'away' ? 'Paused while you were away' : 'Paused';
   const closeThen = (then: () => void) => (): void => {
     handle.close();
     app.audio.play('close');
@@ -88,12 +152,12 @@ export function openPauseMenu(app: Services, actions: PauseActions): MenuHandle 
   const resume = closeThen(actions.onResume);
 
   const sheet = windowSheet(
-    { label: 'Paused', className: 'pause' },
+    { label: title, className: 'pause' },
     el(
       'div',
       { className: 'pause__menu' },
-      el('h2', { className: 'heading', text: 'Paused' }),
-      el('p', { className: 'soft', text: help.calm }),
+      el('h2', { className: 'heading', text: title }),
+      el('p', { className: 'soft', text: CALM_WORDS[doing] }),
       el(
         'nav',
         { className: 'menu', attributes: { 'aria-label': 'Pause menu' } },
@@ -102,16 +166,18 @@ export function openPauseMenu(app: Services, actions: PauseActions): MenuHandle 
         button('Settings', () => openSettings(app, { onSaveErased })),
         button(actions.leaveLabel, closeThen(actions.onLeave)),
       ),
+      lastRadio && el('p', { className: 'pause__radio', text: `The ship said: “${lastRadio}”` }),
     ),
     el(
       'div',
       { className: 'pause__controls' },
-      ...help.controls.map(controlList),
+      ...controlsFor(actions, !app.settings.values.calmMode).map(controlList),
       el('p', { className: 'pause__tip', text: 'The arrow keys work too.' }),
     ),
   );
 
-  const handle = app.ui.openMenu(sheet, { onEscape: resume });
+  const handle = app.ui.openMenu(sheet, { onEscape: resume, onGone: () => app.audio.setPaused(false) });
+  app.audio.setPaused(true);
   app.audio.play('open');
   return handle;
 }

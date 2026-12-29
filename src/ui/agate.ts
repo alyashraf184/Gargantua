@@ -14,6 +14,12 @@ export const STONE: Readonly<Record<Stone, readonly string[]>> = {
   twilight: ['#4a2440', '#8f3f4a', '#2f1a38', '#d9693f', '#ffb27a', '#7a3148', '#ffd9a8'],
   ice: ['#1d2f55', '#3d6a94', '#16213f', '#7fb6d4', '#e2f2f8', '#345b86', '#bfe0ee'],
   lava: ['#2a151c', '#5c1f1f', '#160d12', '#c4431f', '#ff8a3c', '#3c161b', '#ffcf7a'],
+  storm: ['#16423f', '#2f7f74', '#102e36', '#7fd0b0', '#e6f8ea', '#5c5a8a', '#c9b8f2'],
+  deep: ['#14344f', '#2f7f96', '#0f1f45', '#8fd6d6', '#f0fbf8', '#6a62a8', '#d3c8f4'],
+  bare: ['#3c2126', '#a8523a', '#241318', '#d9a07c', '#f5e4cc', '#6b2f2c', '#ffd2a6'],
+  floes: ['#154a5e', '#3f9ea6', '#0e3043', '#ff9c86', '#fff1e6', '#1f6f7c', '#ffcdb0'],
+  ash: ['#3a3140', '#b0613a', '#241d2c', '#f0c552', '#ffeab0', '#6a5a66', '#ff9a4a'],
+  blue: ['#12307a', '#3f86d8', '#0b1c52', '#a8dcff', '#f4fcff', '#2456b8', '#ffd08a'],
   plain: ['#5a3a55', '#a86a5c', '#33203e', '#e59a6d', '#ffd2a6', '#8a5560', '#fff0dc'],
   // These are frames: thin rings around a dark heart that holds a picture.
   measured: ['#6e4a2a', '#ffd27a', '#3a2433', '#c98a4a', '#5a3436', '#ffe2a8', '#171130'],

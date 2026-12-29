@@ -1,11 +1,13 @@
+import { version } from '../../package.json';
 import { PLANETS } from '../data/planets';
 import { desktopApp } from '../desktopApp';
-import { countAllFound, countAllTargets } from '../logic/progress';
+import { warningBeforeErasing } from '../logic/losses';
+import { progressText } from '../logic/trip';
 import type { Services } from '../services';
 import '../styles/titleMenu.css';
-import { pebbles } from './agate';
 import { openConfirm } from './confirmWindow';
 import { button, el } from './dom';
+import { journey } from './journey';
 import { lettering } from './lettering';
 import { openSettings } from './settingsWindow';
 import type { MenuHandle } from './uiLayer';
@@ -15,52 +17,60 @@ export interface TitleActions {
   onContinue(): void;
 }
 
-const WELCOME = 'Three real planets. One small ship. A logbook to fill.';
+const WELCOME = 'Nine real planets. One small ship. And nobody there to say: be careful!';
 const BROKEN_SAVE =
   'We could not read your old saved game, so we put it aside. Nothing else is wrong, and a new game is just fine.';
-
-/** What New Game would throw away, in one calm sentence. */
-function warningFor(found: number, total: number, hasWokenStones: boolean): string {
-  if (found === 0 && hasWokenStones) {
-    return 'Your logbook is still empty, but the stones you woke will fall asleep again.';
-  }
-  if (found === 0) {
-    return 'This replaces your saved game. Your logbook is still empty, so nothing gets lost.';
-  }
-  return `This empties your logbook, with ${found} of ${total} discoveries in it. There is no way back.`;
-}
+const NOT_SAVING =
+  'Your browser will not let the game save. You can play, but keep this tab open until you are done.';
 
 export function openTitleMenu(app: Services, actions: TitleActions): MenuHandle {
-  const { save } = app;
-  const total = countAllTargets(PLANETS);
+  const { audio, save } = app;
 
   const askNewGame = (): void => {
-    if (!save.exists) return actions.onNewGame();
+    // Perhaps a game was started in another tab since this menu opened.
+    save.catchUp();
+    if (!save.exists) {
+      audio.play('click');
+      actions.onNewGame();
+      return;
+    }
     openConfirm(app, {
       title: 'Start all over?',
-      text: warningFor(countAllFound(PLANETS, save.scans), total, save.stones.size > 0),
+      text: warningBeforeErasing(PLANETS, save),
       yes: 'Start a new game',
-      no: 'Keep my logbook',
+      no: 'Keep my game',
       onYes: actions.onNewGame,
     });
+  };
+
+  const goOn = (): void => {
+    audio.play('click');
+    save.catchUp();
+    actions.onContinue();
   };
 
   const menu = el('nav', { className: 'menu title__menu', attributes: { 'aria-label': 'Main menu' } });
   const note = el('p', { className: 'title__note' });
   const desktop = desktopApp();
-  const always = [button('Settings', () => openSettings(app, { onSaveErased: fill }))];
+  const always = [button('Settings', () => openSettings(app, { onSaveErased: fill, onClose: showProgress }))];
   if (desktop) always.push(button('Quit', () => desktop.quit()));
 
   /** Also runs again after the save was erased, because Continue has to go. */
+  /** Calm mode counts something else, so this line is written again after the settings. */
+  function showProgress(): void {
+    if (!save.exists) return;
+    const { calmMode } = app.settings.values;
+    note.replaceChildren(journey(PLANETS, save, calmMode), progressText(PLANETS, save, calmMode));
+  }
+
   function fill(): void {
     if (save.exists) {
-      const found = countAllFound(PLANETS, save.scans);
       menu.replaceChildren(
-        button('Continue', actions.onContinue, 'button button--main'),
+        button('Continue', goOn, 'button button--main'),
         button('New Game', askNewGame),
         ...always,
       );
-      note.replaceChildren(pebbles(found, total), `${found} of ${total} discoveries so far`);
+      showProgress();
     } else {
       menu.replaceChildren(button('New Game', askNewGame, 'button button--main'), ...always);
       note.replaceChildren(save.loadStatus === 'broken' ? BROKEN_SAVE : WELCOME);
@@ -74,6 +84,7 @@ export function openTitleMenu(app: Services, actions: TitleActions): MenuHandle 
       { className: 'screen title', attributes: { 'aria-label': 'Title screen' } },
       el('h1', { className: 'title__name' }, lettering('Gargantua', { banded: true, animated: true })),
       note,
+      !save.isStoring && el('p', { className: 'title__note title__note--warning', text: NOT_SAVING }),
       menu,
       el(
         'p',
@@ -85,6 +96,7 @@ export function openTitleMenu(app: Services, actions: TitleActions): MenuHandle 
         ' to go. A mouse works too.',
         ...(desktop ? [' ', el('kbd', { text: 'F11' }), ' turns fullscreen on or off.'] : []),
       ),
+      el('p', { className: 'title__version', text: `Version ${version}` }),
     ),
   );
 }

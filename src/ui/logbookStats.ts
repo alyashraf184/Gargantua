@@ -30,7 +30,7 @@ const ABOUT_TEMPERATURE: Readonly<Record<Temperature['kind'], { tag: Tag; note: 
   // get to wear the MEASURED tag.
   equilibrium: {
     tag: 'theory',
-    note: 'This is an estimate called the equilibrium temperature. It only counts the light from the star and ignores any air, so it is not the temperature of the ground.',
+    note: 'This is an estimate called the equilibrium temperature. It only counts the light from the star and ignores any air, so it is not what a thermometer there would show.',
   },
   dayside: {
     tag: 'measured',

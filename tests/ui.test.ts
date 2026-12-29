@@ -38,6 +38,7 @@ describe('the words next to the suit meter', () => {
     expect(feelingWord(0, 'harsh', 'heat')).toBe('Too hot');
     expect(feelingWord(0.2, 'safe', 'heat')).toBe('Cooling down');
     expect(feelingWord(0.9, 'pool', 'heat')).toBe('Hot feet!');
+    expect(feelingWord(0.9, 'pool', 'cold')).toBe('Icy water!');
   });
 });
 

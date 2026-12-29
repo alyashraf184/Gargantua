@@ -1,3 +1,5 @@
+import { suitWith } from '../art/astronaut';
+import { scarfOf } from '../data/scarves';
 import { openTitleMenu } from '../ui/titleMenu';
 import { BaseScene, SCENES } from './baseScene';
 import { TitlePicture } from './titlePicture';
@@ -12,7 +14,11 @@ export class TitleScene extends BaseScene {
   create(): void {
     const { audio, save, settings } = this.app;
     audio.setAmbience('title');
-    this.picture = new TitlePicture(this, () => settings.values.reducedMotion);
+    this.picture = new TitlePicture(
+      this,
+      () => settings.values.reducedMotion,
+      () => suitWith(scarfOf(settings.values.scarf, save.upgrades)),
+    );
     const menu = openTitleMenu(this.app, {
       onNewGame: () => {
         save.startNewGame();
