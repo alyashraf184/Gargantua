@@ -5,20 +5,22 @@ import { HoldToAct } from '../src/logic/holdToAct';
 import { findNearby, targetY } from '../src/logic/nearby';
 import { TICK, terrainFor } from './helpers';
 
+/** How long the ring takes in these tests. */
+const SECONDS = 1.5;
+
 /** Holds (or lets go of) the key for a while and collects everything that finished. */
 function hold(ring: HoldToAct<string>, seconds: number, nearby: string | undefined, held: boolean) {
   const finished: string[] = [];
   for (let i = 0; i < Math.round(seconds / TICK); i++) {
-    const goal = ring.update(TICK, nearby, SCAN.seconds, held);
+    const goal = ring.update(TICK, nearby, SECONDS, held);
     if (goal) finished.push(goal);
   }
   return finished;
 }
 
 describe('holding the scan key', () => {
-  it('finishes after about 1.5 seconds, and not before', () => {
+  it('finishes when the ring is full, and not before', () => {
     const ring = new HoldToAct<string>(SCAN.emptySeconds);
-    expect(SCAN.seconds).toBe(1.5);
     expect(hold(ring, 1.4, 'crystals', true)).toEqual([]);
     expect(ring.progress).toBeGreaterThan(0.9);
     expect(hold(ring, 0.2, 'crystals', true)).toEqual(['crystals']);
@@ -47,6 +49,15 @@ describe('holding the scan key', () => {
     hold(ring, 1.2, 'crystals', true);
     expect(hold(ring, 2, undefined, true)).toEqual([]);
     expect(ring.progress).toBe(0);
+  });
+
+  it('is empty at once if something hits you, and starts again if you still hold the key', () => {
+    const ring = new HoldToAct<string>(SCAN.emptySeconds);
+    hold(ring, 1.4, 'crystals', true);
+    ring.interrupt();
+    expect(ring).toMatchObject({ goal: undefined, progress: 0 });
+    expect(hold(ring, 1.4, 'crystals', true)).toEqual([]);
+    expect(hold(ring, 0.2, 'crystals', true)).toEqual(['crystals']);
   });
 
   it('starts again for a different target', () => {

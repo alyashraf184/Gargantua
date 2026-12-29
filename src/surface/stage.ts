@@ -53,22 +53,19 @@ export class Stage {
 
   /** Only part of the painted world. It disappears in Reality View. */
   addPainted<T extends Drawable>(object: T, depth: number): T {
-    object.setDepth(depth);
     this.honest.ignore(object);
-    return object;
+    return show(object, depth);
   }
 
   /** Only seen in Reality View, such as wireframes and dashed outlines. */
   addHonest<T extends Drawable>(object: T, depth: number): T {
-    object.setDepth(depth);
     this.painted.ignore(object);
-    return object;
+    return show(object, depth);
   }
 
   /** Really measured, so it looks the same in both. */
   addMeasured<T extends Drawable>(object: T, depth: number): T {
-    object.setDepth(depth);
-    return object;
+    return show(object, depth);
   }
 
   toggleReality(): void {
@@ -100,6 +97,13 @@ export class Stage {
     this.filter.radius = still ? farthest * 2 : easeInOut(this.progress) * (farthest + 60);
     this.filter.opacity = still ? this.progress : 1;
   }
+}
+
+/** Some things, such as glows, are made without a place on the screen. They get one here. */
+function show<T extends Drawable>(object: T, depth: number): T {
+  if (!object.displayList) object.addToDisplayList();
+  object.setDepth(depth);
+  return object;
 }
 
 function easeInOut(t: number): number {

@@ -6,15 +6,27 @@ import { DRAW_TARGET } from '../art/targets';
 import { HoldToAct } from '../logic/holdToAct';
 import type { Scans } from '../logic/progress';
 import { findNearby, targetY, type Nearby } from '../logic/nearby';
+import type { MissionStep } from '../data/adventure';
+import { heightOf } from '../logic/adventure/missionRun';
 import { Beacons } from './beacons';
 import { ScanRing } from './scanRing';
 
 const SHIP_ID = 'ship';
+const MACHINE_ID = 'machine';
 
-/** Everything the player can hold the scan key for: the targets and the ship. */
+/** A machine of the mission that can be used right now. */
+export type MachineStep = MissionStep & { do: 'use' };
+export type Reachable = Nearby | { kind: 'machine'; step: MachineStep };
+
+/**
+ * Everything the player can hold the scan key for: the targets, the ship, and
+ * the machines of a mission.
+ */
 export class Scanning {
   /** What is within reach right now. */
-  nearby: Nearby | undefined;
+  nearby: Reachable | undefined;
+  /** Right after landing, nobody wants to leave again. The ship waits for its first walk. */
+  private hasLeftShip: boolean;
   private readonly views = new Map<string, TargetView>();
   private readonly hold = new HoldToAct<string>(SCAN.emptySeconds);
   private readonly ring: ScanRing;
@@ -24,7 +36,9 @@ export class Scanning {
     private readonly kit: ArtKit,
     world: WorldArt,
     private readonly audio: GameAudio,
+    isArriving: boolean,
   ) {
+    this.hasLeftShip = !isArriving;
     const { planet, terrain } = kit;
     const { shipX } = planet.layout;
     const shipY = terrain.groundY(shipX);
@@ -46,11 +60,26 @@ export class Scanning {
     return this.hold.progress;
   }
 
-  /** @returns the thing whose ring has just been filled, if any. */
-  act(seconds: number, spot: { x: number; y: number }, isHeld: boolean): Nearby | undefined {
+  /**
+   * @param machine the machine of the mission within reach. It comes first.
+   * @returns the thing whose ring has just been filled, if any.
+   */
+  act(
+    seconds: number,
+    spot: { x: number; y: number },
+    isHeld: boolean,
+    machine: MachineStep | undefined,
+    scans: Scans,
+  ): Reachable | undefined {
     const { planet, terrain } = this.kit;
-    this.nearby = findNearby(planet, terrain, spot.x, spot.y);
-    const fillSeconds = this.nearby?.kind === 'ship' ? SHIP.boardSeconds : SCAN.seconds;
+    this.nearby = machine ? { kind: 'machine', step: machine } : findNearby(planet, terrain, spot.x, spot.y);
+    this.hasLeftShip ||= this.nearby?.kind !== 'ship';
+    if (!this.hasLeftShip) this.nearby = undefined;
+    if (machine) {
+      const view = { ring: ringInWorld(machine.at.x, heightOf(machine.at, terrain) - 68, 78) };
+      this.views.set(MACHINE_ID, view);
+    }
+    const fillSeconds = this.fillSeconds(scans);
     const finished = this.hold.update(seconds, idOf(this.nearby), fillSeconds, isHeld);
     if (finished === undefined) return undefined;
     if (finished !== SHIP_ID) this.ring.celebrate();
@@ -67,6 +96,18 @@ export class Scanning {
       .map((target) => Math.abs(target.x - x));
     const closeness = Math.max(0, 1 - Math.min(...distances) / SCAN.hintDistance);
     return Math.round(closeness * 5) / 5;
+  }
+
+  private fillSeconds(scans: Scans): number {
+    const { nearby } = this;
+    if (nearby?.kind === 'machine') return nearby.step.seconds;
+    if (nearby?.kind === 'ship') return SHIP.boardSeconds;
+    return nearby && scans.has(nearby.target.id) ? SCAN.readSeconds : SCAN.seconds;
+  }
+
+  /** A hit empties the ring. */
+  interrupt(): void {
+    this.hold.interrupt();
   }
 
   /** The player turns to something else, so the ring goes away. */
@@ -109,6 +150,6 @@ export class Scanning {
   }
 }
 
-function idOf(nearby: Nearby | undefined): string | undefined {
+function idOf(nearby: Reachable | undefined): string | undefined {
   return nearby?.kind === 'target' ? nearby.target.id : nearby?.kind;
 }

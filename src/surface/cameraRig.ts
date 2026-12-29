@@ -1,4 +1,4 @@
-import { CAMERA, REST, VIEW } from '../config/tuning';
+import { CAMERA, MOVE, REST, VIEW } from '../config/tuning';
 import { aim } from '../view';
 
 type Camera = Phaser.Cameras.Scene2D.Camera;
@@ -56,10 +56,14 @@ export class CameraRig {
     this.calm = calm;
   }
 
-  follow(target: { x: number; y: number }, walking: -1 | 0 | 1, seconds: number): void {
+  /** @param fallSpeed how fast the explorer comes down, in pixels per second */
+  follow(target: { x: number; y: number }, walking: -1 | 0 | 1, fallSpeed: number, seconds: number): void {
     // This formula closes the same share of the gap per second at any frame rate.
     const shareX = 1 - Math.exp(-CAMERA.followX * seconds);
-    const shareY = 1 - Math.exp(-CAMERA.followY * seconds);
+    // After a deep fall, the view has to hurry. Otherwise, nobody sees where they land.
+    const hurry = clamp((fallSpeed - MOVE.takeoffSpeed) / CAMERA.fastFall, 0, 1);
+    const followY = CAMERA.followY + (CAMERA.followFall - CAMERA.followY) * hurry;
+    const shareY = 1 - Math.exp(-followY * seconds);
     this.x += (target.x - this.x) * shareX;
     this.y += (target.y - this.y) * shareY;
     this.ahead += (walking * CAMERA.lookAhead - this.ahead) * shareX * 0.4;

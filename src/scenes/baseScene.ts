@@ -7,6 +7,7 @@ export const SCENES = {
   title: 'Title',
   starMap: 'StarMap',
   travel: 'Travel',
+  flight: 'Flight',
   landing: 'Landing',
   surface: 'Surface',
   ending: 'Ending',

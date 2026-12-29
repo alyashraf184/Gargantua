@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
-import { MOVE } from '../config/tuning';
-import { drawAstronaut, PAINTED_SUIT, WIRE_SUIT, type AstronautColors, type Pose } from '../art/astronaut';
+import { FLY, MOVE, SWIM } from '../config/tuning';
+import { drawAstronaut, PAINTED_SUIT, tilted, WIRE_SUIT, type AstronautColors, type Pose } from '../art/astronaut';
 import type { Point } from '../art/field';
 import { DEPTH, type ArtKit } from '../art/kit';
 import type { Explorer, ExplorerNews } from './explorer';
@@ -13,13 +13,34 @@ const SCARF_PIECE_LENGTH = 4.2;
 /** The share of its speed that the scarf keeps in a sixtieth of a second. */
 const SCARF_KEEPS = 0.9;
 
+/** Strokes per second: while floating, and how many more at full speed. */
+const STROKES = { floating: 0.45, more: 0.6 };
+/** How far the wings are open while the boots stand on a deck. */
+const WINGS_FOLDED = 0.3;
+/** The body leans this share of the way toward where it swims. */
+const LEANS = 0.82;
+
+/** Arms up, one small hop, and down again. Times in seconds, the height in pixels. */
+const CHEER = { seconds: 1.5, armsUp: 0.16, armsDown: 0.3, hopAt: 0.1, hopSeconds: 0.5, hop: 16 };
+/** How much stays of the shock of a hit after a second. It is gone after about a third of one. */
+const FLINCH_FADES = 9;
+/** Sinking to the ground takes a little less time than the last moment before the picture gets dark. */
+const FAINT_SECONDS = 0.48;
+/** In water or in the air, a body without strength sinks this far. */
+const FAINT_SINKS = 22;
+
+/** What the figure did in this frame that makes a sound. */
+export type FigureNews = 'step' | 'stroke' | undefined;
+
 /** What the figure needs to know besides where the explorer is. */
 export interface Doing {
   isScanning: boolean;
   /** 0 is standing, 1 is sitting down. */
   rest: number;
-  /** The wind, from 0 to 1. */
+  /** The wind, from 0 to 1. Below zero it blows to the left. */
   gust: number;
+  /** Right after a hit, the figure blinks: nothing can hurt it for a moment. */
+  isBlinking?: boolean;
 }
 
 /**
@@ -33,9 +54,12 @@ export class ExplorerView {
   private readonly painted: Phaser.Textures.CanvasTexture;
   private readonly honest: Phaser.Textures.CanvasTexture;
   private readonly images: Phaser.GameObjects.Image[];
-  private readonly pose: Pose;
+  private readonly pose: Required<Pose>;
   /** The scarf in world coordinates, so it lags behind when you move. */
   private readonly scarf: (Point & { oldX: number; oldY: number })[] = [];
+  /** Seconds since the arms went up. */
+  private cheeredFor = Infinity;
+  private fainting: Phaser.Tweens.Tween | undefined;
   /** Seconds since the figure was last painted. */
   private paintedAgo = Infinity;
   /** Length of the frame before this one. */
@@ -44,6 +68,7 @@ export class ExplorerView {
   constructor(
     private readonly kit: ArtKit,
     private readonly explorer: Explorer,
+    private readonly suit: AstronautColors = PAINTED_SUIT,
   ) {
     const { stage, scene } = kit;
     const width = PICTURE.width * SCALE;
@@ -70,6 +95,12 @@ export class ExplorerView {
       weight: Math.min(1, Math.max(0, (gravity - 0.55) / 1.6)),
       scan: 0,
       rest: 0,
+      swim: 0,
+      tilt: 0,
+      cheer: 0,
+      flinch: 0,
+      faint: 0,
+      wings: kit.terrain.sky ? WINGS_FOLDED : 0,
       time: 0,
       scarf: [],
     };
@@ -81,6 +112,48 @@ export class ExplorerView {
     for (const image of this.images) image.setVisible(false);
   }
 
+  /** That hurt! The figure bends its knees and its head snaps back for a moment. */
+  flinch(): void {
+    this.pose.squash = 0.9;
+    this.pose.flinch = 1;
+  }
+
+  /** Something went really well. The boots stay where they are, only the picture hops. */
+  cheer(): void {
+    this.cheeredFor = 0;
+  }
+
+  /** No hearts left. The figure sinks to the ground on its own, also while the game waits. */
+  fall(): void {
+    this.cheeredFor = Infinity;
+    this.fainting?.remove();
+    for (const image of this.images) image.setAlpha(1);
+    this.fainting = this.kit.scene.tweens.add({
+      targets: this.pose,
+      faint: 1,
+      squash: 0,
+      flinch: 0,
+      pace: 0,
+      scan: 0,
+      cheer: 0,
+      duration: this.kit.isStill() ? 1 : FAINT_SECONDS * 1000,
+      ease: 'Quad.easeIn',
+      onUpdate: () => {
+        this.place();
+        this.paint();
+      },
+    });
+  }
+
+  /** Awake again, and on both feet. */
+  standUp(): void {
+    this.fainting?.remove();
+    this.fainting = undefined;
+    this.pose.faint = 0;
+    this.place();
+    this.paint();
+  }
+
   /** The scarf must not stretch across the world when the explorer is moved. */
   resetScarf(): void {
     const { drawX: x, drawY: y } = this.explorer;
@@ -88,57 +161,84 @@ export class ExplorerView {
     for (let i = 0; i < SCARF_PIECES; i++) this.scarf.push({ x, y: y - 36, oldX: x, oldY: y - 36 });
   }
 
-  /** @returns true at the moment a boot touches the ground. */
-  update(seconds: number, news: ExplorerNews, { isScanning, rest, gust }: Doing): boolean {
+  /** @returns what just happened: a boot touched the ground, or the arms pushed the water back. */
+  update(seconds: number, news: ExplorerNews, { isScanning, rest, gust, isBlinking }: Doing): FigureNews {
     const { pose, explorer } = this;
     const { walker, body } = explorer;
-    const flying = walker.standingOn === null;
-    const pace = Math.min(1, Math.abs(walker.vx) / body.walkSpeed);
+    const { isFlying } = explorer;
+    // In thick air, the body moves just like under water.
+    const swimming = explorer.isSwimming || isFlying;
+    const jumping = walker.standingOn === null && !swimming;
+    const { across } = isFlying ? FLY : SWIM;
+    const speed = swimming ? Math.hypot(walker.vx, walker.vy) / across : Math.abs(walker.vx) / body.walkSpeed;
+    const pace = Math.min(1, speed);
     const toward = (now: number, goal: number, speed: number): number =>
       now + (goal - now) * (1 - Math.exp(-speed * seconds));
 
     pose.time += seconds;
-    pose.pace = toward(pose.pace, flying ? 0.2 : pace, 14);
-    pose.air = toward(pose.air, flying ? 1 : 0, flying ? 16 : 26);
+    pose.pace = toward(pose.pace, jumping ? 0.2 : pace, 14);
+    pose.air = toward(pose.air, jumping ? 1 : 0, jumping ? 16 : 26);
     pose.fall = toward(pose.fall, Math.max(-1, Math.min(1, walker.vy / MOVE.takeoffSpeed)), 10);
     pose.scan = toward(pose.scan, isScanning ? 1 : 0, 12);
     if (news.landingSpeed > MOVE.softLanding) pose.squash = Math.min(1, news.landingSpeed / 520);
     pose.squash = toward(pose.squash, 0, 9);
+    pose.flinch = toward(pose.flinch, 0, FLINCH_FADES);
+    this.cheeredFor += seconds;
+    const { armsUp, armsDown } = CHEER;
+    pose.cheer = smooth(Math.min(this.cheeredFor / armsUp, (CHEER.seconds - this.cheeredFor) / armsDown));
     pose.rest = toward(pose.rest, rest, 12);
+    pose.swim = toward(pose.swim, swimming ? 1 : 0, 10);
+    if (this.kit.terrain.sky) pose.wings = toward(pose.wings, isFlying ? 1 : WINGS_FOLDED, 9);
+    // 0 is up, half of pi is forward, and pi is straight down.
+    const heading = Math.atan2(Math.abs(walker.vx), -walker.vy);
+    pose.tilt = toward(pose.tilt, swimming ? heading * LEANS * pace : 0, swimming ? 6 : 14);
 
     // Light worlds give long, slow steps and heavy ones give short, quick steps.
     const cycleLength = 92 - pose.weight * 34;
     const before = pose.step;
-    if (!flying) pose.step = (pose.step + (Math.abs(walker.vx) * seconds) / cycleLength) % 1;
-    const stepped = !flying && pace > 0.15 && Math.floor(before * 2) !== Math.floor(pose.step * 2);
+    if (swimming) pose.step = (pose.step + (STROKES.floating + STROKES.more * pace) * seconds) % 1;
+    else if (!jumping) pose.step = (pose.step + (Math.abs(walker.vx) * seconds) / cycleLength) % 1;
+    const isHalfway = Math.floor(before * 2) !== Math.floor(pose.step * 2);
 
     this.moveScarf(seconds, gust);
     this.place();
+    const blink = this.kit.isStill() ? 0.55 : 0.6 + 0.4 * Math.sign(Math.sin(pose.time * 24));
+    for (const image of this.images) image.setAlpha(isBlinking ? blink : 1);
     this.paintedAgo += seconds;
     if (this.paintedAgo >= SHORTEST_PAINT) {
       this.paintedAgo = 0;
       this.paint();
     }
-    return stepped;
+    // Wings make no sound.
+    if (!isHalfway || jumping || isFlying) return undefined;
+    // In a stroke, only the half that pushes can be heard.
+    if (swimming) return pace > 0.5 && pose.step < 0.5 ? 'stroke' : undefined;
+    return pace > 0.15 ? 'step' : undefined;
   }
 
   /** Each piece keeps moving on its own and is then pulled back to its neighbor. */
   private moveScarf(seconds: number, gust: number): void {
     const { drawX, drawY, walker, body } = this.explorer;
     const { scarf, pose } = this;
+    // Air is no water, even if it carries the body.
+    const swim = this.kit.terrain.sky ? 0 : pose.swim;
     // Never zero, because the length of a frame is also used to divide.
     const dt = Math.max(1 / 1000, Math.min(seconds, 1 / 30));
     // The same flowing scarf at any frame rate.
-    const keep = SCARF_KEEPS ** (dt * 60) * (dt / this.lastFrame);
+    const keep = (SCARF_KEEPS - swim * 0.12) ** (dt * 60) * (dt / this.lastFrame);
     this.lastFrame = dt;
     const breeze = Math.sin(pose.time * 2.1) * 60 + Math.sin(pose.time * 5.3) * 45;
-    const isStill = this.kit.isStill();
-    const flutter = isStill ? 0 : 90 + gust * 520;
-    const wind = isStill ? 0 : breeze + gust * (620 + Math.sin(pose.time * 17) * 210);
+    // Without wind, or for less motion, it just hangs there.
+    const isStill = this.kit.isStill() || this.kit.planet.isAirless;
+    const flutter = isStill ? 0 : (90 + Math.abs(gust) * 520) * (1 - swim * 0.6);
+    const wind = isStill ? 0 : (breeze + gust * (620 + Math.sin(pose.time * 17) * 210)) * (1 - swim);
+    // Under water it floats, and almost weighs nothing.
+    const weight = body.gravity * 0.3 * (1 - swim * 1.08);
+    const neck = tilted({ x: -4, y: -35.5 }, pose.tilt);
     scarf.forEach((piece, i) => {
       if (i === 0) {
-        piece.x = drawX - walker.facing * (4 + pose.rest * 5);
-        piece.y = drawY - 35.5 + pose.squash * 7 + pose.rest * 12;
+        piece.x = drawX + walker.facing * (neck.x - pose.rest * 5);
+        piece.y = drawY + neck.y + pose.squash * 7 + pose.rest * 12;
         return;
       }
       const dx = (piece.x - piece.oldX) * keep;
@@ -146,7 +246,7 @@ export class ExplorerView {
       piece.oldX = piece.x;
       piece.oldY = piece.y;
       piece.x += dx + (wind - walker.facing * 130) * dt * dt * (i / 2);
-      piece.y += dy + (body.gravity * 0.3 + Math.sin(pose.time * 7 + i) * flutter) * dt * dt;
+      piece.y += dy + (weight + Math.sin(pose.time * 7 + i) * flutter) * dt * dt;
       const last = scarf[i - 1];
       const gapX = piece.x - last.x;
       const gapY = piece.y - last.y;
@@ -159,8 +259,10 @@ export class ExplorerView {
 
   private place(): void {
     const { drawX, drawY, walker } = this.explorer;
+    const { swim, pace, time, faint } = this.pose;
+    const bob = this.kit.isStill() ? 0 : Math.sin(time * 1.9) * 2.4 * swim * (1 - pace);
     for (const image of this.images) {
-      image.setPosition(drawX, drawY).setFlipX(walker.facing < 0);
+      image.setPosition(drawX, drawY + bob - this.hop + faint * swim * FAINT_SINKS).setFlipX(walker.facing < 0);
       image.setOrigin(
         walker.facing < 0 ? 1 - PICTURE.feetX / PICTURE.width : PICTURE.feetX / PICTURE.width,
         PICTURE.feetY / PICTURE.height,
@@ -168,9 +270,16 @@ export class ExplorerView {
     }
   }
 
+  /** How high the picture is above the boots right now. Nobody hops in the water, or with less motion. */
+  private get hop(): number {
+    const t = (this.cheeredFor - CHEER.hopAt) / CHEER.hopSeconds;
+    if (t <= 0 || t >= 1 || this.kit.isStill()) return 0;
+    return CHEER.hop * 4 * t * (1 - t) * (1 - this.pose.swim) * (1 - this.pose.air);
+  }
+
   private paint(): void {
     const amount = this.kit.stage.realityAmount;
-    if (amount < 1) this.redraw(this.painted, PAINTED_SUIT);
+    if (amount < 1) this.redraw(this.painted, this.suit);
     if (amount > 0) this.redraw(this.honest, WIRE_SUIT);
   }
 
@@ -182,4 +291,9 @@ export class ExplorerView {
     drawAstronaut(context, this.pose, colors);
     texture.refresh();
   }
+}
+
+function smooth(value: number): number {
+  const t = Math.min(1, Math.max(0, value));
+  return t * t * (3 - 2 * t);
 }

@@ -1,6 +1,6 @@
 import { COMFORT } from '../config/tuning';
-import type { Planet } from '../data/types';
-import { placeAt, stepComfort, type Place } from '../logic/comfort';
+import type { Hazard } from '../data/types';
+import { stepComfort, type Place } from '../logic/comfort';
 
 /** How comfortable the explorer is right now. */
 export class Suit {
@@ -9,17 +9,20 @@ export class Suit {
   place: Place = 'safe';
   private hasWarned = false;
 
-  /** @param warn called once each time the level gets low. */
+  /**
+   * @param warn called once each time the level gets low.
+   * @param protection how many times longer the suit lasts than without any upgrade
+   */
   constructor(
-    private readonly planet: Planet,
+    private readonly hazard: Hazard,
     private readonly warn: () => void,
+    private readonly protection = 1,
   ) {}
 
   /** @returns true once the suit has had enough. */
-  update(seconds: number, x: number, y: number): boolean {
-    const { layout, hazard } = this.planet;
-    this.place = placeAt(layout, x, y);
-    this.level = stepComfort(this.level, this.place, hazard, seconds);
+  update(seconds: number, place: Place): boolean {
+    this.place = place;
+    this.level = stepComfort(this.level, place, this.hazard, seconds, this.protection);
 
     const isLow = this.level < COMFORT.warnBelow;
     if (isLow && !this.hasWarned && this.place !== 'safe') {
