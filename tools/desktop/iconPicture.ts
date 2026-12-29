@@ -4,7 +4,8 @@ import { paintPlanet } from '../../src/art/planetDisc';
 /** Paints the program's icon: the explorer in front of a banded planet. */
 
 const LOOKING: Pose = {
-  step: 0, pace: 0, air: 0, fall: 0, squash: 0, weight: 0, scan: 0, rest: 0, time: 1,
+  step: 0, pace: 0, air: 0, fall: 0, squash: 0, weight: 0, scan: 0, rest: 0, swim: 0, tilt: 0, wings: 0,
+  time: 1,
   scarf: [{ x: -4, y: -36 }, { x: -11, y: -37 }, { x: -18, y: -35 }, { x: -25, y: -37 }, { x: -32, y: -35 }],
 };
 

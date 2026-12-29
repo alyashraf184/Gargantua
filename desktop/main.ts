@@ -34,7 +34,10 @@ function start(): void {
   const folder = path.join(import.meta.dirname, 'game');
   protocol.handle(SCHEME, (request) => gameFile(request, folder));
   lockDown();
-  ipcMain.on('quit', () => app.quit());
+  // Only our own page may close the program.
+  ipcMain.on('quit', ({ senderFrame }) => {
+    if (senderFrame?.url === HOME) app.quit();
+  });
   window = openWindow();
 }
 
@@ -76,9 +79,11 @@ function openWindow(): BrowserWindow {
   const { webContents } = game;
 
   game.once('ready-to-show', () => game.show());
-  webContents.on('before-input-event', (event, { type, key, alt }) => {
+  webContents.on('before-input-event', (event, { type, key, alt, isAutoRepeat }) => {
     if (type !== 'keyDown' || !(key === 'F11' || (key === 'Enter' && alt))) return;
     event.preventDefault();
+    // Holding the key down would switch back and forth all the time.
+    if (isAutoRepeat) return;
     game.setFullScreen(!game.isFullScreen());
   });
 

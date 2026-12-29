@@ -1,6 +1,6 @@
 import { flipFuses, FuseV1Options, FuseVersion } from '@electron/fuses';
 import { packager } from '@electron/packager';
-import { cp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 /**
@@ -18,6 +18,8 @@ const { version, description, devDependencies } = JSON.parse(await readFile('pac
 
 await rm(`${PARTS}/game`, { recursive: true, force: true });
 await cp('dist', `${PARTS}/game`, { recursive: true });
+// This picture is only for links to the website.
+await rm(`${PARTS}/game/preview.jpg`, { force: true });
 const about = { name: 'gargantua', productName: 'Gargantua', version, description, type: 'module', main: 'main.js' };
 await writeFile(`${PARTS}/package.json`, JSON.stringify(about));
 
@@ -33,6 +35,7 @@ const [folder] = await packager({
   asar: true,
   prune: false,
   overwrite: true,
+  appCopyright: `Gargantua, ${new Date().getFullYear()}`,
   win32metadata: { FileDescription: 'Gargantua', ProductName: 'Gargantua', CompanyName: 'Gargantua' },
 });
 if (!folder) throw new Error('The program could not be packed.');
@@ -52,6 +55,16 @@ await flipFuses(program, {
   [FuseV1Options.GrantFileProtocolExtraPrivileges]: false,
 });
 
-await cp('node_modules/phaser/LICENSE.md', path.join(folder, 'LICENSE.phaser.md'));
+/*
+ * The browser inside of the program brings its own words in more than 50 languages, for
+ * windows that the game never opens. English is enough, and it saves a lot of space.
+ */
+const languages = path.join(folder, 'locales');
+const spare = (await readdir(languages)).filter((file) => file.endsWith('.pak') && file !== 'en-US.pak');
+for (const file of spare) await rm(path.join(languages, file));
+
+// The names and licenses of everybody whose work is in the game. The two other license
+// files in this folder belong to Electron, the browser around it.
+await cp('dist/licenses.txt', path.join(folder, 'LICENSES.gargantua.txt'));
 await rm(PARTS, { recursive: true });
 console.log(`Done. Double-click ${program}`);

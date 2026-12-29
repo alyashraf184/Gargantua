@@ -5,6 +5,7 @@
     "moduleResolution": "NodeNext",
     "types": ["node", "electron"],
     "verbatimModuleSyntax": false,
+    "allowImportingTsExtensions": false,
     "noEmit": false,
     "rootDir": ".",
     "outDir": "../release/parts"

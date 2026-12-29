@@ -1,5 +1,16 @@
 import type { Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { licenses } from './tools/build/licenses.ts';
+import { linkPreview } from './tools/build/linkPreview.ts';
+
+/**
+ * The full web address of the folder where index.html is. If the game moves, change it here.
+ *
+ * With it, chat programs show a picture next to a link to the game. If it is empty, they
+ * only show the title and the description. Nothing else depends on it.
+ * (A shop like itch.io makes this card from your page there. Then leave it empty.)
+ */
+const SITE_URL: string = 'https://alyashraf184.github.io/gargantua/';
 
 /**
  * A Content Security Policy is a list of rules the browser enforces for us.
@@ -35,10 +46,10 @@ function contentSecurityPolicy(): Plugin {
 export default defineConfig({
   // Relative paths, so the build also works from a sub-folder on a website.
   base: './',
-  plugins: [contentSecurityPolicy()],
+  plugins: [contentSecurityPolicy(), linkPreview(SITE_URL), licenses()],
   build: {
     // Phaser itself is large. This only silences a warning about its size.
-    chunkSizeWarningLimit: 2000,
+    chunkSizeWarningLimit: 3000,
   },
   test: {
     include: ['tests/**/*.test.ts'],
