@@ -24,7 +24,11 @@ export async function sayClosingLine(stage: Stage): Promise<void> {
 /** The credits stay until the player is ready to go back. */
 export function rollCredits(stage: Stage): Promise<void> {
   return new Promise((done) => {
-    const back = button('Back to the star map', done, 'button button--main');
+    const leave = (): void => {
+      stage.app.audio.play('close');
+      done();
+    };
+    const back = button('Back to the star map', leave, 'button button--main');
     openStageMenu(
       stage,
       el(

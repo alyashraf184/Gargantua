@@ -46,7 +46,7 @@ export async function lastScan(stage: Stage): Promise<void> {
   let progress = 0;
   await director.play((seconds) => {
     progress = clamp01(
-      progress + (input.isHeld ? seconds / SCAN.seconds : -seconds / SCAN.emptySeconds),
+      progress + (input.isHeld ? seconds / ENDING.scanSeconds : -seconds / SCAN.emptySeconds),
     );
     drawRing(ring, progress);
     app.audio.setLoop('scan', progress);

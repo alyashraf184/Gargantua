@@ -87,7 +87,7 @@ export async function lookThrough(stage: Stage): Promise<void> {
   removeLabels();
 }
 
-/** The names of the three real stars. They stick to their stars as those glide. */
+/** The names of the real stars. They stick to their stars as those glide. */
 function starLabels(): {
   element: HTMLElement;
   place(bend: number): void;

@@ -41,7 +41,7 @@
   color: #fbeedd;
 }
 
-/* Above the three real stars, so that no word covers them. */
+/* Above the real stars, so that no word covers them. */
 .ending-words--closing {
   top: 92px;
   gap: 8px;
@@ -134,7 +134,7 @@
   top: -1.2em;
   display: flex;
   flex-direction: column;
-  width: 260px;
+  width: 340px;
   font-size: 0.84em;
   line-height: 1.35;
   text-shadow: 0 0 5px var(--night), 0 0 10px var(--night), 0 0 18px var(--night);
@@ -151,7 +151,7 @@
 }
 
 .star-label--left {
-  left: -286px;
+  left: -366px;
   align-items: flex-end;
   text-align: right;
 }
@@ -169,7 +169,7 @@
 
 /* ---- Credits ---- */
 
-/* A column on the right. The three real stars keep shining next to it. */
+/* A column on the right. The real stars keep shining next to it. */
 .credits {
   position: absolute;
   inset: 0 56px 0 auto;

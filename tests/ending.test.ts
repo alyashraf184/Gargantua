@@ -8,6 +8,7 @@ import { captionAt, CAPTIONS, revealAt } from '../src/logic/endingStory';
 import { seenPlaceOf } from '../src/logic/lens';
 import { countAllTargets } from '../src/logic/progress';
 import { Director } from '../src/space/ending/director';
+import { MOST_LAMPS } from '../src/space/deepFieldGlsl';
 import { NAMED_STARS } from '../src/space/ending/namedStars';
 
 const middle = { x: VIEW.width / 2, y: VIEW.height / 2 };
@@ -68,9 +69,19 @@ describe('the last look', () => {
   });
 });
 
-describe('the three real stars', () => {
-  it('are the Sun and the two stars the player has visited', () => {
-    expect(NAMED_STARS.map(({ name }) => name)).toEqual(['The Sun', 'TRAPPIST-1', '55 Cancri']);
+describe('the real stars', () => {
+  it('are the Sun and every star that the player has visited', () => {
+    expect(NAMED_STARS.map(({ name }) => name)).toEqual(['The Sun', ...SYSTEMS.map(({ name }) => name)]);
+    expect(NAMED_STARS.length).toBeLessThanOrEqual(MOST_LAMPS);
+  });
+
+  it('have enough room for their names', () => {
+    for (const star of NAMED_STARS) {
+      for (const other of NAMED_STARS) {
+        if (other === star || other.labelSide !== star.labelSide) continue;
+        expect(Math.abs(other.y - star.y), `${star.name} and ${other.name}`).toBeGreaterThan(85);
+      }
+    }
   });
 
   it('are truly behind the dark circle', () => {
@@ -161,10 +172,13 @@ describe('the final card', () => {
   });
 
   it('gets its comparison right', () => {
+    const [, km] = /about (\d+) km/.exec(FINALE.compare) ?? [];
     for (const system of SYSTEMS) {
+      // The black hole is farther away than every star in the game, by at least this much.
       const ratio = NEAREST_BLACK_HOLE_LIGHT_YEARS / system.distanceLightYears.value;
-      expect(FINALE.compare).toContain(`about ${Math.round(ratio)} km`);
+      expect(Math.round(ratio)).toBeGreaterThanOrEqual(Number(km));
     }
+    expect(Number(km)).toBeGreaterThan(5);
   });
 
   it('says that it does not count', () => {

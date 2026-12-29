@@ -14,7 +14,7 @@ export const CAPTIONS: readonly Caption[] = [
   { from: 10, to: 17, text: 'Something ahead gives off no light at all.' },
   { from: 23, to: 31, text: 'You only notice it because the stars around it look wrong.' },
   { from: 37, to: 45, text: 'It bends their light. Every glowing ring is a star hiding behind the dark.' },
-  { from: 51, to: 58, text: 'Two of them are old friends. You have stood under their light.' },
+  { from: 51, to: 58, text: 'Some of them are old friends. You have stood under their light.' },
   { from: 64, to: 70, text: 'It is so quiet here.' },
 ];
 
@@ -35,7 +35,7 @@ export interface RevealState {
   rings: number;
   /** The wireframe of what is left of Gargantua. */
   wire: number;
-  /** The names of the three real stars. */
+  /** The names of the real stars. */
   labels: number;
 }
 

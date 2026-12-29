@@ -1,10 +1,11 @@
+import { SYSTEMS } from './systems';
 import type { Source, Tag } from './types';
 
 /**
  * The bonus entry at the very end of the game, and where its facts come from.
  *
- * It lives apart from planets.ts on purpose. It is not a planet, and it does
- * not count toward the scans.
+ * It lives apart from the planets on purpose. It is not a planet, and it does not
+ * count toward the scans.
  */
 
 export const FINALE_SOURCES: Readonly<Record<string, Source>> = {
@@ -37,7 +38,7 @@ export interface FinalePart {
 
 export interface Finale {
   title: string;
-  /** Said openly, so nobody goes looking for a sixteenth scan. */
+  /** Said openly, so nobody goes looking for one more scan. */
   countNote: string;
   measured: FinalePart;
   imagined: FinalePart;
@@ -48,26 +49,26 @@ export interface Finale {
 /** Light-years from Earth to the nearest known black hole, as of December 2026. */
 export const NEAREST_BLACK_HOLE_LIGHT_YEARS = 650;
 
+const longestTrip = Math.max(...SYSTEMS.map(({ distanceLightYears }) => distanceLightYears.value));
+
 export const FINALE: Finale = {
   title: 'Gargantua',
   countNote: 'A bonus entry. It does not count toward your discoveries.',
   measured: {
     tag: 'measured',
     story: [
-      'Black holes are real. They are places where gravity pulls so hard that not even light gets out.',
-      'Telescopes have imaged the glowing ring around two real black holes.',
-      `As of December 2026, the nearest black hole we know of is Gaia BH21, about ${NEAREST_BLACK_HOLE_LIGHT_YEARS} light-years away.`,
+      'Black holes are real. Gravity pulls so hard there that not even light gets out, and telescopes have imaged the glowing ring around two of them.',
+      `As of December 2026, the nearest one we know of is Gaia BH21, about ${NEAREST_BLACK_HOLE_LIGHT_YEARS} light-years away.`,
     ],
     sources: ['esoM87', 'esoSgrA', 'esaGaia', 'mazeh2026'],
   },
   imagined: {
     tag: 'imagined',
     story: [
-      'This one. We made Gargantua up, right down to the way it bends the light.',
+      'This one. We made Gargantua up.',
       'No black hole is known near these planets.',
     ],
     sources: [],
   },
-  compare:
-    'If the way from Earth to these planets were a 1 km walk, Gaia BH21 would be about 16 km down the road.',
+  compare: `If your longest trip from Earth were a 1 km walk, Gaia BH21 would be about ${Math.round(NEAREST_BLACK_HOLE_LIGHT_YEARS / longestTrip)} km down the road.`,
 };

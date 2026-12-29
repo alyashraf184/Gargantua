@@ -13,6 +13,9 @@ import { crossfade } from '../crossfade';
 import { DriftingMotes } from './driftingMotes';
 import { showWords, type Stage } from './stage';
 
+/** How much faster the time goes for somebody who has seen all of this before. */
+const HURRY = 14;
+
 /** The calm flight toward the dark. It cannot go wrong. */
 export async function fly(stage: Stage): Promise<void> {
   const { app, director } = stage;
@@ -22,8 +25,12 @@ export async function fly(stage: Stage): Promise<void> {
   let picture: number | undefined;
   let before = 0;
   let lastSound = -1;
+  let seconds = 0;
+  let isHurrying = false;
 
-  await director.playFor(ENDING.flightSeconds, (seconds) => {
+  await director.play((passed) => {
+    isHurrying ||= app.save.endingSeen && app.keys.takePress('skip');
+    seconds = Math.min(ENDING.flightSeconds, seconds + passed * (isHurrying ? HURRY : 1));
     // Reduced motion can be switched on in the pause menu, so ask every time.
     if (stage.isStill) {
       const next = stillPictureAt(seconds);
@@ -35,7 +42,7 @@ export async function fly(stage: Stage): Promise<void> {
     }
     before = seconds;
 
-    tellStory(seconds);
+    tellStory(isHurrying ? ENDING.flightSeconds : seconds);
     // The farewell of the cello needs to be heard, so only the very last part of
     // the way is quiet. Once per second is enough.
     if (Math.floor(seconds) !== lastSound) {
@@ -44,6 +51,7 @@ export async function fly(stage: Stage): Promise<void> {
       const quiet = ramp(seconds, flightSeconds - hushSeconds, flightSeconds);
       app.audio.setAmbienceLevel(between(1, ENDING.quietLevel, quiet), 1.5);
     }
+    return seconds >= ENDING.flightSeconds;
   });
 }
 
@@ -88,7 +96,9 @@ function followStory(stage: Stage): (seconds: number) => void {
     ? [el('p', { text: 'Sit back. The view changes slowly, all by itself.' })]
     : [
         el('p', { text: 'Steer gently with the arrow keys or WASD.' }),
-        el('p', { className: 'soft', text: 'There is nothing to crash into, and you cannot fall in.' }),
+        stage.app.save.endingSeen
+          ? el('p', { className: 'soft' }, 'You know the way. ', el('kbd', { text: 'Enter' }), ' takes you there faster.')
+          : el('p', { className: 'soft', text: 'There is nothing to crash into, and you cannot fall in.' }),
       ];
   let hide: (() => void) | undefined = showWords(stage, 'ending-words--low', ...hint);
   let current: string | undefined = 'hint';
