@@ -1,0 +1,32 @@
+# Add a planet
+
+If the new planet uses a landscape we already have (they are listed under `terrain` in
+`src/data/types.ts`), you only touch the folder `src/data`:
+
+1. **Copy a planet** from `src/data/planets/` that is close to what you want, for example
+   `trappist1h.ts`, and give the copy a new `id`, `name` and `visitOrder`.
+2. **Fill in the real numbers** (mass, radius, year, orbit, temperature). Each one
+   needs a source. Add new sources to `src/data/sources.ts`.
+   Gravity and jump height are calculated for you.
+3. **New star?** Add it to `src/data/systems.ts` as well.
+4. **Shape the land** with `corners`, from left to right. Two corners with the same
+   x make a cliff. Keep steps lower than the jump height: about 157 pixels at
+   0.82 g, 224 at 0.57 g and 56 at 2.27 g.
+5. **Write five scan targets.** Three `easy` ones and two to `explore`. Every
+   target needs a tag: `measured`, `theory` or `imagined`. For `look`, pick one of
+   the pictures listed under `TargetLook` in `src/data/types.ts`.
+6. **Place five singing stones** (`stones`) and write a few `thoughts`: short lines that
+   the explorer thinks at a certain place.
+7. **Add it to the `PLANETS` list** in `src/data/planets/index.ts`. Now the planet works,
+   and it is calm.
+8. **Make it dangerous**, if you like. Copy a file in `src/data/adventures/` for the
+   creatures, the shards, the mission and the words on its map card (`brief`), and one in
+   `src/data/flights/` for the way there. Add each of them to the `index.ts` next to it.
+
+Then run `npm test`. It tells you if a tag or a source is missing, if an id is
+used twice, if a target cannot be reached, if a spot would trap the player, or if the
+mission is too hard for the robots. The star map, the landing, the logbook and the ending
+pick up the new planet on their own.
+
+A new kind of landscape or a new picture for a target does need code. Copy a file
+in `src/art/worlds/` or `src/art/targets/` and add it to the `index.ts` next to it.

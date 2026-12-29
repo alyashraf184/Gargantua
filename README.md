@@ -1,207 +1,230 @@
 # Gargantua
 
-**[Play it in your browser](https://alyashraf184.github.io/gargantua/)** (free, with a keyboard)
+**Nine real planets. One small ship. And nobody there to say: be careful!**
 
-A 2D adventure about nine real planets around other stars. You fly a small ship
-through asteroids and comets, land, explore, dodge creatures and flares, finish
-missions, build better gear, scan things and fill a logbook.
+[![Tests and publishing](https://github.com/alyashraf184/Gargantua/actions/workflows/publish.yml/badge.svg)](https://github.com/alyashraf184/Gargantua/actions/workflows/publish.yml)
 
-The special part is a button called **Reality View**. It shows which parts of a
-world were really measured, which are theory, and which we simply made up. It is also
-your best trick: while it is on, imagined creatures cannot hurt you. Real dangers still can.
+### [▶ Play it now in your browser](https://alyashraf184.github.io/Gargantua/)
 
-Nothing you find is ever lost. If you run out of hearts, you wake up at the last
-stone you touched. And if you only want to look around in peace, switch on
-**Calm mode** in the settings: then nothing can hurt you.
+Free, nothing to install, no account. You need a computer with a keyboard.
 
-## Play it as a Windows program
+[![The title screen: an explorer and a small ship on a striped hill, watching a red star rise](docs/screenshots/title.jpg)](https://alyashraf184.github.io/Gargantua/)
 
-Double-click this file:
+Gargantua is a 2D adventure about planets that really exist around other stars. You steer a small
+ship through asteroid fields, land it yourself, and go exploring on foot. Every planet has its own
+dangers, its own creatures, and a broken old machine that needs your help.
+
+- [What makes it special](#what-makes-it-special)
+- [The nine planets](#the-nine-planets)
+- [How to play](#how-to-play)
+- [Controls](#controls)
+- [Run it yourself](#run-it-yourself)
+- [How the project is built](#how-the-project-is-built)
+- [Where the facts come from](#where-the-facts-come-from)
+- [Privacy and safety](#privacy-and-safety)
+- [Known limits](#known-limits)
+
+## What makes it special
+
+Press **R** and the world tells you the truth. **Reality View** shows what was really **measured**,
+what is only a **theory**, and what we simply **imagined**.
+
+| The world as you see it | The same place in Reality View |
+|---|---|
+| ![A striped orange landscape with a weather station and flying moths](docs/screenshots/reality-off.jpg) | ![The same place as a dark wireframe with labels: measured, theory, imagined](docs/screenshots/reality-on.jpg) |
+
+It is also your best trick. While it is on, imagined creatures cannot hurt you. But imagined
+platforms cannot carry you either, and real dangers do not care.
+
+## The nine planets
+
+<table>
+<tr>
+<td width="33%" valign="top"><img src="docs/screenshots/trappist-1e.jpg" alt="An explorer between crystals under a low red sun"><br><b>TRAPPIST-1 e</b>, <i>the twilight strip</i><br>Stun crawlers and hide from sudden flares of the star</td>
+<td width="33%" valign="top"><img src="docs/screenshots/trappist-1h.jpg" alt="An explorer in front of a turtle with a glacier on its back"><br><b>TRAPPIST-1 h</b>, <i>the quiet ice</i><br>Ride geysers, cross thin ice, and meet a giant turtle</td>
+<td width="33%" valign="top"><img src="docs/screenshots/trappist-1g.jpg" alt="A tree full of lost kites above a green stormy land"><br><b>TRAPPIST-1 g</b>, <i>the endless storm</i><br>Wait for a gust, then jump with it</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/screenshots/trappist-1f.jpg" alt="An explorer swims toward a sunken lighthouse"><br><b>TRAPPIST-1 f</b>, <i>the hidden ocean</i><br>Dive below the ice and watch your air</td>
+<td width="33%" valign="top"><img src="docs/screenshots/trappist-1b.jpg" alt="A huge sail throws a shadow in blinding light"><br><b>TRAPPIST-1 b</b>, <i>the bare rock</i><br>Stay in shade that moves</td>
+<td width="33%" valign="top"><img src="docs/screenshots/55-cancri-e.jpg" alt="A furnace worm attacks next to a stone shelter"><br><b>55 Cancri e</b>, <i>the furnace</i><br>Climb faster than the lava rises</td>
+</tr>
+<tr>
+<td width="33%" valign="top"><img src="docs/screenshots/lhs-1140-b.jpg" alt="A great ray flies away from a tower with three bells"><br><b>LHS 1140 b</b>, <i>the bull's-eye ocean</i><br>Hop between drifting ice floes</td>
+<td width="33%" valign="top"><img src="docs/screenshots/lp-791-18-d.jpg" alt="A calm woolly ash ram with golden horns"><br><b>LP 791-18 d</b>, <i>the restless one</i><br>Fly up volcanic chimneys and outrun the ash</td>
+<td width="33%" valign="top"><img src="docs/screenshots/hd-189733-b.jpg" alt="An explorer flies in front of a storm eel above blue clouds"><br><b>HD 189733 b</b>, <i>the blue storm</i><br>No ground at all: fly through a storm of glass</td>
+</tr>
+</table>
+
+## How to play
+
+**The goal:** finish the missions on all nine planets, or find all 45 discoveries. Either way,
+something new appears on the star map.
+
+| 1. Choose a planet | 2. Fly there |
+|---|---|
+| ![The star map with nine planets and a card about the next mission](docs/screenshots/map.jpg) | ![The ship flies into a tunnel of asteroids, chased by a pink space jelly](docs/screenshots/flight.jpg) |
+| The card shows the mission, its dangers and the reward. | Dodge asteroids, comets and jellies that love your warm engine. |
+
+| 3. Land | 4. Get better gear |
+|---|---|
+| ![The ship sinks toward a green planet with its engine on](docs/screenshots/landing.jpg) | ![The workshop with eight upgrades and four scarves](docs/screenshots/workshop.jpg) |
+| Turn the ship, fire the engine, and touch down softly. | Collect crystal shards and spend them in the workshop. |
+
+A few things worth knowing on the ground:
+
+- **Hearts:** you start with five. Without any left, you wake up at the last singing stone you
+  touched. Nothing you found is ever lost.
+- **Pulse:** a flash of light that makes creatures dizzy. Nobody gets killed in this game.
+- **Energy:** the pulse and Reality View use it up. It comes back by itself.
+- **Heat, cold and air:** your suit can only take so much. Look for shade, warmth or air bubbles.
+- **Medals:** every planet has four, for a clean flight, no scratch, a fast time and all shards.
+  Finished missions can be played again.
+
+Everything you scan goes into your logbook, with links to the research behind it.
+
+![A logbook page with measured numbers and links to their sources](docs/screenshots/logbook.jpg)
+
+**Want peace and quiet?** Switch on *Calm mode* in the settings. Then nothing can hurt you, and you can
+just explore. There are also settings for larger text, reduced motion, an autopilot for flying and
+landing, and separate volumes for music and sounds.
+
+## Controls
+
+| On foot | Keys |
+|---|---|
+| Walk | A and D, or ← and → |
+| Jump (hold it to go higher) | Space |
+| Scan, repair, or board the ship | Hold E |
+| Stun pulse | F or Q |
+| Reality View | R |
+| Logbook, or read more about a new discovery | L |
+| Swim, or fly where there is no ground | Space for up, S for down |
+| Jetpack, once you have built it | Space again in the air, and hold it |
+| Fly home after a finished mission | Enter |
+| Pause | Esc |
+
+| In the ship | Keys |
+|---|---|
+| Steer during the flight | W, A, S and D, or the arrow keys |
+| Pulse, Reality View | F, R |
+| Landing: turn the ship | A and D, or ← and → |
+| Landing: fire the engine | W, ↑ or Space |
+| Skip a flight or landing you already know | Enter |
+
+Menus work with the mouse, the arrow keys and Tab.
+
+## Run it yourself
+
+You need [Node.js](https://nodejs.org) 22.18 or newer. It runs the tools that turn the code into a game.
 
 ```
-release\Gargantua-win32-x64\Gargantua.exe
-```
-
-It fills the whole screen and the music starts at once. Leave with the **Quit** button
-on the title screen or with Alt+F4. F11 switches between fullscreen and a window.
-
-The `release` folder is not part of git, because it is large and can be made again at
-any time: run `npm install` once and then `npm run app`. The very first time this
-downloads Electron, the browser inside the program, so it needs the internet.
-
-Good to know:
-
-- **Keep the .exe in its folder.** It needs the files next to it. To start it from
-  somewhere else, make a shortcut. To give it to a friend, share the whole folder.
-- **Windows may warn you** if the program was downloaded or copied from another
-  computer. It has no signature, a kind of digital stamp that developers have to buy.
-- **It has its own saved game.** What you find in the browser version stays there.
-
-## Run it in the browser
-
-You need [Node.js](https://nodejs.org) 22.18 or newer. Node.js runs the tools that
-turn our code into a web page. Open a terminal in this folder, then:
-
-```
+git clone https://github.com/alyashraf184/Gargantua.git
+cd Gargantua
 npm install
 npm run dev
 ```
 
-`npm install` downloads the tools listed in `package.json`. You only need it once.
-`npm run dev` starts the game on your own computer and prints a link, usually
-http://localhost:5173. The page updates by itself whenever you save a file.
+The last command prints a link, usually http://localhost:5173. Open it in your browser. The page
+updates by itself whenever you save a file.
 
 | Command | What it does |
 |---|---|
 | `npm run dev` | Starts the game for working on it |
 | `npm test` | Runs the fast tests of the rules, the data and the texts |
-| `npm run playtest` | A robot plays the whole game in Chrome with real key presses, from New Game to the credits, and two planets in calm mode. Takes about an hour |
-| `npm run playtest:show` | The same, but you can watch it |
-| `npm run build` | Makes the finished game in the `dist` folder |
-| `npm run preview` | Shows that finished game |
-| `npm run app` | Makes the Windows program in the `release` folder |
-| `npm run icon` | Paints the icon of the program again |
+| `npm run typecheck` | Looks for mistakes in the code without running it |
+| `npm run playtest` | A robot plays the whole game in a real Chrome window. Takes about an hour |
+| `npm run playtest:show` | The same, but you can watch |
+| `npm run build` | Makes the finished web page in the `dist` folder |
+| `npm run preview` | Shows that finished page |
+| `npm run app` | Makes a Windows program in the `release` folder |
 
-The `dist` folder is everything a website needs. It is made of plain files, so any
-simple web host can serve it. Opening `dist/index.html` with a double click does
-not work, because browsers only load game code from a web address.
+<details>
+<summary><b>More about the Windows program</b></summary>
 
-## Controls
+After `npm run app`, double-click `release\Gargantua-win32-x64\Gargantua.exe`. The game fills the
+whole screen. F11 switches to a window, and the Quit button or Alt+F4 closes it.
 
-| | Keys |
+- Keep the .exe in its folder, because it needs the files next to it. To share it, share the whole folder.
+- Windows may warn about it on other computers, because it has no paid digital signature.
+- It has its own saved game, separate from the one in your browser.
+
+</details>
+
+## How the project is built
+
+All pictures, all sounds and all the music are made by code. There is not one image or sound file in the game.
+
+| Tool | What it does here |
 |---|---|
-| Walk | A and D, or the left and right arrows |
-| Jump | Space (W and the up arrow work too). Hold it to go higher |
-| Fly with the jetpack, once you have built it | Space again in the air, and hold it |
-| Swim, or fly where there is no ground | Space for up, S for down (the arrows work too) |
-| Scan, repair something, or board the ship | Hold E |
-| Read more about what you just scanned, or open the logbook | L |
-| Fly home after a finished mission | Enter |
-| Reality View | R |
-| Stun pulse | F or Q |
-| Pause | Esc |
-| Sit down and enjoy the view | Press nothing for a moment |
-| Flying: steer the ship | W, A, S and D, or the arrows |
-| Flying: pulse against small rocks, and Reality View | F and R |
-| Flying and landing: skip a way you already know | Enter |
-| Landing: turn the ship | A and D, or the left and right arrows |
-| Landing: fire the engine | W, the up arrow or Space |
-
-Crystal shards are the money of this game. Spend them in the **Workshop** on the star map.
-Every planet has four medals to win, and a finished mission can be played again from the map.
-The game ends after all nine missions, or after all 45 discoveries. You choose the way.
-
-Menus work with the mouse, the arrow keys and Tab. The settings have three
-volumes (everything, music, sounds), full screen, reduced motion, larger text, an autopilot,
-calm mode, and a way to erase the saved game.
-
-## How the project is organized
+| [Phaser 4](https://phaser.io) | Draws the game |
+| [TypeScript](https://www.typescriptlang.org) | JavaScript that catches mistakes while you write |
+| [Vite](https://vite.dev) | Turns the code into a web page |
+| [Vitest](https://vitest.dev) and [Playwright](https://playwright.dev) | Run the tests and the robot that plays the game |
+| [Electron](https://www.electronjs.org) | Turns the web page into a Windows program |
 
 ```
 src/
-  data/      The planets, their texts and their sources. Plain facts, no code.
-             planets/ has the calm side of each planet, adventures/ its dangers
-             and its mission, and flights/ the way there.
-  logic/     The rules: gravity, walking, landing, saving, scan progress.
-             adventure/ has creatures, storms and missions, flight/ the asteroids.
-             No pictures and no keyboard in here, so tests can check everything.
-  config/    Every number that changes how the game feels. One file for the calm
-             game, one for the dangers, and one for flying.
+  data/      The planets, missions, flights, texts and sources. Plain facts, no code.
+  logic/     The rules: walking, creatures, storms, landing, saving. No pictures in here.
+  config/    Every number that changes how the game feels.
   scenes/    One file per screen. They connect the other parts.
-  surface/   Walking around on a planet: camera, scanning, Reality View, missions.
+  surface/   Walking around on a planet.
   flight/    What you see and hear on the way to a planet.
   landing/   Flying down to a planet.
-  space/     The star map, traveling and the ending.
-  art/       Paints everything with code. worlds/ has one file per landscape,
-             targets/ one per thing you can scan, adventure/ everything dangerous.
-  audio/     Makes every sound with code. music/pieces/ has the notes of each piece.
-  ui/        Menus, cards and the logbook, as normal web page parts.
+  space/     The star map and the ending.
+  art/       Paints everything.
+  audio/     Makes every sound and plays the music.
+  ui/        Menus, cards and the logbook.
   input/     The keyboard.
   styles/    Colors, sizes and layout of the menus.
-desktop/     The Windows program: a window around the finished game.
-tests/       Fast tests. Some of them are robots that play every mission and every
-             flight, a careful one and a careless one.
-tools/       playtest/ lets the same robots play the game in a real browser.
-             desktop/ packs the Windows program and paints its icon.
+desktop/     The window for the Windows program.
+tests/       Fast tests. Robots finish every mission and every flight in here.
+tools/       The robot for the real browser, and helpers for building.
+docs/        Guides and the pictures on this page.
 ```
 
-The most useful idea in here: **rules, data and pictures are kept apart.** That is
-why a test can play a whole mission in a second, and why a new planet needs no new
-code.
+The most useful idea: **rules, data and pictures are kept apart.** That is why a test can play a
+whole mission within seconds, and why a new planet can be added with data alone.
 
-More to read: `DECISIONS.md` explains why things are the way they are,
-`PROGRESS.md` says what is finished, and `IDEAS.md` collects ideas for later.
+**Tests and publishing:** there are more than 2,000 automatic tests. After every push to `main`, GitHub
+runs them, builds the game and puts it online. If a test fails, the old version stays.
 
-## Add a planet
-
-If the new planet uses a landscape we already have (they are listed under `terrain` in
-`src/data/types.ts`), you only touch the folder `src/data`:
-
-1. **Copy a planet** from `src/data/planets/` that is close to what you want, for example
-   `trappist1h.ts`, and give the copy a new `id`, `name` and `visitOrder`.
-2. **Fill in the real numbers** (mass, radius, year, orbit, temperature). Each one
-   needs a source. Add new sources to `src/data/sources.ts`.
-   Gravity and jump height are calculated for you.
-3. **New star?** Add it to `src/data/systems.ts` as well.
-4. **Shape the land** with `corners`, from left to right. Two corners with the same
-   x make a cliff. Keep steps lower than the jump height: about 157 pixels at
-   0.82 g, 224 at 0.57 g and 56 at 2.27 g.
-5. **Write five scan targets.** Three `easy` ones and two to `explore`. Every
-   target needs a tag: `measured`, `theory` or `imagined`. For `look`, pick one of
-   the pictures listed under `TargetLook` in `src/data/types.ts`.
-6. **Place five singing stones** (`stones`) and write a few `thoughts`: short lines that
-   the explorer thinks at a certain place.
-7. **Add it to the `PLANETS` list** in `src/data/planets/index.ts`. Now the planet works,
-   and it is calm.
-8. **Make it dangerous**, if you like. Copy a file in `src/data/adventures/` for the
-   creatures, the shards, the mission and the words on its map card (`brief`), and one in `src/data/flights/` for the way
-   there. Add each of them to the `index.ts` next to it.
-
-Then run `npm test`. It tells you if a tag or a source is missing, if an id is
-used twice, if a target cannot be reached, if a spot would trap the player, or if the
-mission is too hard for the robots. The star map, the landing, the logbook and the ending
-pick up the new planet on their own.
-
-A new kind of landscape or a new picture for a target does need code. Copy a file
-in `src/art/worlds/` or `src/art/targets/` and add it to the `index.ts` next to it.
+**Read more:**
+[Add a planet](docs/add-a-planet.md) ·
+[Why things are the way they are](DECISIONS.md) ·
+[What is finished](PROGRESS.md) ·
+[Ideas for later](IDEAS.md)
 
 ## Where the facts come from
 
-Every real number has a source with a link, listed at the end of each logbook page
-and in `src/data/sources.ts`. Most come from the
-[NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu) and from the
-research papers it points to. They were checked in December 2026.
+Every real number has a source with a link. You find them in the logbook and in
+[`src/data/sources.ts`](src/data/sources.ts). Most come from the
+[NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu) and the research papers it points
+to. They were checked in December 2026. Tests recalculate the numbers in the texts, so a sentence
+cannot quietly become wrong.
 
-Tests recalculate the numbers in the texts from the planet data. If a measurement
-is updated and a sentence no longer fits, a test fails.
+The planets are real. The creatures, the machines and Gargantua itself are not.
 
 ## Privacy and safety
 
-- The game runs completely in your browser. It has no accounts, no ads, no
-  tracking, and it never contacts another server.
-- The finished game contains a Content Security Policy. That is a list of rules
-  the browser enforces: only run code that came with this game, and never send
-  data anywhere.
-- Your progress is stored in your own browser (in `localStorage`, a small notebook
-  that browsers keep for each website). It holds the names of the things you have
-  scanned, found and built, the stones you woke, your medals and best times, and your
-  settings, nothing about you.
-- The Windows program is locked down as well. The game inside cannot open files, start
-  programs or reach the internet. It can only ask to quit. A link to a source opens in
-  your normal browser, and only if you click it.
+- No accounts, no ads, no tracking. The game never sends your data anywhere.
+- Your progress stays in your own browser. Erase it at any time in the settings.
+- The finished page carries strict rules for the browser: only run code that came with the game, and
+  never contact another server.
+- The Windows program is locked down in the same way.
 
-## How it gets online
+## Known limits
 
-Every push to the `main` branch starts `.github/workflows/publish.yml` on GitHub. It runs all
-tests, builds the game and puts it on the web page above. If a test fails, the old version stays.
+- It needs a keyboard. Phones, tablets and gamepads do not work yet.
+- It was tested in Chrome. Firefox and Safari should work, but nobody has tried them.
+- On a slow computer, the picture can stand still for a few seconds when you arrive on a planet.
 
-- `licenses.txt` in every build names the free code inside the game. The licenses of that code ask for it.
-- If the game moves to another address, change `SITE_URL` at the top of `vite.config.ts`.
-- The game needs a keyboard, so do not mark it as made for phones.
+Did you find a bug? [Tell us about it](https://github.com/alyashraf184/Gargantua/issues), and please
+say which planet you were on and which browser you use.
 
-## Made with
+## License
 
-[Phaser](https://phaser.io) 4 draws the game, [TypeScript](https://www.typescriptlang.org)
-catches mistakes while we write, [Vite](https://vite.dev) builds the page, and
-[Vitest](https://vitest.dev) and [Playwright](https://playwright.dev) run the
-tests. [Electron](https://www.electronjs.org) turns it into a Windows program. All pictures, all sounds and all the music are made by code in this project.
+There is no open-source license yet, so the usual copyright rules apply: enjoy the game and read the
+code, but please ask before you reuse it. The free software inside the game keeps its own licenses,
+listed in [licenses.txt](https://alyashraf184.github.io/Gargantua/licenses.txt).

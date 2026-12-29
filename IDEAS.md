@@ -6,7 +6,7 @@ starting a big one.
 ## More to discover
 
 - **More planets.** A new planet that uses an existing kind of terrain only needs
-  new files in `src/data` (the README explains how). TRAPPIST-1 has two more, c and d.
+  new files in `src/data` (docs/add-a-planet.md explains how). TRAPPIST-1 has two more, c and d.
 - **Star dimming minigame.** Planets like these were found because their star gets
   a tiny bit darker when they pass in front of it. Players could look for that
   little dip themselves.

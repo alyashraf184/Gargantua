@@ -10,7 +10,7 @@ import { linkPreview } from './tools/build/linkPreview.ts';
  * only show the title and the description. Nothing else depends on it.
  * (A shop like itch.io makes this card from your page there. Then leave it empty.)
  */
-const SITE_URL: string = 'https://alyashraf184.github.io/gargantua/';
+const SITE_URL: string = 'https://alyashraf184.github.io/Gargantua/';
 
 /**
  * A Content Security Policy is a list of rules the browser enforces for us.
