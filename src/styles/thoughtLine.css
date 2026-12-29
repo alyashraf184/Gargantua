@@ -11,12 +11,14 @@
   text-shadow: 0 0 3px rgba(8, 5, 16, 1), 0 0 7px rgba(8, 5, 16, 1), 0 1px 14px rgba(8, 5, 16, 1), 0 0 30px rgba(8, 5, 16, 0.9);
   opacity: 0;
   transform: translateY(6px);
-  transition: opacity 0.9s ease, transform 0.9s ease;
+  /* It leaves quickly, because something else may need the place. */
+  transition: opacity 0.3s ease, transform 0.3s ease;
 }
 
 .thought--shown {
   opacity: 1;
   transform: none;
+  transition-duration: 0.9s;
 }
 
 /* Longer lines would touch the radio in the corner. */

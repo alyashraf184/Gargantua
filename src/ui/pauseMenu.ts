@@ -26,6 +26,8 @@ export interface PauseActions {
   canFlyHome?: boolean;
   /** The last thing the ship said, for everybody who missed it. */
   lastRadio?: string;
+  /** Where the player is, and how much is found there. */
+  about?: { name: string; mission?: string | undefined; counts: readonly string[] };
   /** Only on a planet. */
   moves?: Moves;
   onResume(): void;
@@ -141,8 +143,17 @@ function controlList({ title, list }: Controls): HTMLElement {
   );
 }
 
+function placeWords({ name, mission, counts }: NonNullable<PauseActions['about']>): HTMLElement {
+  return el(
+    'div',
+    { className: 'pause__place' },
+    el('p', { text: mission ? `${name}: ${mission}` : name }),
+    el('p', { className: 'soft', text: counts.join(' · ') }),
+  );
+}
+
 export function openPauseMenu(app: Services, actions: PauseActions): MenuHandle {
-  const { doing, reason, lastRadio, onLogbook, onSaveErased } = actions;
+  const { doing, reason, about, lastRadio, onLogbook, onSaveErased } = actions;
   const title = reason === 'away' ? 'Paused while you were away' : 'Paused';
   const closeThen = (then: () => void) => (): void => {
     handle.close();
@@ -157,7 +168,7 @@ export function openPauseMenu(app: Services, actions: PauseActions): MenuHandle 
       'div',
       { className: 'pause__menu' },
       el('h2', { className: 'heading', text: title }),
-      el('p', { className: 'soft', text: CALM_WORDS[doing] }),
+      about ? placeWords(about) : el('p', { className: 'soft', text: CALM_WORDS[doing] }),
       el(
         'nav',
         { className: 'menu', attributes: { 'aria-label': 'Pause menu' } },

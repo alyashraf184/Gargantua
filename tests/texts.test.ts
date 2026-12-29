@@ -28,7 +28,11 @@ describe('the writing', () => {
       const spoken = [mission.thanks, ...mission.steps.flatMap(({ radio }) => radio ?? [])];
       [...spoken, ...dangers.map((note) => note.text)].forEach(expectGoodWriting);
       // These have to fit into a small box, and are read while running.
-      for (const text of spoken) expect(text.length, text).toBeLessThan(135);
+      // One short sentence is enough. The mission says the rest.
+      for (const text of spoken) {
+        expect(text.length, text).toBeLessThan(56);
+        expect(text.match(/[.!?]/g), text).toHaveLength(1);
+      }
       // One line on the card of the star map, or two at most.
       expect(adventure.brief.news.length).toBeLessThan(40);
       for (const { text } of mission.steps) expect(text.length, text).toBeLessThan(44);

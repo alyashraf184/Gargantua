@@ -68,7 +68,7 @@ export async function walkAndScan(page: Page, robot: WalkRobot, target: ScanTarg
 
 /** The game goes on after a scan. Whoever wants to know more finds everything on the card. */
 export async function read(page: Page, target: ScanTarget): Promise<void> {
-  await page.locator('.discovery--on', { hasText: target.title }).waitFor({ timeout: 4000 });
+  // The line about the find may wait until a danger is over. The key works at once.
   await page.keyboard.press('KeyL');
   await page.waitForSelector('.scan-card');
   const card = await textOf(page, '.scan-card');

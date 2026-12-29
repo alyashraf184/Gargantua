@@ -47,10 +47,6 @@
   color: #ffb3a1;
 }
 
-.mission--done {
-  border-color: var(--accent);
-}
-
 /* Something you want to reach is outside of the picture. */
 .edge-arrow {
   position: absolute;
@@ -71,6 +67,7 @@
 }
 
 .edge-arrow__icon {
+  display: block;
   width: 1.3em;
   height: 1.3em;
   fill: none;
@@ -106,6 +103,22 @@
 
 .edge-arrow--down .edge-arrow__icon {
   transform: rotate(90deg);
+}
+
+/* Most of the time it is only a small sign. The mission says what it points to. */
+.edge-arrow:not(.edge-arrow--urgent) {
+  padding: 0.45em;
+  border-color: var(--line-soft);
+  border-radius: 999px;
+}
+
+/* Only for screen readers. */
+.edge-arrow:not(.edge-arrow--urgent) .edge-arrow__word {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 /* Dark on light, like a pressed button, so it does not depend on the color. */

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ENERGY, WIND } from '../config/adventureTuning';
-import { ARRIVAL, CAMERA, COMFORT, LAST_MOMENT_SECONDS, MOVE, SHIP, SWIM, VIEW } from '../config/tuning';
+import { ARRIVAL, CAMERA, COMFORT, DISCOVERY, LAST_MOMENT_SECONDS, MOVE, SHIP, SWIM, VIEW } from '../config/tuning';
 import { adventureOf } from '../data/adventures';
 import { PLANETS, planetById } from '../data/planets';
 import { scarfOf } from '../data/scarves';
@@ -18,7 +18,8 @@ import { jumpHeight } from '../logic/gravity';
 import { moodOf } from '../logic/mood';
 import { isAtStep } from '../logic/nearby';
 import { countAllFound, countFound, isPlanetComplete } from '../logic/progress';
-import { choosePrompt, type Practice, type Situation } from '../logic/prompts';
+import { MessageQueue } from '../logic/messageQueue';
+import { chooseHint, type Practice, type Situation } from '../logic/prompts';
 import { PromptPacer } from '../logic/promptPacer';
 import { gustAt } from '../logic/wind';
 import { bonusPages } from '../space/bonusPage';
@@ -35,11 +36,11 @@ import { Stage } from '../surface/stage';
 import { Suit } from '../surface/suit';
 import { DiscoveryBanner } from '../ui/discovery';
 import { openLogbook } from '../ui/logbook';
-import { openPauseMenu } from '../ui/pauseMenu';
+import { openPauseMenu, type PauseActions } from '../ui/pauseMenu';
 import { showPlanetTitle } from '../ui/planetTitle';
 import { openScanCard } from '../ui/scanCard';
 import { SurfaceHud } from '../ui/surfaceHud';
-import { showToast } from '../ui/toast';
+import { hideToast, showToast } from '../ui/toast';
 import { WorldLabels } from '../ui/worldLabels';
 import { BaseScene, SCENES } from './baseScene';
 import type { StarMapData } from './starMapScene';
@@ -101,6 +102,8 @@ const NOTHING_YET: Readonly<Practice> = {
 const GLOWS_BELOW = 0.6;
 /** With one heart left, they glow a little all the time. */
 const LAST_HEART_GLOWS = 0.55;
+/** For the few messages that everybody should see. */
+const NOTICE_SECONDS = 5;
 /** A deep breath can be heard if the tank was emptier than this. */
 const DEEP_BREATH_BELOW = 0.8;
 
@@ -132,6 +135,13 @@ export class SurfaceScene extends BaseScene {
   private practice: Practice = NOTHING_YET;
   private pacer = new PromptPacer();
   private discovery!: DiscoveryBanner;
+  /** Everything that wants to say something waits here for its turn. */
+  private messages = new MessageQueue();
+  /** The newest find, for the key that opens its card. */
+  private lastFind: ScanTarget | undefined;
+  /** Seconds until the big name of the planet is gone. */
+  private titleSeconds = 0;
+  private hasWarnedAboutSaving = false;
 
   constructor() {
     super(SCENES.surface);
@@ -163,6 +173,10 @@ export class SurfaceScene extends BaseScene {
     }
     // Somebody who only changed a setting has seen the arrival already.
     const isArriving = startX === undefined;
+    this.messages = new MessageQueue();
+    this.lastFind = undefined;
+    this.titleSeconds = isArriving ? ARRIVAL.nameSeconds : 0;
+    this.hasWarnedAboutSaving = false;
 
     this.world = CREATE_WORLD[planet.terrain](this.kit);
     this.ship = new ParkedShip(this.kit, this.world);
@@ -175,7 +189,7 @@ export class SurfaceScene extends BaseScene {
     this.hud = new SurfaceHud(this.app, planet, actions, isArriving);
     this.discovery = new DiscoveryBanner(this.app);
     this.hud.setScans(countFound(planet, this.app.save.scans), planet.targets.length);
-    this.quest = adventure && new Quest(this.kit, adventure, this.world, this.hud, this.app, again);
+    this.quest = adventure && new Quest(this.kit, adventure, this.world, this.hud, this.app, again, this.messages);
     this.explorer = new Explorer(planet, this.kit.terrain, this.quest?.run);
     if (startX !== undefined) this.explorer.returnTo(startX, startY);
     this.figure = new ExplorerView(this.kit, this.explorer, suitWith(scarfOf(settings.values.scarf, save.upgrades)));
@@ -184,7 +198,7 @@ export class SurfaceScene extends BaseScene {
     const endurance = this.quest && adventure && enduranceIn(adventure, hazard.kind, this.quest.run.gear);
     this.suit = new Suit(hazard, () => audio.play('suit-warning'), endurance);
     this.labels = new WorldLabels(this.app, [...this.hud.boxes, this.discovery, ...(this.quest?.boxes ?? [])]);
-    this.inner = new InnerLife(this.app, planet);
+    this.inner = new InnerLife(this.app, planet, this.messages);
     this.singers = new Singers(this.kit, this.world, this.app, (text) => this.inner.think(text));
     const hideTitle = isArriving ? showPlanetTitle(this.app, planet) : undefined;
     if (isArriving && !isStill()) this.rig.arriveFrom(ARRIVAL.height, ARRIVAL.seconds);
@@ -298,7 +312,7 @@ export class SurfaceScene extends BaseScene {
     practice.jumped ||= news.jumped;
     practice.dived ||= (explorer.isSwimming || explorer.isFlying) && keys.isDown('down');
     practice.leaped ||= news.jumped && news.splash > 0;
-    if (!quest?.isAlarmed && !quest?.run.isEscaping && !this.discovery.shown) this.inner.wander(seconds, walker);
+    if (!quest?.isAlarmed && !quest?.run.isEscaping && this.messages.isEmpty) this.inner.wander(seconds, walker);
     this.singers.listen(walker);
 
     const danger = quest?.react(seconds, walker);
@@ -387,8 +401,7 @@ export class SurfaceScene extends BaseScene {
 
     this.hud.setComfort(this.suit.level, this.suit.place);
     this.showFeelings();
-    const prompt = this.isAway ? null : choosePrompt(this.situation(isComplete), this.practice);
-    this.hud.setPrompt(this.pacer.pace(prompt, isWaiting ? 0 : seconds));
+    this.talk(isWaiting ? 0 : seconds, isComplete);
     const isHonest = stage.isRealityOn && stage.realityAmount > 0.6 && !this.isLeaving;
     const spotOf = (target: ScanTarget) => scanning.spotOf(target.id, moment);
     const inView = planet.targets.map(spotOf).filter((it) => it !== undefined);
@@ -399,6 +412,26 @@ export class SurfaceScene extends BaseScene {
         ? [...honestLabels(this.kit, moment, spotOf, isFound, this.world.volcano), ...(this.quest?.labels(moment) ?? [])]
         : [],
     );
+  }
+
+  /** At most one thing is said at a time: a hint, or one of the messages that wait. */
+  private talk(seconds: number, isComplete: boolean): void {
+    const { messages, quest, isAway } = this;
+    this.titleSeconds = Math.max(0, this.titleSeconds - seconds);
+    const { kind, prompt } = chooseHint(this.situation(isComplete), this.practice);
+    const isBigMoment = isAway || this.titleSeconds > 0 || quest?.isCelebrating === true;
+    messages.update(seconds, {
+      isInDanger: kind === 'danger' || (quest?.isAlarmed ?? false),
+      hasHandyHint: kind === 'handy',
+      isBigMoment,
+    });
+    const isHintAllowed = !isAway && !messages.isShowing && (kind === 'danger' || !isBigMoment);
+    this.hud.setPrompt(isHintAllowed ? this.pacer.pace(prompt, seconds) : null);
+  }
+
+  /** The newest find, as long as its line is on the screen or waits for its turn. */
+  private get freshFind(): ScanTarget | undefined {
+    return this.messages.has('find') ? this.lastFind : undefined;
   }
 
   /** What the suit cannot take much longer. A lack of air has its own words. */
@@ -425,8 +458,8 @@ export class SurfaceScene extends BaseScene {
     if (nearby?.kind === 'machine') near = 'machine';
     else if (nearby?.kind === 'target') {
       const isKnown = scans.has(nearby.target.id);
-      // Right after a scan, the banner already says how to read more.
-      if (nearby.target !== this.discovery.shown) near = isKnown ? 'known-target' : 'new-target';
+      // Right after a scan, the line about the find says how to read more.
+      if (nearby.target !== this.freshFind) near = isKnown ? 'known-target' : 'new-target';
     }
     if (nearby?.kind === 'ship') near = 'ship';
     return {
@@ -471,22 +504,43 @@ export class SurfaceScene extends BaseScene {
       return;
     }
     // The game goes on. Everything else about this find waits in the logbook.
-    this.discovery.show(target, found, total);
+    this.lastFind = target;
+    this.messages.add({
+      from: 'find',
+      seconds: DISCOVERY.showSeconds,
+      patience: DISCOVERY.patience,
+      show: () => this.discovery.show(target),
+      hide: () => this.discovery.hide(),
+    });
     this.suit.refill();
     this.quest?.run.vitals.mend();
     this.quest?.sparkle(this.explorer.walker, FEW_SPARKS);
     if (found === total) this.time.delayedCall(900, () => audio.play('planet-complete'));
-    if (!save.isStoring) {
-      showToast(this.app, 'Your browser will not let the game save. Keep this tab open.');
+    if (!save.isStoring && !this.hasWarnedAboutSaving) {
+      this.hasWarnedAboutSaving = true;
+      this.notify('Your browser will not let the game save. Keep this tab open.');
     }
   }
 
-  /** The whole card of the find on the screen, or else the logbook. */
+  /** A message at the top that everybody should see. It may even be shown in danger. */
+  private notify(text: string): void {
+    this.messages.add({
+      from: 'notice',
+      seconds: NOTICE_SECONDS,
+      patience: Infinity,
+      isUrgent: true,
+      // The queue takes it away, long before its own time is over.
+      show: () => showToast(this.app, text, NOTICE_SECONDS * 10),
+      hide: hideToast,
+    });
+  }
+
+  /** The whole card of the newest find, or else the logbook. */
   private readMore(): void {
-    const target = this.discovery.shown;
+    const target = this.freshFind;
     if (!target) return this.showLogbook();
     const { planet } = this.kit;
-    this.discovery.hide();
+    this.messages.drop('find');
     const found = countFound(planet, this.app.save.scans);
     openScanCard(this.app, target, { found, total: planet.targets.length, isNew: false, onClose: () => {} });
   }
@@ -551,7 +605,8 @@ export class SurfaceScene extends BaseScene {
   private async wakeUpAt(place: () => number, message: string): Promise<void> {
     const { curtain, keys } = this.app;
     this.isReturning = true;
-    this.discovery.hide();
+    this.messages.drop('find');
+    this.messages.drop('thought');
     await this.pauseFor(LAST_MOMENT_SECONDS);
     await curtain.close();
     this.explorer.returnTo(place());
@@ -561,7 +616,7 @@ export class SurfaceScene extends BaseScene {
     this.suit.refill();
     keys.releaseAll();
     this.isReturning = false;
-    showToast(this.app, message);
+    this.notify(message);
     await curtain.open();
   }
 
@@ -600,6 +655,14 @@ export class SurfaceScene extends BaseScene {
     });
   }
 
+  /** What the small boxes do not show all the time. */
+  private get aboutPlace(): PauseActions['about'] {
+    const { planet } = this.kit;
+    const counts = [`${countFound(planet, this.app.save.scans)} of ${planet.targets.length} discoveries`];
+    if (this.quest) counts.push(this.quest.shardWords);
+    return { name: planet.name, mission: this.quest?.run.mission.mission.title, counts };
+  }
+
   private showPause(reason?: 'away'): void {
     if (this.isAway) return;
     const lastRadio = this.quest?.lastRadio;
@@ -608,6 +671,7 @@ export class SurfaceScene extends BaseScene {
       ...(reason && { reason }),
       canFlyHome: this.quest?.run.mission.isDone === true,
       ...(lastRadio && { lastRadio }),
+      about: this.aboutPlace,
       moves: {
         canSwim: this.kit.planet.layout.sea !== undefined,
         canFly: this.kit.planet.layout.sky !== undefined,

@@ -1,4 +1,6 @@
+import { THOUGHTS } from '../config/tuning';
 import type { Planet } from '../data/types';
+import type { MessageQueue } from '../logic/messageQueue';
 import { Rest } from '../logic/rest';
 import { ThoughtFinder } from '../logic/thoughts';
 import type { Services } from '../services';
@@ -12,7 +14,11 @@ export class InnerLife {
   /** A quick tap can begin and end between two frames, and a mouse can move. */
   private wasTouched = false;
 
-  constructor(app: Services, planet: Planet) {
+  constructor(
+    app: Services,
+    planet: Planet,
+    private readonly messages: MessageQueue,
+  ) {
     this.thoughts = new ThoughtFinder(planet.thoughts);
     this.line = new ThoughtLine(app);
     window.addEventListener('pointermove', this.noticeTouch);
@@ -29,7 +35,13 @@ export class InnerLife {
   }
 
   think(text: string): void {
-    this.line.show(text);
+    this.messages.add({
+      from: 'thought',
+      seconds: THOUGHTS.showSeconds + text.length * THOUGHTS.showSecondsPerLetter,
+      patience: THOUGHTS.patience,
+      show: () => this.line.show(text),
+      hide: () => this.line.hide(),
+    });
   }
 
   /** Looks for a thought that belongs to this place. */

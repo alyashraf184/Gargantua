@@ -170,6 +170,8 @@ export const THOUGHTS = {
   /** How long one stays on the screen, plus a bit for every letter. */
   showSeconds: 2.6,
   showSecondsPerLetter: 0.055,
+  /** A thought belongs to a place, so it does not wait long for its turn. */
+  patience: 3,
 } as const;
 
 /** Stepping out onto a planet. The view comes down from the sky to the ship. */
@@ -390,8 +392,13 @@ export const LANDING = {
 
 /** The message after a scan. The game goes on behind it. */
 export const DISCOVERY = {
-  showSeconds: 7,
+  showSeconds: 4.5,
+  /** It waits this long for a quiet moment. After that, it is only in the logbook. */
+  patience: 20,
 } as const;
+
+/** The counters for discoveries and shards show up for a moment when they change. */
+export const COUNTER_SECONDS = 3.5;
 
 /** The big moment at the end of a mission. */
 export const MISSION_DONE = {

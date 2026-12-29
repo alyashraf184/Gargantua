@@ -1,0 +1,115 @@
+/** Who is talking. Only the newest message of each speaker counts. */
+export type Speaker = 'notice' | 'find' | 'radio' | 'thought';
+
+/** If several messages wait, this one goes first. */
+const ORDER: readonly Speaker[] = ['notice', 'find', 'radio', 'thought'];
+
+/** A short pause between two messages, so that they do not chase each other. */
+export const BREATH_SECONDS = 0.7;
+
+export interface Message {
+  from: Speaker;
+  /** How long it stays on the screen. */
+  seconds: number;
+  /** It is dropped after waiting this long, because nobody needs it any more. */
+  patience: number;
+  /** It is about the danger itself, so it may be shown in the middle of it. */
+  isUrgent?: boolean;
+  /** @param isAgain true if it was interrupted before */
+  show(isAgain: boolean): void;
+  hide(): void;
+}
+
+/** What else is going on. All of it is more important than a normal message. */
+export interface Scene {
+  /** Something is after the player. */
+  isInDanger: boolean;
+  /** A hint about something the player can do right here. */
+  hasHandyHint: boolean;
+  /** A big moment has the screen for itself. */
+  isBigMoment: boolean;
+}
+
+interface Waiting {
+  message: Message;
+  for: number;
+  isAgain: boolean;
+}
+
+/** Lets messages take turns, so there is never more than one on the screen. */
+export class MessageQueue {
+  private waiting: Waiting[] = [];
+  private current: { message: Message; for: number } | undefined;
+  private breath = 0;
+
+  /** True while a message is on the screen. */
+  get isShowing(): boolean {
+    return this.current !== undefined;
+  }
+
+  /** True while nothing is on the screen, and nothing waits. */
+  get isEmpty(): boolean {
+    return !this.current && this.waiting.length === 0;
+  }
+
+  /** True while a message from this speaker is on the screen, or still waits. */
+  has(from: Speaker): boolean {
+    return this.current?.message.from === from || this.waiting.some(({ message }) => message.from === from);
+  }
+
+  /** The newest words of a speaker replace the older ones. */
+  add(message: Message): void {
+    this.drop(message.from);
+    this.waiting.push({ message, for: 0, isAgain: false });
+  }
+
+  drop(from: Speaker): void {
+    this.waiting = this.waiting.filter(({ message }) => message.from !== from);
+    if (this.current?.message.from === from) this.finish();
+  }
+
+  /** Call every frame, but with 0 seconds while a window is open. */
+  update(seconds: number, scene: Scene): void {
+    const mayTalk = ({ isUrgent }: Message): boolean =>
+      isUrgent === true || !(scene.isInDanger || scene.hasHandyHint || scene.isBigMoment);
+
+    this.breath = Math.max(0, this.breath - seconds);
+    if (this.current) {
+      const { message } = this.current;
+      this.current.for += seconds;
+      const isPushedAside = !message.isUrgent && this.waiting.some((it) => it.message.isUrgent);
+      if (this.current.for >= message.seconds) this.finish();
+      else if (!mayTalk(message) || isPushedAside) this.interrupt();
+    }
+
+    for (const it of this.waiting) it.for += seconds;
+    this.waiting = this.waiting.filter((it) => it.for <= it.message.patience);
+    if (this.current) return;
+
+    const next = this.waiting
+      .filter(({ message }) => mayTalk(message) && (message.isUrgent || this.breath === 0))
+      .sort((a, b) => rank(a.message) - rank(b.message))[0];
+    if (!next) return;
+    this.waiting = this.waiting.filter((it) => it !== next);
+    this.current = { message: next.message, for: 0 };
+    next.message.show(next.isAgain);
+  }
+
+  /** Whoever has seen at least half of a message has read it. Otherwise it comes back. */
+  private interrupt(): void {
+    const { current } = this;
+    if (!current) return;
+    this.finish();
+    if (current.for < current.message.seconds / 2) {
+      this.waiting.push({ message: current.message, for: 0, isAgain: true });
+    }
+  }
+
+  private finish(): void {
+    this.current?.message.hide();
+    this.current = undefined;
+    this.breath = BREATH_SECONDS;
+  }
+}
+
+const rank = ({ isUrgent, from }: Message): number => (isUrgent ? 0 : ORDER.length) + ORDER.indexOf(from);

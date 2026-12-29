@@ -5,7 +5,6 @@ import { picture, svg } from './svg';
 
 /** What the box says right now. */
 export interface MissionState {
-  title: string;
   /** What to do now. */
   text: string;
   /** How many of the things to find are found. Only while collecting. */
@@ -21,7 +20,6 @@ const HURRY_SECONDS = 10;
 /** What to do next, how far you are, and how much time is left. */
 export class MissionBox {
   readonly element: HTMLElement;
-  private readonly title = el('p', { className: 'eyebrow' });
   private readonly text = el('p', { className: 'mission__text', attributes: { role: 'status' } });
   private readonly count = el('span', { className: 'mission__count' });
   private readonly clock = el('p', { className: 'mission__clock', attributes: { role: 'timer' } });
@@ -31,29 +29,27 @@ export class MissionBox {
     this.element = el(
       'div',
       { className: 'hud-box mission' },
-      this.title,
       el('div', { className: 'mission__row' }, this.text, this.count),
       this.clock,
     );
   }
 
   /** Fine to call every frame. */
-  set({ title, text, found, left, isDone }: MissionState): void {
+  set({ text, found, left, isDone }: MissionState): void {
     const seconds = left === undefined ? undefined : Math.ceil(left);
-    const next = [title, text, found?.count, seconds, isDone].join('|');
+    const next = [text, found?.count, seconds, isDone].join('|');
     if (next === this.shown) return;
     this.shown = next;
 
-    this.title.textContent = isDone ? 'Mission done' : title;
+    // The end of a mission has its own big moment. After that, there is nothing left to say.
+    this.element.hidden = isDone;
     // Only a real change is read out loud, and not every tick of the clock.
-    const words = isDone ? title : text;
-    if (this.text.textContent !== words) this.text.textContent = words;
+    if (this.text.textContent !== text) this.text.textContent = text;
     this.count.hidden = found === undefined;
     if (found) this.count.textContent = `${found.count} of ${found.total}`;
     this.clock.hidden = seconds === undefined;
     if (seconds !== undefined) this.clock.textContent = clockText(seconds);
     this.element.classList.toggle('mission--hurry', seconds !== undefined && seconds <= HURRY_SECONDS);
-    this.element.classList.toggle('mission--done', isDone);
   }
 }
 
@@ -72,10 +68,10 @@ export interface Pointer {
 const ARROW_FROM = 430;
 const ARROW_TO = 850;
 
-/** Points to something that is not on the screen. */
+/** Points to something that is not on the screen. The word is only shown when it is urgent. */
 export class EdgeArrow {
   readonly element: HTMLElement;
-  private readonly word = el('span');
+  private readonly word = el('span', { className: 'edge-arrow__word' });
   private shown = '';
 
   constructor() {

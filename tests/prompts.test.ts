@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PLANETS } from '../src/data/planets';
 import { isAtStep } from '../src/logic/nearby';
 import { LESSON, PromptPacer } from '../src/logic/promptPacer';
-import { choosePrompt, type Practice, type Situation } from '../src/logic/prompts';
+import { chooseHint, choosePrompt, type Practice, type Situation } from '../src/logic/prompts';
 import { terrainFor } from './helpers';
 
 const NOTHING_YET: Practice = {
@@ -196,4 +196,16 @@ describe('knowing when a jump is needed', () => {
       }
     });
   }
+});
+
+describe('the importance of a hint', () => {
+  it.each([
+    [{ peril: 'flare', nearby: 'new-target' }, 'danger'],
+    [{ nearby: 'new-target' }, 'handy'],
+    // Otherwise the ship could not say hello next to itself.
+    [{ nearby: 'ship' }, 'lesson'],
+    [{}, 'lesson'],
+  ] as const)('of %o is %s', (changes, kind) => {
+    expect(chooseHint(situation(changes), NOTHING_YET).kind).toBe(kind);
+  });
 });

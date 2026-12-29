@@ -8,6 +8,8 @@ import { picture, svg } from './svg';
 /** A message stays longer if there is more to read. In seconds. */
 const READING = { base: 2.5, perLetter: 0.055 };
 
+export const readingSeconds = (text: string): number => READING.base + text.length * READING.perLetter;
+
 /** The ship as a small portrait: round, white and curious. */
 function ship(): SVGSVGElement {
   return picture(
@@ -37,20 +39,25 @@ export class RadioBox implements Obstacle {
     this.timer = new ReadingTimer(app.ui);
   }
 
-  /** The last thing the ship said, for the pause menu. */
-  get lastWords(): string | undefined {
-    return this.words.textContent || undefined;
-  }
-
   isShown(): boolean {
     return this.element.classList.contains('radio--on');
   }
 
+  /** Shows a message that goes away by itself. */
   say(text: string): void {
+    this.show(text);
+    this.timer.start(readingSeconds(text), () => this.hide());
+  }
+
+  /** Shows a message until somebody calls hide(). */
+  show(text: string): void {
+    this.timer.stop();
     this.words.textContent = text;
     this.element.classList.add('radio--on');
-    const seconds = READING.base + text.length * READING.perLetter;
-    this.timer.start(seconds, () => this.element.classList.remove('radio--on'));
+  }
+
+  hide(): void {
+    this.element.classList.remove('radio--on');
   }
 
   destroy(): void {

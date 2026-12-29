@@ -769,3 +769,23 @@ inner name, because its saved games are stored in a folder with that name.
 
 **Why:** robots finished every level, but no real person has tested version 2 yet. A beta says so
 honestly.
+
+## 91. Only one message at a time
+
+On a planet, hints, the radio, finds, thoughts and notices share one queue
+(`src/logic/messageQueue.ts`). Danger comes first, then what you can do right here, then the
+messages, and lessons last. A message that nobody had time to read comes back later. A thought
+that waited too long is dropped. Only messages about the danger itself may interrupt it.
+
+**Why:** the first person who played version 2 felt stressed by all the boxes and texts. A robot
+counted up to 10 boxes and 92 words at once, and two or more messages in up to a quarter of the time.
+
+## 92. The screen shows what you need now
+
+Hearts, energy, the current step of the mission and three small buttons stay. The counters appear
+for a few seconds when they change, the suit meter only when the suit gets uncomfortable, and the
+arrow to the goal has no word unless it is urgent. A find is one line instead of a card, and on
+a planet the ship says one short sentence. The pause menu has the rest: the planet, the mission, both
+counters and the last words of the ship.
+
+**Why:** the danger should be exciting, not the reading.

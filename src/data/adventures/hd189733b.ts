@@ -15,13 +15,13 @@ export const hd189733bAdventure: Adventure = {
         spots: [{ x: 2880, y: 1450 }, { x: 3820, y: 300 }, { x: 4400, y: 1010 }],
         text: 'Find the 3 wind cups',
         radio:
-          'No ground anywhere! But your suit has small wings. Find three cups of an old wind meter. If glass comes, hide behind something big!',
+          'If glass comes, hide behind something big!',
       },
       {
         do: 'calm',
         text: 'Calm the storm eel',
         radio:
-          'All three! The wind meter is to the right. But somebody long and shiny lives there. When she stares at you, move!',
+          'When she stares at you, move!',
       },
       {
         do: 'use',
@@ -30,7 +30,7 @@ export const hd189733bAdventure: Adventure = {
         seconds: 1.2,
         hint: 'Hold to put the cups on',
         text: 'Put the cups on the wind meter',
-        radio: 'All this wind had made her dizzy, poor thing. Now let us see how fast it really is.',
+        radio: 'Now let us see how fast this wind is.',
       },
       {
         do: 'reach',
@@ -38,12 +38,12 @@ export const hd189733bAdventure: Adventure = {
         x: 8740,
         chase: { with: 'squall', head: 700, speed: 215 },
         text: 'Outfly the wall of glass!',
-        radio: 'Much too fast! A wall of glass is coming. Fly to the right!',
+        radio: 'A wall of glass is coming, so fly to the right!',
       },
     ],
     reward: 10,
     swift: 220,
-    thanks: 'Safe! Now we know this wind. And I am afraid this wind knows us.',
+    thanks: 'Now we know this wind, and it knows us.',
   },
   shards: [
     // The nest, and everything around the ship.

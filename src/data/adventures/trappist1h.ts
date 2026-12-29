@@ -15,7 +15,7 @@ export const trappist1hAdventure: Adventure = {
         spots: [{ x: 1015, y: 640 }, { x: 3910, y: 400 }, { x: 5972, y: 800 }],
         text: 'Find the 3 golden mirrors',
         radio:
-          'An old telescope has lost its three mirrors. One is right above us. Step on the geyser when it bubbles!',
+          'Step on the geyser when it bubbles!',
       },
       {
         do: 'use',
@@ -24,18 +24,18 @@ export const trappist1hAdventure: Adventure = {
         seconds: 1.2,
         hint: 'Hold to put the mirrors in',
         text: 'Bring the mirrors to the telescope',
-        radio: 'Three mirrors! The telescope is all the way to the right.',
+        radio: 'The telescope is all the way to the right.',
       },
       {
         do: 'calm',
         text: 'Calm the guardian of the lake',
         radio:
-          'It works! Oh. And that heap of ice on the lake just woke up. Dodge it until it gets dizzy!',
+          'That heap of ice just woke up!',
       },
     ],
     reward: 10,
     swift: 200,
-    thanks: 'It was only grumpy because nobody ever says hello. And the telescope can see again!',
+    thanks: 'It was only grumpy because nobody says hello.',
   },
   shards: [
     // Behind the dream stone at the left end.

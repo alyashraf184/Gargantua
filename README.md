@@ -45,18 +45,18 @@ platforms cannot carry you either, and real dangers do not care.
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/trappist-1e.jpg" alt="An explorer between crystals under a low red sun"><br><b>TRAPPIST-1 e</b>, <i>the twilight strip</i><br>Stun crawlers and hide from sudden flares of the star</td>
+<td width="33%" valign="top"><img src="docs/screenshots/trappist-1e.jpg" alt="An explorer runs through crystals while rocks fall from the sky"><br><b>TRAPPIST-1 e</b>, <i>the twilight strip</i><br>Stun crawlers and hide from sudden flares of the star</td>
 <td width="33%" valign="top"><img src="docs/screenshots/trappist-1h.jpg" alt="An explorer in front of a turtle with a glacier on its back"><br><b>TRAPPIST-1 h</b>, <i>the quiet ice</i><br>Ride geysers, cross thin ice, and meet a giant turtle</td>
 <td width="33%" valign="top"><img src="docs/screenshots/trappist-1g.jpg" alt="A tree full of lost kites above a green stormy land"><br><b>TRAPPIST-1 g</b>, <i>the endless storm</i><br>Wait for a gust, then jump with it</td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/trappist-1f.jpg" alt="An explorer swims toward a sunken lighthouse"><br><b>TRAPPIST-1 f</b>, <i>the hidden ocean</i><br>Dive below the ice and watch your air</td>
+<td width="33%" valign="top"><img src="docs/screenshots/trappist-1f.jpg" alt="An explorer swims past a shining lighthouse, chased by ice"><br><b>TRAPPIST-1 f</b>, <i>the hidden ocean</i><br>Dive below the ice and watch your air</td>
 <td width="33%" valign="top"><img src="docs/screenshots/trappist-1b.jpg" alt="A huge sail throws a shadow in blinding light"><br><b>TRAPPIST-1 b</b>, <i>the bare rock</i><br>Stay in shade that moves</td>
 <td width="33%" valign="top"><img src="docs/screenshots/55-cancri-e.jpg" alt="A furnace worm attacks next to a stone shelter"><br><b>55 Cancri e</b>, <i>the furnace</i><br>Climb faster than the lava rises</td>
 </tr>
 <tr>
 <td width="33%" valign="top"><img src="docs/screenshots/lhs-1140-b.jpg" alt="A great ray flies away from a tower with three bells"><br><b>LHS 1140 b</b>, <i>the bull's-eye ocean</i><br>Hop between drifting ice floes</td>
-<td width="33%" valign="top"><img src="docs/screenshots/lp-791-18-d.jpg" alt="A calm woolly ash ram with golden horns"><br><b>LP 791-18 d</b>, <i>the restless one</i><br>Fly up volcanic chimneys and outrun the ash</td>
+<td width="33%" valign="top"><img src="docs/screenshots/lp-791-18-d.jpg" alt="An explorer jumps over a woolly ash ram with golden horns"><br><b>LP 791-18 d</b>, <i>the restless one</i><br>Fly up volcanic chimneys and outrun the ash</td>
 <td width="33%" valign="top"><img src="docs/screenshots/hd-189733-b.jpg" alt="An explorer flies in front of a storm eel above blue clouds"><br><b>HD 189733 b</b>, <i>the blue storm</i><br>No ground at all: fly through a storm of glass</td>
 </tr>
 </table>
@@ -83,6 +83,8 @@ A few things worth knowing on the ground:
 - **Pulse:** a flash of light that makes creatures dizzy. Nobody gets killed in this game.
 - **Energy:** the pulse and Reality View use it up. It comes back by itself.
 - **Heat, cold and air:** your suit can only take so much. Look for shade, warmth or air bubbles.
+- **Your progress:** the counters only appear for a moment when you find something. Press Esc to see
+  them at any time, together with your mission.
 - **Medals:** every planet has four, for a clean flight, no scratch, a fast time and all shards.
   Finished missions can be played again.
 

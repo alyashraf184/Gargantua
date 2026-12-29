@@ -42,6 +42,7 @@ settings plays version 1 on every planet.
 - [x] Stage 7. The last review before publishing: more play and less reading, medals, replaying
   missions, a new star map card, many small touches and bug fixes (DECISIONS.md, entries 77 to 88)
 - [x] Stage 8. Online on GitHub Pages
+- [x] Stage 9. A calmer screen: one message at a time, and fewer and smaller boxes (DECISIONS.md, entries 91 and 92)
 
 After every stage: type check, all tests, robots that finish every level, a look at the real
 game in the browser, and one careful read of everything that changed.
@@ -64,7 +65,7 @@ After that the game became a Windows program that starts in fullscreen, and the 
 
 ## Known problems
 
-- No real person has played version 2 yet. Robots can tell whether a level can be won, but not whether it is fun.
+- Only one person has played version 2 so far, and found the screen too crowded. Whether stage 9 is enough, and whether the game is fun and fair, still has to be judged by people.
 - The new sounds for near misses and gates were made without ears, like the music.
 - The music was measured and drawn as pictures, but a person still has to judge it by ear.
 - Speed was measured on one fast computer that was slowed down on purpose, not on a real ordinary laptop.

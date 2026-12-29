@@ -206,7 +206,10 @@ export class FlightScene extends BaseScene {
     picture.update(seconds, clock.blend * clock.tick);
     hud.setShip(vitals.hearts, vitals.energy / vitals.mostEnergy);
     hud.setWay(run.progress, run.beaconsPassed);
-    hud.setPrompt(moment === 'flying' ? flightPrompt(run, this.practice, stage.isRealityOn) : null);
+    // The first lesson waits until the ship has finished its first sentence.
+    const isListening = !this.practice.steered && hud.radio.isShown();
+    const canRead = moment === 'flying' && !isListening;
+    hud.setPrompt(canRead ? flightPrompt(run, this.practice, stage.isRealityOn) : null);
     const isHonest = stage.isRealityOn && stage.realityAmount > 0.5;
     this.labels.update(isHonest ? this.tags.labels(run, picture) : []);
   }
