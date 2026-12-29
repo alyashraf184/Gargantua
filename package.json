@@ -3,6 +3,7 @@
   "version": "2.0.0",
   "private": true,
   "description": "A 2D adventure on real exoplanets. Fly, land, explore, dodge, scan, and find out what is real.",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=22.18"

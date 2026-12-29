@@ -23,6 +23,7 @@ dangers, its own creatures, and a broken old machine that needs your help.
 - [Where the facts come from](#where-the-facts-come-from)
 - [Privacy and safety](#privacy-and-safety)
 - [Known limits](#known-limits)
+- [License](#license)
 
 ## What makes it special
 
@@ -225,6 +226,6 @@ say which planet you were on and which browser you use.
 
 ## License
 
-There is no open-source license yet, so the usual copyright rules apply: enjoy the game and read the
-code, but please ask before you reuse it. The free software inside the game keeps its own licenses,
-listed in [licenses.txt](https://alyashraf184.github.io/Gargantua/licenses.txt).
+[MIT](LICENSE). You may use, change and share this code, also in paid projects, as long as you keep the
+copyright notice. The free software inside the game keeps its own licenses, listed in
+[licenses.txt](https://alyashraf184.github.io/Gargantua/licenses.txt).
