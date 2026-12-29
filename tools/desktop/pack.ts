@@ -20,6 +20,7 @@ await rm(`${PARTS}/game`, { recursive: true, force: true });
 await cp('dist', `${PARTS}/game`, { recursive: true });
 // This picture is only for links to the website.
 await rm(`${PARTS}/game/preview.jpg`, { force: true });
+// No "Beta" in this name: the saved game is stored in a folder that is called the same.
 const about = { name: 'gargantua', productName: 'Gargantua', version, description, type: 'module', main: 'main.js' };
 await writeFile(`${PARTS}/package.json`, JSON.stringify(about));
 
@@ -36,7 +37,7 @@ const [folder] = await packager({
   prune: false,
   overwrite: true,
   appCopyright: `Gargantua, ${new Date().getFullYear()}`,
-  win32metadata: { FileDescription: 'Gargantua', ProductName: 'Gargantua', CompanyName: 'Gargantua' },
+  win32metadata: { FileDescription: 'Gargantua (Beta)', ProductName: 'Gargantua (Beta)', CompanyName: 'Gargantua' },
 });
 if (!folder) throw new Error('The program could not be packed.');
 

@@ -1,5 +1,8 @@
 # Progress
 
+**Status: beta (2.0.0-beta.1).** Everything planned for version 2 is built, but people still have to
+test whether it is fun and fair.
+
 This file says what is finished, what comes next, and what is known to be
 wrong. If work stops halfway, start here and then read `git log`.
 

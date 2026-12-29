@@ -53,7 +53,7 @@ function lockDown(): void {
 
 function openWindow(): BrowserWindow {
   const game = new BrowserWindow({
-    title: 'Gargantua',
+    title: 'Gargantua (Beta)',
     // The size after F11. It starts in fullscreen.
     width: 1280,
     height: 720,
@@ -105,7 +105,7 @@ function openWindow(): BrowserWindow {
 async function offerRestart(game: BrowserWindow): Promise<void> {
   const { response } = await dialog.showMessageBox(game, {
     type: 'info',
-    title: 'Gargantua',
+    title: 'Gargantua (Beta)',
     message: 'The game stopped by accident.',
     detail: 'Your discoveries are saved.',
     buttons: ['Start again', 'Quit'],

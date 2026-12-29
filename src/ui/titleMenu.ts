@@ -82,7 +82,12 @@ export function openTitleMenu(app: Services, actions: TitleActions): MenuHandle 
     el(
       'section',
       { className: 'screen title', attributes: { 'aria-label': 'Title screen' } },
-      el('h1', { className: 'title__name' }, lettering('Gargantua', { banded: true, animated: true })),
+      el(
+        'h1',
+        { className: 'title__name' },
+        lettering('Gargantua', { banded: true, animated: true }),
+        el('span', { className: 'title__beta', text: 'Beta' }),
+      ),
       note,
       !save.isStoring && el('p', { className: 'title__note title__note--warning', text: NOT_SAVING }),
       menu,

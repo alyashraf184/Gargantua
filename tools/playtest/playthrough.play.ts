@@ -43,7 +43,7 @@ const press = (key: Key): Promise<void> => page.keyboard.press(key);
 
 it('opens with a fresh title screen', async () => {
   await waitForScene(page, 'Title');
-  expect(await page.title()).toBe('Gargantua');
+  expect(await page.title()).toBe('Gargantua (Beta)');
   const buttons = await page.locator('.title button').allInnerTexts();
   expect(buttons).toEqual(['New Game', 'Settings']);
   expect(await allText(page)).not.toMatch(/black hole/i);

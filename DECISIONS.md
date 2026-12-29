@@ -760,3 +760,12 @@ The game lives on GitHub Pages, a free host for plain files. After every push, G
 builds it on its own computer. The helpers it uses are pinned to one exact version.
 
 **Why:** nobody can forget the tests, and a broken version never replaces a working one.
+
+## 90. The game is a beta
+
+The title screen, the browser tab, the link card, the Windows program and the README all say
+"Beta", and the version is 2.0.0-beta.1. The Windows program keeps its old file name and its old
+inner name, because its saved games are stored in a folder with that name.
+
+**Why:** robots finished every level, but no real person has tested version 2 yet. A beta says so
+honestly.

@@ -5,7 +5,26 @@
 }
 
 .title__name {
+  position: relative;
   width: 800px;
+}
+
+/* A small label above the end of the name. It takes no room, so nothing else moves. */
+.title__beta {
+  position: absolute;
+  right: 4px;
+  bottom: calc(100% + 8px);
+  padding: 0.25em 0.9em;
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  background: var(--night);
+  color: var(--accent);
+  font-family: var(--sans);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 .title__note {

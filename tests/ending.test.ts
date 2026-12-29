@@ -189,7 +189,7 @@ describe('the final card', () => {
 
 describe('the secret', () => {
   it('is not given away by any planet, target, source or by the page itself', () => {
-    expect(page).toContain('<title>Gargantua</title>');
+    expect(page).toContain('<title>Gargantua (Beta)</title>');
     for (const text of [JSON.stringify([PLANETS, SYSTEMS, SOURCES]), page]) {
       expect(text).not.toMatch(/black hole|event horizon|singularity/i);
     }

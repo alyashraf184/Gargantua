@@ -1,8 +1,8 @@
 {
   "name": "gargantua",
-  "version": "2.0.0",
+  "version": "2.0.0-beta.1",
   "private": true,
-  "description": "A 2D adventure on real exoplanets. Fly, land, explore, dodge, scan, and find out what is real.",
+  "description": "Beta version of a 2D adventure on real exoplanets. Fly, land, explore, dodge, scan, and find out what is real.",
   "license": "MIT",
   "type": "module",
   "engines": {

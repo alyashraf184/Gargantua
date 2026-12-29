@@ -1,12 +1,16 @@
-# Gargantua
+# Gargantua (Beta)
 
 **Nine real planets. One small ship. And nobody there to say: be careful!**
 
 [![Tests and publishing](https://github.com/alyashraf184/Gargantua/actions/workflows/publish.yml/badge.svg)](https://github.com/alyashraf184/Gargantua/actions/workflows/publish.yml)
 
-### [▶ Play it now in your browser](https://alyashraf184.github.io/Gargantua/)
+### [▶ Play the beta in your browser](https://alyashraf184.github.io/Gargantua/)
 
 Free, nothing to install, no account. You need a computer with a keyboard.
+
+> **This game is a beta.** You can play it from start to end, but it is still being tested. Expect
+> some bugs, and planets that may still get easier or harder. Please
+> [tell us what you find](https://github.com/alyashraf184/Gargantua/issues).
 
 [![The title screen: an explorer and a small ship on a striped hill, watching a red star rise](docs/screenshots/title.jpg)](https://alyashraf184.github.io/Gargantua/)
 
@@ -217,6 +221,7 @@ The planets are real. The creatures, the machines and Gargantua itself are not.
 
 ## Known limits
 
+- It is a beta. Robots have finished every level, but it still needs testing by real people.
 - It needs a keyboard. Phones, tablets and gamepads do not work yet.
 - It was tested in Chrome. Firefox and Safari should work, but nobody has tried them.
 - On a slow computer, the picture can stand still for a few seconds when you arrive on a planet.
