@@ -49,6 +49,9 @@ export function feelingWord(level: number, place: Place, kind: Hazard['kind']): 
   return FEELINGS[kind].find(({ above }) => level > above)?.word ?? '';
 }
 
+/** Above this level all is well, and the meter stays away. */
+const SHOWS_BELOW = 0.75;
+
 /** A small bar that shows how comfortable the suit is. Hidden when all is well. */
 export class SuitMeter {
   readonly element: HTMLElement;
@@ -81,7 +84,7 @@ export class SuitMeter {
     if (next === this.shown) return;
     this.shown = next;
 
-    this.element.hidden = percent === 100 && place === 'safe';
+    this.element.hidden = level > SHOWS_BELOW && place !== 'pool';
     this.element.classList.toggle('suit--low', level < COMFORT.warnBelow && place !== 'safe');
     this.bar.style.width = `${percent}%`;
     if (this.word.textContent !== word) this.word.textContent = word;

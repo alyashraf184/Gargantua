@@ -85,12 +85,14 @@ describe.each(inOrder)('$name', (planet) => {
       await robot.scan(target);
       await read(page, target);
       found++;
-      expect(await textOf(page, '.hud')).toContain(`${index + 1} of ${planet.targets.length}`);
+      // The counter hides again after a moment, but it still knows the number.
+      const counter = await page.locator('.hud__count').first().textContent();
+      expect(counter).toContain(`${index + 1} of ${planet.targets.length}`);
       if (found === 2) await useReality(planet);
       if (found === 3) await refresh(planet);
     }
     const report = await robot.finishMission();
-    await page.getByText(adventure.mission.thanks).waitFor({ timeout: 10_000 });
+    await page.getByText(adventure.mission.thanks).waitFor({ timeout: 40_000 });
     note('finished the mission', JSON.stringify(report));
     if (planet.visitOrder === 1) await tryCalmMode();
     await robot.goToShip();

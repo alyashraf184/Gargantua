@@ -18,8 +18,8 @@
 }
 
 .suit__bar {
-  width: 8.5em;
-  height: 0.6em;
+  width: 6em;
+  height: 0.42em;
   border-radius: 999px;
   background: rgba(248, 241, 231, 0.22);
 }

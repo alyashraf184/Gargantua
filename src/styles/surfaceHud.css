@@ -44,20 +44,26 @@
   gap: 10px;
 }
 
-.hud__corner .lettering {
-  height: 1.35em;
-  margin: 0.1em 0 0.35em -0.1em;
-  stroke-width: 8.5;
+.hud__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
 }
 
-.hud__scans {
+/* Only there for a moment, when something was found. */
+.hud__counts {
+  animation: fade 0.25s ease-out;
+}
+
+.hud__count {
   display: flex;
   align-items: center;
   gap: 0.7em;
   font-size: 0.9em;
 }
 
-.hud__scans[hidden] {
+.hud__counts[hidden],
+.hud__count[hidden] {
   display: none;
 }
 
@@ -81,6 +87,25 @@
   font-weight: 600;
   cursor: pointer;
   pointer-events: auto;
+}
+
+/* Only a small sign and the letter of its key. */
+.hud__button--icon {
+  gap: 0.4em;
+  min-height: 34px;
+  padding: 0.25em 0.6em;
+  color: var(--ink-soft);
+  font-size: 0.78em;
+}
+
+.hud__icon {
+  width: 1.5em;
+  height: 1.5em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .hud__button:hover {

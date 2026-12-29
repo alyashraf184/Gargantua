@@ -40,13 +40,13 @@ export class FlightHud {
   constructor(app: Services, { goal, plates, stones }: FlightHudPlan, actions: FlightHudActions) {
     this.vitals = new VitalsBox(plates, 'plates');
     this.line = new FlightLine(goal, stones);
-    this.realityButton = hudButton('Reality View', 'R', actions.onReality);
+    this.realityButton = hudButton('Reality View', 'R', actions.onReality, 'eye');
     const buttons = el(
       'div',
       { className: 'flight-hud__buttons' },
       actions.onSkip && hudButton('Skip', 'Enter', actions.onSkip),
       this.realityButton,
-      hudButton('Pause', 'Esc', actions.onPause),
+      hudButton('Pause', 'Esc', actions.onPause, 'pause'),
     );
     this.root = el(
       'div',

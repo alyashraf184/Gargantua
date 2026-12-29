@@ -1,0 +1,105 @@
+import { describe, expect, it } from 'vitest';
+import { BREATH_SECONDS, MessageQueue, type Message, type Scene, type Speaker } from '../src/logic/messageQueue';
+
+const QUIET: Scene = { isInDanger: false, hasHandyHint: false, isBigMoment: false };
+const DANGER: Scene = { ...QUIET, isInDanger: true };
+
+/** A queue, and everything that is on the screen right now. */
+function setUp() {
+  const queue = new MessageQueue();
+  const screen = new Set<string>();
+  const add = (from: Speaker, text: string, more: Partial<Message> = {}): void =>
+    queue.add({
+      from,
+      seconds: 4,
+      patience: 20,
+      show: () => screen.add(text),
+      hide: () => screen.delete(text),
+      ...more,
+    });
+  return { queue, add, shown: () => [...screen] };
+}
+
+describe('messages', () => {
+  it('take turns, with a short breath in between', () => {
+    const { queue, add, shown } = setUp();
+    add('thought', 'Pretty.');
+    add('find', 'A crystal');
+    queue.update(0.1, QUIET);
+    expect(shown()).toEqual(['A crystal']);
+    queue.update(4, QUIET);
+    expect(shown()).toEqual([]);
+    queue.update(BREATH_SECONDS, QUIET);
+    expect(shown()).toEqual(['Pretty.']);
+  });
+
+  it('are never two at once, whatever happens', () => {
+    const { queue, add, shown } = setUp();
+    const speakers = ['notice', 'find', 'radio', 'thought'] as const;
+    for (let i = 0; i < 4000; i++) {
+      if (i % 7 === 0) add(speakers[(i * 5) % 4], `${i}`, { isUrgent: i % 11 === 0 });
+      queue.update(0.1, { ...QUIET, isInDanger: i % 90 > 70, hasHandyHint: i % 50 > 40 });
+      expect(shown().length).toBeLessThanOrEqual(1);
+      expect(queue.isShowing).toBe(shown().length === 1);
+    }
+  });
+
+  it.each(['isInDanger', 'hasHandyHint', 'isBigMoment'] as const)('wait while %s', (reason) => {
+    const { queue, add, shown } = setUp();
+    add('radio', 'Hello!');
+    queue.update(1, { ...QUIET, [reason]: true });
+    expect(shown()).toEqual([]);
+    queue.update(1, QUIET);
+    expect(shown()).toEqual(['Hello!']);
+  });
+
+  it('come back after an interruption, but only if nobody could read them', () => {
+    const { queue, add, shown } = setUp();
+    const again: boolean[] = [];
+    add('radio', 'Hello!', { show: (isAgain) => again.push(isAgain) });
+    queue.update(0.1, QUIET);
+    queue.update(1, QUIET);
+    queue.update(0.1, DANGER);
+    expect(queue.isShowing).toBe(false);
+    queue.update(1, QUIET);
+    expect(again).toEqual([false, true]);
+    queue.update(3, QUIET);
+    queue.update(0.1, DANGER);
+    expect(queue.isEmpty).toBe(true);
+    expect(shown()).toEqual([]);
+  });
+
+  it('about the danger itself do not wait, and push others aside', () => {
+    const { queue, add, shown } = setUp();
+    add('find', 'A crystal');
+    queue.update(0.1, QUIET);
+    add('radio', 'Run!', { isUrgent: true });
+    queue.update(0.1, DANGER);
+    expect(shown()).toEqual(['Run!']);
+  });
+
+  it('are dropped when they are old news', () => {
+    const { queue, add } = setUp();
+    add('thought', 'Pretty.', { patience: 2 });
+    queue.update(3, DANGER);
+    expect(queue.isEmpty).toBe(true);
+  });
+
+  it('replace older ones of the same speaker', () => {
+    const { queue, add, shown } = setUp();
+    add('radio', 'Find three.');
+    queue.update(0.1, QUIET);
+    add('radio', 'You have them all!');
+    expect(shown()).toEqual([]);
+    queue.update(BREATH_SECONDS, QUIET);
+    expect(shown()).toEqual(['You have them all!']);
+  });
+
+  it('stand still while a window is open', () => {
+    const { queue, add, shown } = setUp();
+    add('radio', 'Hello!');
+    queue.update(0.1, QUIET);
+    for (let i = 0; i < 1000; i++) queue.update(0, QUIET);
+    expect(shown()).toEqual(['Hello!']);
+  });
+});

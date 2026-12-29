@@ -19,7 +19,7 @@ export const cancri55eAdventure: Adventure = {
         spots: [{ x: 3510, y: 210 }, { x: 3238 }, { x: 6265 }],
         text: 'Find 3 cooling cells',
         radio:
-          'The old pump of this lava sea needs three cooling cells. Rest in the shade, and never stop on thin crust!',
+          'Rest in the shade, and never stop on thin crust!',
       },
       {
         do: 'use',
@@ -28,7 +28,7 @@ export const cancri55eAdventure: Adventure = {
         seconds: 1.2,
         hint: 'Hold to cool it down',
         text: 'Bring the cooling cells to the pump',
-        radio: 'That is all of them! The pump stands on the right shore of the lava sea.',
+        radio: 'The pump stands on the right shore.',
       },
       {
         do: 'reach',
@@ -37,18 +37,18 @@ export const cancri55eAdventure: Adventure = {
         y: 330,
         flood: { from: 790, to: 400, seconds: 13 },
         text: 'Climb up to the lookout!',
-        radio: 'It runs! And it pushes all the lava up! Climb!',
+        radio: 'It pushes all the lava up, so climb!',
       },
       {
         do: 'calm',
         text: 'Calm the furnace worm',
         radio:
-          'The lava sinks. But something big is digging next to me! When the ground shakes, step aside.',
+          'When the ground shakes, step aside!',
       },
     ],
     reward: 10,
     swift: 250,
-    thanks: 'What a gentle giant! The lava sea is calm, and I think the worm likes you.',
+    thanks: 'I think the worm likes you.',
   },
   shards: [
     { x: 140 }, { x: 1040 }, { x: 1360 }, { x: 1520 }, { x: 1840 }, { x: 1960 }, { x: 2220 },

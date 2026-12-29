@@ -1,17 +1,21 @@
-/* Between the boxes in both upper corners, above everything that happens. */
+/* One line in the place of the hints, because there is never a hint at the same time. */
 .discovery {
   position: absolute;
-  top: 128px;
-  left: 420px;
+  right: 0;
+  bottom: 40px;
+  left: 0;
   display: flex;
   align-items: center;
-  gap: 1em;
-  width: 440px;
-  padding: 12px 18px 12px 12px;
+  gap: 0.9em;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 0.6em 1.2em;
+  border-radius: 999px;
+  white-space: nowrap;
   opacity: 0;
   visibility: hidden;
-  transform: translateY(-14px);
-  transition: opacity 0.35s ease, transform 0.35s ease, visibility 0s 0.35s;
+  transform: translateY(10px);
+  transition: opacity 0.3s ease, transform 0.3s ease, visibility 0s 0.3s;
   pointer-events: none;
 }
 
@@ -22,39 +26,15 @@
   transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.2, 1.5, 0.4, 1), visibility 0s;
 }
 
-.discovery .framed-look {
-  font-size: 0.66em;
-}
-
-.discovery__words {
-  flex: 1;
-}
-
-.discovery__line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 0.86em;
-}
-
 .discovery__title {
-  margin-top: 0.15em;
-  font-size: 1.25em;
+  font-size: 1.05em;
   font-weight: 700;
-  line-height: 1.2;
-}
-
-.discovery__compare {
-  margin-top: 0.25em;
-  font-size: 0.88em;
-  line-height: 1.35;
 }
 
 .discovery__more {
   display: flex;
   align-items: center;
   gap: 0.5em;
-  margin-top: 0.4em;
   color: var(--ink-soft);
-  font-size: 0.82em;
+  font-size: 0.86em;
 }

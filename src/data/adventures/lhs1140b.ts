@@ -15,7 +15,7 @@ export const lhs1140bAdventure: Adventure = {
         spots: [{ x: 2550 }, { x: 3815, y: 788 }, { x: 6575, y: 464 }],
         text: 'Find the 3 bells',
         radio:
-          'The bell tower has lost its three bells! Hop from floe to floe when two of them meet. And stay out of the icy water!',
+          'Hop to the next floe when two of them meet.',
       },
       {
         do: 'use',
@@ -24,18 +24,18 @@ export const lhs1140bAdventure: Adventure = {
         seconds: 1.2,
         hint: 'Hold to hang up the bells',
         text: 'Bring the bells to the tower',
-        radio: 'All three! The bell tower stands on the island in the middle.',
+        radio: 'The bell tower stands on the island in the middle.',
       },
       {
         do: 'calm',
         text: 'Calm the great ray',
         radio:
-          'What a sound! Oh. Somebody was sleeping there. Watch the arrows, and get out of her way!',
+          'Watch the arrows, and get out of her way!',
       },
     ],
     reward: 14,
     swift: 260,
-    thanks: 'She knows this song! Listen, she is humming along.',
+    thanks: 'Listen, she is humming along!',
   },
   shards: [
     // Behind the dream stone at the left end, and above the stone that sings.

@@ -15,13 +15,13 @@ export const lp79118dAdventure: Adventure = {
         spots: [{ x: 1870, y: 400 }, { x: 3360 }, { x: 2650, y: 420 }],
         text: 'Find the 3 listening horns',
         radio:
-          'An old machine has lost its three horns! When the ground rumbles, find a roof. And when a chimney blows, jump in!',
+          'When the ground rumbles, find a roof!',
       },
       {
         do: 'calm',
         text: 'Calm the ash ram',
         radio:
-          'All three! The machine is to the right. Oh, and somebody with horns lives there. Jump over him!',
+          'When he charges at you, jump over him!',
       },
       {
         do: 'use',
@@ -30,7 +30,7 @@ export const lp79118dAdventure: Adventure = {
         seconds: 1.2,
         hint: 'Hold to put the horns on',
         text: 'Put the horns on the machine',
-        radio: 'He only wanted to play! Now let us hear what this planet has to say.',
+        radio: 'Now let us hear what this planet has to say.',
       },
       {
         do: 'reach',
@@ -40,12 +40,12 @@ export const lp79118dAdventure: Adventure = {
         skyfall: [{ from: 6030, to: 6400 }, { from: 6600, to: 6960 }, { from: 7330, to: 7700 }],
         text: 'Outrun the ash!',
         radio:
-          'A wall of ash! Run to the right! At the cliff, jump into the chimney!',
+          'Run to the right, and jump into the chimney!',
       },
     ],
     reward: 10,
     swift: 180,
-    thanks: 'That was close! But now we will always hear it coming. Well, nearly always.',
+    thanks: 'From now on, we will hear it coming.',
   },
   shards: [
     // Up to the organ, and above the ship.

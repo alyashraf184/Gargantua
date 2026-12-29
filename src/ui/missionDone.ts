@@ -28,12 +28,14 @@ export interface MissionResult {
  * time, because that is much nicer than getting it all at once.
  *
  * @param onShard called for every shard, to play its sound
+ * @param onGone called when it has gone away by itself
  * @returns a function that takes it away at once
  */
 export function showMissionDone(
   app: Services,
   { title, praise, reward, medals, fresh, swift, seconds }: MissionResult,
   onShard: () => void,
+  onGone: () => void,
 ): () => void {
   const count = el('span', { text: '+0' });
   const box = el(
@@ -67,7 +69,10 @@ export function showMissionDone(
   };
   timer.start(MISSION_DONE.showSeconds, () => {
     box.classList.add('mission-done--leaves');
-    timer.start(0.5, hide);
+    timer.start(0.5, () => {
+      hide();
+      onGone();
+    });
   });
   return hide;
 }

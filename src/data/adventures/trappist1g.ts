@@ -15,7 +15,7 @@ export const trappist1gAdventure: Adventure = {
         spots: [{ x: 1395 }, { x: 3755, y: 400 }, { x: 7000 }],
         text: 'Find the 3 windmill blades',
         radio:
-          'The storm took all three blades of an old windmill. When a big gust comes, jump with it!',
+          'When a big gust comes, jump with it!',
       },
       {
         do: 'use',
@@ -24,7 +24,7 @@ export const trappist1gAdventure: Adventure = {
         seconds: 1.2,
         hint: 'Hold to put the blades on',
         text: 'Bring the blades to the windmill',
-        radio: 'That is all of them! The windmill stands on the hill, far to the left.',
+        radio: 'The windmill stands on the hill, far to the left.',
       },
       {
         do: 'reach',
@@ -35,12 +35,12 @@ export const trappist1gAdventure: Adventure = {
         skyfall: [{ from: 1900, to: 2540 }, { from: 2800, to: 3700 }],
         text: 'Ride the storm to the cave!',
         radio:
-          'It turns! And the storm is awake. Run with the wind, and jump!',
+          'The storm is awake, so run with the wind!',
       },
     ],
     reward: 10,
     swift: 260,
-    thanks: 'What a ride! And look at the windmill. It has never been so happy.',
+    thanks: 'That windmill has never been so happy.',
   },
   shards: [
     // Behind the dream stone at the left end, and above the windmill.

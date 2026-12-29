@@ -15,7 +15,7 @@ export const trappist1fAdventure: Adventure = {
         spots: [{ x: 2180 }, { x: 3680 }, { x: 6100, y: 448 }],
         text: 'Find the 3 lamps',
         radio:
-          'A lighthouse at the bottom of the sea, and its three lamps are gone! Dive in. Bubbles fill up your air.',
+          'Bubbles fill up your air.',
       },
       {
         do: 'use',
@@ -24,7 +24,7 @@ export const trappist1fAdventure: Adventure = {
         seconds: 1.2,
         hint: 'Hold to put the lamps in',
         text: 'Bring the lamps to the lighthouse',
-        radio: 'That is all of them! The lighthouse is in the deepest part. Take a deep breath first.',
+        radio: 'It is in the deepest part, so take a deep breath.',
       },
       {
         do: 'reach',
@@ -33,12 +33,12 @@ export const trappist1fAdventure: Adventure = {
         chase: { with: 'frost', head: 560, speed: 112 },
         text: 'Swim to the last hole!',
         radio:
-          'It shines! But the water is freezing! Swim to the right, quick!',
+          'The water is freezing, so swim to the right!',
       },
     ],
     reward: 10,
     swift: 170,
-    thanks: 'That was cool. I mean, really cold! From now on, everybody down there can find the way home.',
+    thanks: 'Now everybody down there can find the way home.',
   },
   shards: [
     // Behind the dream stone at the left end, on the hill, and above it.

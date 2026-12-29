@@ -96,7 +96,20 @@ const LESSONS = {
  * its keys: one at a time, at the moment each of them becomes useful.
  */
 export function choosePrompt(situation: Situation, practice: Practice): Prompt | null {
-  return dangerPrompt(situation) ?? handyPrompt(situation) ?? lessonPrompt(situation, practice);
+  return chooseHint(situation, practice).prompt;
+}
+
+/** What a hint is about. Messages wait for the first two, and lessons wait for messages. */
+export type HintKind = 'danger' | 'handy' | 'lesson';
+
+/** The same, together with how important it is. */
+export function chooseHint(situation: Situation, practice: Practice): { kind: HintKind; prompt: Prompt | null } {
+  const danger = dangerPrompt(situation);
+  if (danger) return { kind: 'danger', prompt: danger };
+  const handy = handyPrompt(situation);
+  // Everybody starts next to the ship. That must not keep the first message waiting.
+  if (handy) return { kind: situation.nearby === 'ship' ? 'lesson' : 'handy', prompt: handy };
+  return { kind: 'lesson', prompt: lessonPrompt(situation, practice) };
 }
 
 /** Danger first. Everything else can wait. */

@@ -15,8 +15,7 @@ export function showPlanetTitle(app: Services, planet: Planet): () => void {
   const distance = Math.round(systemOf(planet).distanceLightYears.value);
   const title = el(
     'div',
-    // The box in the corner says the name as well, so nobody needs to hear it twice.
-    { className: 'planet-title', attributes: { 'aria-hidden': 'true' } },
+    { className: 'planet-title', attributes: { role: 'status' } },
     lettering(planet.name, { banded: true, animated: true }),
     el('p', { className: 'planet-title__nickname', text: planet.nickname }),
     el('p', { className: 'planet-title__distance', text: `about ${distance} light-years from home` }),

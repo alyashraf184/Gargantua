@@ -16,7 +16,7 @@ export const trappist1eAdventure: Adventure = {
         seconds: 0.8,
         hint: 'Hold to take a look',
         text: 'Look at the old weather station',
-        radio: 'Ship here! Something is blinking, far to the right. Could you take a look?',
+        radio: 'Something is blinking, far to the right!',
       },
       {
         do: 'collect',
@@ -24,7 +24,7 @@ export const trappist1eAdventure: Adventure = {
         spots: [{ x: 170 }, { x: 1295, y: 215 }, { x: 5850 }],
         text: 'Find 3 power cells',
         radio:
-          'A weather station without power! It needs three cells. One is down in the crystal hollow, and two are far to the left.',
+          'One is near the crystals, and two are far to the left.',
       },
       {
         do: 'use',
@@ -33,7 +33,7 @@ export const trappist1eAdventure: Adventure = {
         seconds: 1.2,
         hint: 'Hold to repair',
         text: 'Bring the power cells to the station',
-        radio: 'That is all of them! Back to the station.',
+        radio: 'That is all of them!',
       },
       {
         do: 'use',
@@ -42,7 +42,7 @@ export const trappist1eAdventure: Adventure = {
         seconds: 0.8,
         hint: 'Hold to switch it on',
         text: 'Switch on the antenna on the night side',
-        radio: 'It runs! Now switch on its antenna, all the way to the right.',
+        radio: 'Its antenna is all the way to the right.',
       },
       {
         do: 'reach',
@@ -54,12 +54,12 @@ export const trappist1eAdventure: Adventure = {
           { from: 4870, to: 6000 },
         ],
         text: 'Run back to the ship!',
-        radio: 'A giant flare! Run back to me!',
+        radio: 'A giant flare is coming, so run!',
       },
     ],
     reward: 10,
     swift: 210,
-    thanks: 'You made it! From now on, this station will warn everybody who comes here.',
+    thanks: 'Now this station will warn everybody.',
   },
   shards: [
     // Right of the ship, up to the night side.

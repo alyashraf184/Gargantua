@@ -15,7 +15,7 @@ export const trappist1bAdventure: Adventure = {
         spots: [{ x: 965 }, { x: 1290, y: 320 }, { x: 5310 }],
         text: 'Find the 3 parts of the sail',
         radio:
-          'Hot like an oven! Run from shade to shade. The giants with the big hats are friendly, so walk with them.',
+          'The friendly giants with the big hats give shade.',
       },
       {
         do: 'use',
@@ -24,7 +24,7 @@ export const trappist1bAdventure: Adventure = {
         seconds: 1.2,
         hint: 'Hold to launch the sail',
         text: 'Bring the parts to the launcher',
-        radio: 'That is the whole sail! Now bring it to the launcher, below the wide roof.',
+        radio: 'The launcher stands below the wide roof.',
       },
       {
         do: 'reach',
@@ -34,12 +34,12 @@ export const trappist1bAdventure: Adventure = {
         skyfall: [{ from: 4640, to: 4980 }, { from: 5740, to: 5960 }],
         text: 'Stay in the shadow of the sail!',
         radio:
-          'It flies! And this flare does not stop. Walk in the shadow of the sail, all the way to the cave!',
+          'Walk in the shadow of the sail!',
       },
     ],
     reward: 10,
     swift: 180,
-    thanks: 'Phew! I nearly melted from watching. From now on, there is a bit more shade in the universe.',
+    thanks: 'Now there is a bit more shade in the universe.',
   },
   shards: [
     // Behind the dream stone at the left end, and in the first crater.

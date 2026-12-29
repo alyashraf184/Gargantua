@@ -1,3 +1,4 @@
+import { COUNTER_SECONDS } from '../config/tuning';
 import type { Prompt } from '../logic/prompts';
 import type { Planet, Tag } from '../data/types';
 import type { Place } from '../logic/comfort';
@@ -7,10 +8,10 @@ import { pebbles } from './agate';
 import { EdgeGlow, type Glow } from './edgeGlow';
 import { el } from './dom';
 import { hudButton } from './hudButton';
-import { lettering } from './lettering';
 import { EdgeArrow, MissionBox, type MissionState, type Side } from './missionBox';
 import type { Obstacle } from './obstacles';
 import { PromptLine } from './promptLine';
+import { ReadingTimer } from './readingTimer';
 import { shardIcon } from './shardIcon';
 import { ShyBoxes } from './shyBoxes';
 import { SuitMeter } from './suitMeter';
@@ -63,10 +64,14 @@ export interface AdventureState {
 export class SurfaceHud {
   private readonly root: HTMLElement;
   private readonly corner: HTMLElement;
+  /** The last numbers of both counters. */
+  private readonly counted: { scans?: number; shards?: number } = {};
   /** The boxes in the corners and at the edges, which no name tag should cover. */
   readonly boxes: Obstacle[];
-  private readonly scans = el('p', { className: 'hud__scans' });
-  private readonly shards = el('p', { className: 'hud__scans' });
+  private readonly scans = el('p', { className: 'hud__count' });
+  private readonly shards = el('p', { className: 'hud__count' });
+  private readonly counts = el('div', { className: 'hud-box hud__counts' }, this.scans, this.shards);
+  private readonly timers: { scans: ReadingTimer; shards: ReadingTimer };
   private adventure: { vitals: VitalsBox; mission: MissionBox; arrow: EdgeArrow } | undefined;
   private readonly glow = new EdgeGlow();
   private readonly suit: SuitMeter;
@@ -79,11 +84,11 @@ export class SurfaceHud {
   /** @param isArriving the picture and the name come first, and the boxes a moment later */
   constructor(app: Services, planet: Planet, actions: HudActions, isArriving: boolean) {
     this.suit = new SuitMeter(planet.hazard.kind);
-    this.realityButton = hudButton('Reality View', 'R', actions.onReality);
-    this.shards.hidden = true;
-    const name = el('div', { className: 'hud-box' }, lettering(planet.name), this.scans, this.shards);
-    this.corner = el('div', { className: 'hud__corner' }, name, this.suit.element);
-    this.boxes = [{ element: name }, this.suit];
+    this.realityButton = hudButton('Reality View', 'R', actions.onReality, 'eye');
+    this.timers = { scans: new ReadingTimer(app.ui), shards: new ReadingTimer(app.ui) };
+    for (const it of [this.scans, this.shards, this.counts]) it.hidden = true;
+    this.corner = el('div', { className: 'hud__corner' }, el('div', { className: 'hud__row' }, this.counts), this.suit.element);
+    this.boxes = [{ element: this.counts }, this.suit];
     this.root = el(
       'div',
       { className: isArriving ? 'hud hud--arriving' : 'hud' },
@@ -92,14 +97,13 @@ export class SurfaceHud {
       el(
         'div',
         { className: 'hud__buttons' },
-        hudButton('Logbook', 'L', actions.onLogbook),
+        hudButton('Logbook', 'L', actions.onLogbook, 'book'),
         this.realityButton,
-        hudButton('Pause', 'Esc', actions.onPause),
+        hudButton('Pause', 'Esc', actions.onPause, 'pause'),
       ),
       this.legend,
       this.prompt.element,
     );
-    this.setScans(0, planet.targets.length);
     this.setPrompt(null);
     this.setReality(false);
     this.remove = app.ui.attach(this.root);
@@ -108,12 +112,27 @@ export class SurfaceHud {
 
   setScans(found: number, total: number): void {
     this.scans.replaceChildren(pebbles(found, total), `${found} of ${total} found`);
+    this.flash('scans', found);
   }
 
   /** Crystal shards that were found on this planet. */
   setShards(found: number, total: number): void {
-    this.shards.hidden = false;
     this.shards.replaceChildren(shardIcon(), `${found} of ${total} shards`);
+    this.flash('shards', found);
+  }
+
+  /** Shows a counter for a moment, but only if it has really changed. */
+  private flash(name: 'scans' | 'shards', found: number): void {
+    const before = this.counted[name];
+    this.counted[name] = found;
+    if (before === undefined || before === found) return;
+    this.setCounter(name, true);
+    this.timers[name].start(COUNTER_SECONDS, () => this.setCounter(name, false));
+  }
+
+  private setCounter(name: 'scans' | 'shards', isOn: boolean): void {
+    this[name].hidden = !isOn;
+    this.counts.hidden = this.scans.hidden && this.shards.hidden;
   }
 
   /** Adds hearts, energy and the mission. Without this call it stays calm. */
@@ -122,8 +141,8 @@ export class SurfaceHud {
     const mission = new MissionBox();
     const arrow = new EdgeArrow();
     this.adventure = { vitals, mission, arrow };
-    // Above the suit meter, which comes and goes. So the hearts never move.
-    this.suit.element.before(vitals.element);
+    // First in the corner, before everything that comes and goes. So the hearts never move.
+    this.counts.before(vitals.element);
     this.root.append(mission.element, arrow.element);
     this.boxes.push(vitals, mission, arrow);
   }
@@ -178,6 +197,8 @@ export class SurfaceHud {
   }
 
   destroy(): void {
+    this.timers.scans.stop();
+    this.timers.shards.stop();
     this.shy.destroy();
     this.remove();
   }

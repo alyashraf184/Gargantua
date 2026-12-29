@@ -13,13 +13,14 @@ import { medalsOf, namesFor } from '../logic/adventure/medals';
 import { itemId, missionProgress, shardId, shardsFound, stepId } from '../logic/adventure/saved';
 import { ShardRow } from '../logic/adventure/shardRow';
 import { isPlanetComplete } from '../logic/progress';
+import type { MessageQueue } from '../logic/messageQueue';
 import type { Peril } from '../logic/prompts';
 import { stoneId } from '../logic/stones';
 import type { Walker } from '../logic/walker';
 import type { Services } from '../services';
 import type { Obstacle } from '../ui/obstacles';
 import { showMissionDone } from '../ui/missionDone';
-import { RadioBox } from '../ui/radioBox';
+import { RadioBox, readingSeconds } from '../ui/radioBox';
 import type { Direction, SurfaceHud } from '../ui/surfaceHud';
 import type { WorldLabel } from '../ui/worldLabels';
 import { nameTags } from './nameTags';
@@ -30,7 +31,7 @@ const FIRST_RADIO_SECONDS = 3.4;
 const RADIO_SECONDS = 0.9;
 const RADIO_AFTER_MISSION = 3;
 /** Said once, when the first stone of the whole journey wakes up. */
-const ABOUT_STONES = 'You woke a singing stone! If you need help, I will bring you back to it.';
+const ABOUT_STONES = 'If you need help, I will bring you back to this stone.';
 /** The dangerous music goes on for a moment after the danger is gone. */
 const ALARM_SECONDS = 2.5;
 /** Nobody hears what happens farther away than this. */
@@ -122,7 +123,9 @@ export class Quest {
   private readonly app: Services;
   private readonly radioBox: RadioBox;
   /** The next message, and the seconds until it is sent. */
-  private radio: { text: string; in: number } | undefined;
+  private radio: { text: string; in: number; isUrgent?: boolean } | undefined;
+  /** The last thing the ship said, for the pause menu. */
+  lastRadio: string | undefined;
   private readonly shardRow = new ShardRow();
   private alarm = 0;
   private wasJetting = false;
@@ -149,6 +152,7 @@ export class Quest {
     app: Services,
     /** The mission was finished before, and somebody wants to play it once more. */
     private readonly isAgain: boolean,
+    private readonly messages: MessageQueue,
   ) {
     this.app = app;
     const { planet, terrain } = kit;
@@ -229,13 +233,11 @@ export class Quest {
     this.hearChase(moment.explorer.x, isPaused);
     const { vitals, mission } = this.run;
     const { step, isDone, left } = mission;
-    const { title } = mission.mission;
     this.hud.setAdventure({
       hearts: vitals.hearts,
       energy: vitals.energy / vitals.mostEnergy,
       mission: {
-        title,
-        text: step?.text ?? title,
+        text: step?.text ?? '',
         found: this.found,
         left,
         isDone,
@@ -244,9 +246,14 @@ export class Quest {
     });
   }
 
-  /** The last thing the ship said. */
-  get lastRadio(): string | undefined {
-    return this.radioBox.lastWords;
+  /** For the pause menu. */
+  get shardWords(): string {
+    return `${this.run.taken.size} of ${this.adventure.shards.length} shards`;
+  }
+
+  /** True while the big words at the end of a mission are on the screen. */
+  get isCelebrating(): boolean {
+    return this.hideResult !== undefined;
   }
 
   /** What no name tag should cover. */
@@ -407,7 +414,9 @@ export class Quest {
     audio.play('mission-step');
     const last = mission.mission.steps[mission.done - 1];
     if (last.do === 'use' && last.look === 'lighthouse') audio.play('lighthouse');
-    if (next.radio) this.radio = { text: next.radio, in: RADIO_SECONDS };
+    // Before an escape or a guardian, the message is about the danger. It cannot wait.
+    const isUrgent = next.do === 'reach' || next.do === 'calm';
+    if (next.radio) this.radio = { text: next.radio, in: RADIO_SECONDS, isUrgent };
     if (next.do !== 'reach') return;
     if (next.skyfall || next.flood) audio.play('rumble');
     if (next.skyfall || next.flood || next.gale) audio.play('siren');
@@ -446,6 +455,9 @@ export class Quest {
         ...(this.isInOneGo && { seconds }),
       },
       () => audio.play('shard', { strength: row.next() }),
+      () => {
+        this.hideResult = undefined;
+      },
     );
     this.radio = { text: thanks, in: RADIO_AFTER_MISSION };
   }
@@ -468,7 +480,7 @@ export class Quest {
 
   private sendRadio(seconds: number): void {
     // Whatever belongs to the mission is more important, so the stones wait for a quiet moment.
-    if (!this.radio && this.hasWokenStone && !this.knowsStones && !this.radioBox.isShown()) {
+    if (!this.radio && this.hasWokenStone && !this.knowsStones && this.messages.isEmpty) {
       this.radio = { text: ABOUT_STONES, in: RADIO_SECONDS };
       this.knowsStones = true;
     }
@@ -477,8 +489,20 @@ export class Quest {
     radio.in -= seconds;
     if (radio.in > 0) return;
     this.radio = undefined;
-    this.app.audio.play('radio');
-    this.radioBox.say(radio.text);
+    const { text, isUrgent = false } = radio;
+    this.lastRadio = text;
+    this.messages.add({
+      from: 'radio',
+      seconds: readingSeconds(text),
+      // It belongs to the mission, so it waits until the next one replaces it.
+      patience: Infinity,
+      isUrgent,
+      show: (isAgain) => {
+        if (!isAgain) this.app.audio.play('radio');
+        this.radioBox.show(text);
+      },
+      hide: () => this.radioBox.hide(),
+    });
   }
 
   /** Points to a place to hide if there is a reason to, and to the goal of the mission otherwise. */
