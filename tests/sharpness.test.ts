@@ -23,6 +23,12 @@ describe('how sharp the picture is', () => {
     expect(onScreen(3440, 1440)).toBe(2);
   });
 
+  it('uses fewer dots with little memory', () => {
+    const screen = { width: 2560, height: 1440, dotsPerPixel: 1 };
+    expect(sharpnessFor({ ...screen, memory: 4 }, PICTURE)).toBe(1.5);
+    expect(sharpnessFor({ ...screen, memory: 8 }, PICTURE)).toBe(2);
+  });
+
   it('stays between one and two dots per pixel', () => {
     expect(onScreen(800, 600)).toBe(1);
     expect(onScreen(3840, 2160)).toBe(2);
@@ -41,8 +47,21 @@ describe('noticing a slow computer', () => {
   });
 
   it('forgives a short hiccup', () => {
-    const watch = play(new PaceWatch(), 60, 10);
+    const watch = play(new PaceWatch(), 20, 10);
     expect(play(watch, 5000, 60).isTooSlow).toBe(false);
+  });
+
+  it('does not mind the long moment in which a scene is painted', () => {
+    const watch = new PaceWatch();
+    for (let i = 0; i < 5; i++) {
+      watch.add(8);
+      play(watch, 400, 60);
+    }
+    expect(watch.isTooSlow).toBe(false);
+  });
+
+  it('helps the slowest computers within seconds', () => {
+    expect(play(new PaceWatch(), 12, 3).isTooSlow).toBe(true);
   });
 
   it('notices when it stays slow, and remembers it', () => {

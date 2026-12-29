@@ -5,7 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta
       name="description"
-      content="Gargantua: a cozy 2D exoplanet explorer. Fly, land, walk, scan, and find out what is real."
+      content="Gargantua: a 2D adventure on real exoplanets. Fly, land, explore, dodge, scan, and find out what is real."
+    />
+    <!-- For the small card that chat programs show next to a link. See vite.config.ts. -->
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Gargantua" />
+    <meta
+      property="og:description"
+      content="Nine real planets. One small ship. A logbook to fill. A 2D adventure for your browser."
     />
     <meta name="theme-color" content="#07060d" />
     <title>Gargantua</title>
@@ -21,7 +28,12 @@
       <!-- Menus, cards and labels go in here, on top of the picture. -->
       <div id="ui"></div>
     </main>
-    <noscript>Gargantua needs JavaScript to run. Please turn it on and reload the page.</noscript>
+    <noscript>
+      <section class="plain-page">
+        <h1 class="heading">Gargantua needs JavaScript</h1>
+        <p>Your browser has it switched off. Please turn it on for this page, and then reload.</p>
+      </section>
+    </noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

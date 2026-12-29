@@ -1,0 +1,26 @@
+/*
+ * A short message instead of the game. There is no game picture to be scaled with here,
+ * so it brings its own size.
+ */
+.plain-page {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 1em;
+  padding: 2rem;
+  overflow-y: auto;
+  background: var(--night);
+  color: var(--ink);
+  font-size: 18px;
+  text-align: center;
+}
+
+.plain-page p {
+  max-width: 34em;
+  margin: 0;
+  line-height: 1.5;
+  /* Lines of about the same length, without a lonely word at the end. */
+  text-wrap: balance;
+}

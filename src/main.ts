@@ -11,6 +11,7 @@ import { PaceWatch, sharpnessFor } from './logic/sharpness';
 import { browserStorage } from './logic/storage';
 import { BETWEEN_SCENES } from './scenes/baseScene';
 import { EndingScene } from './scenes/endingScene';
+import { FlightScene } from './scenes/flightScene';
 import { LandingScene } from './scenes/landingScene';
 import { StarMapScene } from './scenes/starMapScene';
 import { SurfaceScene } from './scenes/surfaceScene';
@@ -18,8 +19,10 @@ import { TitleScene } from './scenes/titleScene';
 import { TravelScene } from './scenes/travelScene';
 import { provideServices, services } from './services';
 import { Curtain } from './ui/curtain';
+import { askForKeyboard, needsKeyboard } from './ui/needsKeyboard';
 import { canPaint, explainNoPicture } from './ui/noPicture';
 import { hideIdleMouse } from './ui/shyMouse';
+import { quietRightClick } from './ui/rightClick';
 import { UiLayer } from './ui/uiLayer';
 import { pictureSize } from './view';
 
@@ -37,8 +40,9 @@ const settings = new SettingsStore(
   storage,
   window.matchMedia('(prefers-reduced-motion: reduce)').matches,
 );
-settings.watch(({ volume, largerText, reducedMotion }) => {
+settings.watch(({ volume, music, sounds, largerText, reducedMotion }) => {
   audio.setVolume(volume);
+  audio.setBalance(music, sounds);
   ui.setLargerText(largerText);
   ui.setReducedMotion(reducedMotion);
 });
@@ -59,13 +63,20 @@ window.addEventListener('pointerdown', unlockAudio, { once: true, capture: true 
 if (desktopApp()) unlockAudio();
 
 hideIdleMouse(document.documentElement);
+quietRightClick();
 
-if (canPaint()) startGame();
-else explainNoPicture(pageElement('stage'));
+if (!canPaint()) explainNoPicture(pageElement('stage'));
+else if (needsKeyboard()) askForKeyboard(pageElement('stage'), startGame);
+else startGame();
+
+function sharpnessOfScreen(): number {
+  const { width, height } = window.screen;
+  // Only some browsers tell how much memory there is, so TypeScript does not know this one.
+  const { deviceMemory: memory } = navigator as Navigator & { deviceMemory?: number };
+  return sharpnessFor({ width, height, dotsPerPixel: window.devicePixelRatio, ...(memory && { memory }) }, VIEW);
+}
 
 function startGame(): void {
-  const { width, height } = window.screen;
-  const sharpness = sharpnessFor({ width, height, dotsPerPixel: window.devicePixelRatio }, VIEW);
   const game = new Phaser.Game({
     type: Phaser.WEBGL,
     parent: pageElement('game'),
@@ -87,23 +98,28 @@ function startGame(): void {
     scale: {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
-      ...pictureSize(sharpness),
+      ...pictureSize(sharpnessOfScreen()),
     },
-    scene: [TitleScene, StarMapScene, TravelScene, LandingScene, SurfaceScene, EndingScene],
+    scene: [TitleScene, StarMapScene, TravelScene, FlightScene, LandingScene, SurfaceScene, EndingScene],
   });
 
   game.events.once(Phaser.Core.Events.READY, () => {
     const fit = (): void => ui.fitTo(game.canvas);
     fit();
     game.scale.on(Phaser.Scale.Events.RESIZE, fit);
+    // If the graphics chip stumbles, the picture stands still for a moment. The game then
+    // pauses, exactly as if somebody had clicked on another window.
+    game.renderer.on(Phaser.Renderer.Events.LOSE_WEBGL, () => game.events.emit(Phaser.Core.Events.BLUR));
   });
 
-  // A computer that cannot keep up with a sharp picture gets a softer one. That can only
-  // happen between two scenes, because every scene paints its pictures at the start.
+  // A computer that cannot keep up with a sharp picture gets a softer one, and a window that
+  // was moved to a larger screen gets a sharper one. That can only happen between two scenes,
+  // because every scene paints its pictures at the start.
   const pace = new PaceWatch();
   game.events.on(Phaser.Core.Events.POST_STEP, () => pace.add(game.loop.rawDelta / 1000));
   game.events.on(BETWEEN_SCENES, () => {
-    if (pace.isTooSlow) game.scale.setGameSize(VIEW.width, VIEW.height);
+    const size = pictureSize(pace.isTooSlow ? 1 : sharpnessOfScreen());
+    if (size.width !== game.scale.gameSize.width) game.scale.setGameSize(size.width, size.height);
   });
 
   // Only on the dev server: lets the automatic playtest look inside the game.

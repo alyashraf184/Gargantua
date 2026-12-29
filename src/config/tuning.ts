@@ -59,11 +59,55 @@ export const MOVE = {
   ticksPerSecond: 120,
 } as const;
 
+/** Under water. The body floats, so gravity plays no role here. */
+export const SWIM = {
+  /** From here on the water carries you, measured from the surface down to your boots. */
+  depth: 24,
+  /** The same when you float with your head out of the water. */
+  floatDepth: 30,
+  /** You can jump out of the water if you are at most this much deeper than that. */
+  leapReach: 14,
+  /** Whoever keeps holding the key at the surface jumps out after this time. */
+  leapsAfterSeconds: 0.25,
+  /** Top speeds to the side, up and down. */
+  across: 165,
+  up: 160,
+  down: 185,
+  /** How quickly you get there, and how quickly the water stops you. */
+  power: 620,
+  drag: 420,
+  /** Whoever falls in is fast. Every pixel per second adds this much to the drag. */
+  dragPerSpeed: 5,
+  /** This close to the surface, you rise to it by yourself. */
+  risesFrom: 80,
+  riseSpeed: 45,
+  /** How high above the boots the helmet is. Below the surface, the suit lives on its tank. */
+  helmet: 34,
+} as const;
+
+/** In thick air without any ground. The same rules as in water, but on wings. */
+export const FLY = {
+  across: 285,
+  up: 245,
+  down: 285,
+  power: 900,
+  drag: 420,
+  dragPerSpeed: 4.6,
+  /** Down where the air is too thick, it pushes you up this quickly. */
+  riseSpeed: 90,
+} as const;
+
 /** How slippery each kind of ground is. 1 is normal, lower is slippier. */
 export const GRIP = {
   twilight: { start: 1, stop: 1 },
   ice: { start: 0.75, stop: 0.24 },
   lava: { start: 0.8, stop: 1.2 },
+  storm: { start: 0.95, stop: 0.8 },
+  deep: { start: 0.8, stop: 0.32 },
+  bare: { start: 1, stop: 1 },
+  floes: { start: 0.9, stop: 0.6 },
+  ash: { start: 0.9, stop: 1.1 },
+  blue: { start: 1, stop: 1 },
 } as const;
 
 export const COMFORT = {
@@ -76,8 +120,10 @@ export const COMFORT = {
 } as const;
 
 export const SCAN = {
-  /** How long the scan key must be held. */
-  seconds: 1.5,
+  /** How long the scan key must be held for something new. The reach is wide, so it works while running, too. */
+  seconds: 0.6,
+  /** The same to read about something again. Longer, so that it does not happen by accident. */
+  readSeconds: 0.9,
   /** How close you must stand, measured along the ground. */
   reach: 95,
   /** The same for height. A jump next to a target still counts as near. */
@@ -94,6 +140,8 @@ export const SCAN = {
 export const STONES = {
   /** How close to the edge of a stone counts as touching it. */
   reach: 16,
+  /** In a sky without ground, this far above and below a stone counts as well. */
+  reachInSky: 260,
   /** The light needs this long to climb from the foot of a stone to its top. */
   riseSeconds: 1.6,
   /** A stone that sings again glows brightly for about this long. */
@@ -126,11 +174,11 @@ export const THOUGHTS = {
 
 /** Stepping out onto a planet. The view comes down from the sky to the ship. */
 export const ARRIVAL = {
-  seconds: 3.6,
+  seconds: 2.4,
   /** How far above the ship the view begins, in pixels. */
   height: 520,
   /** How long the name of the planet stays. */
-  nameSeconds: 4.6,
+  nameSeconds: 3.4,
 } as const;
 
 export const SHIP = {
@@ -150,10 +198,15 @@ export const CAMERA = {
   /** How quickly the view catches up with the player. Higher is snappier. */
   followX: 5,
   followY: 3.2,
+  /** The same for a fall that is this much faster than the end of a normal jump. */
+  followFall: 8,
+  fastFall: 180,
   /** The view looks this far ahead in the walking direction. */
   lookAhead: 90,
   /** Where the feet sit on the screen, measured from the top. */
   feetLine: 470,
+  /** While you swim, the view shows this much more of what is below you. */
+  belowSwimmer: 90,
   /** How hard a landing pushes the view down, and the spring that catches it. */
   dip: 330,
   dipSpring: 150,
@@ -174,22 +227,26 @@ export const STAR_MAP = {
   /** A system with very wide orbits is drawn smaller, so that it fits in this much space. */
   widestOrbit: 230,
   /** Empty space between a star's edge and where its orbits begin. */
-  orbitGap: 20,
+  orbitGap: 30,
   /** Orbits are circles seen at a slant. 1 would be straight from above. */
-  orbitTilt: 0.42,
+  orbitTilt: 0.5,
   /** Where on its orbit the first planet of a system sits, in degrees. */
   firstPlanetAngle: 24,
   /** The space for a planet's name, and the smallest gap we like around it. */
   nameSize: { width: 108, height: 51 },
   nameGap: 4,
+  /** The space above a planet for the sign that says where to go next. */
+  signHeight: 43,
 
   /** Radius of a star as big as the Sun. Real sizes would not fit on one map. */
-  sunSize: 50,
+  sunSize: 44,
   /** Below 1, small stars are drawn bigger than they should be, so you can see them. */
   starSizePower: 0.34,
   /** Radius of a planet you can visit: a fixed part, plus a part for its real size. */
   planetBaseSize: 14,
   planetSizePerEarth: 12,
+  /** A giant like Jupiter would cover everything else. */
+  largestPlanet: 42,
   /** The same for the little dots of the planets you cannot visit. */
   dotBaseSize: 1.7,
   dotSizePerEarth: 1.7,
@@ -211,6 +268,8 @@ export const STAR_MAP = {
 export const ENDING = {
   /** Length of the calm flight. The brief asks for 60 to 90. */
   flightSeconds: 75,
+  /** The last scan takes its time. */
+  scanSeconds: 1.5,
   /** Radius of the dark circle when the flight starts and when it ends. */
   startDarkRadius: 9,
   endDarkRadius: 292,
@@ -310,7 +369,7 @@ export const LANDING = {
   /** The autopilot flies at least this long before you can skip ahead. */
   skipAfterSeconds: 1.2,
   /** How long "You are down." stays before you step outside. */
-  downSeconds: 2.6,
+  downSeconds: 1.8,
   /** You can skip it, but not in the first moment. Fingers may still be on the engine key. */
   savorSeconds: 0.9,
 
@@ -328,3 +387,19 @@ export const LANDING = {
     sideways: 0.7,
   },
 } as const;
+
+/** The message after a scan. The game goes on behind it. */
+export const DISCOVERY = {
+  showSeconds: 7,
+} as const;
+
+/** The big moment at the end of a mission. */
+export const MISSION_DONE = {
+  /** The reward is counted one by one, a moment after the title. */
+  countAfterMs: 900,
+  perShardMs: 110,
+  showSeconds: 7,
+} as const;
+
+/** The last heart is gone. This long, you see what happened before the picture fades. */
+export const LAST_MOMENT_SECONDS = 0.6;
