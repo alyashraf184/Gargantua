@@ -56,6 +56,40 @@
   opacity: 0;
 }
 
+/* ---- Mira ---- */
+
+/* Nine lights in the dark. All together, they are a cup of tea. */
+.ending-lights {
+  position: absolute;
+  top: 128px;
+  left: 50%;
+  width: 400px;
+  transform: translateX(-50%);
+}
+
+.ending-lights .mira-lights__star:not(.is-on) .mira-lights__core {
+  fill: transparent;
+  stroke: transparent;
+}
+
+.ending-lights.is-leaving,
+.goal.is-leaving {
+  opacity: 0;
+  transition: opacity 1.1s ease;
+}
+
+/* In Reality View, next to the lines of her ship. */
+.her-label {
+  position: absolute;
+  top: 586px;
+  left: 722px;
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  font-size: 0.84em;
+  text-shadow: 0 0 5px var(--night), 0 0 10px var(--night);
+}
+
 /* ---- The last scan ---- */
 
 .ending-scan {

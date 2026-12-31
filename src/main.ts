@@ -13,6 +13,7 @@ import { BETWEEN_SCENES } from './scenes/baseScene';
 import { EndingScene } from './scenes/endingScene';
 import { FlightScene } from './scenes/flightScene';
 import { LandingScene } from './scenes/landingScene';
+import { OpeningScene } from './scenes/openingScene';
 import { StarMapScene } from './scenes/starMapScene';
 import { SurfaceScene } from './scenes/surfaceScene';
 import { TitleScene } from './scenes/titleScene';
@@ -100,7 +101,7 @@ function startGame(): void {
       autoCenter: Phaser.Scale.CENTER_BOTH,
       ...pictureSize(sharpnessOfScreen()),
     },
-    scene: [TitleScene, StarMapScene, TravelScene, FlightScene, LandingScene, SurfaceScene, EndingScene],
+    scene: [TitleScene, OpeningScene, StarMapScene, TravelScene, FlightScene, LandingScene, SurfaceScene, EndingScene],
   });
 
   game.events.once(Phaser.Core.Events.READY, () => {

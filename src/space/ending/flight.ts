@@ -1,4 +1,5 @@
 import { ENDING } from '../../config/tuning';
+import { QUEST } from '../../data/story';
 import {
   flightShare,
   steerRoomAt,
@@ -9,6 +10,7 @@ import {
 import { between, ramp } from '../../logic/ease';
 import { captionAt } from '../../logic/endingStory';
 import { el } from '../../ui/dom';
+import { GoalBar } from '../../ui/goalBar';
 import { crossfade } from '../crossfade';
 import { DriftingMotes } from './driftingMotes';
 import { showWords, type Stage } from './stage';
@@ -20,6 +22,9 @@ const HURRY = 14;
 export async function fly(stage: Stage): Promise<void> {
   const { app, director } = stage;
   const tellStory = followStory(stage);
+  const goal = new GoalBar(app.ui, 'map');
+  goal.set({ about: QUEST, text: 'Fly to her last signal' });
+  stage.onEnd(() => goal.destroy());
   const { steer, showPicture } = twoWaysToFly(stage);
   /** With reduced motion: the still picture that is on the screen now. */
   let picture: number | undefined;
@@ -53,9 +58,10 @@ export async function fly(stage: Stage): Promise<void> {
     }
     return seconds >= ENDING.flightSeconds;
   });
+  goal.destroy();
 }
 
-function twoWaysToFly({ scene, app, view, ship, onEnd }: Stage): {
+function twoWaysToFly({ scene, app, view, ship, her, onEnd }: Stage): {
   /** Normal flight: steer a little, and watch the light bend. */
   steer(seconds: number, passed: number): void;
   /** Reduced motion: the same flight as a few still pictures with slow fades. */
@@ -75,6 +81,7 @@ function twoWaysToFly({ scene, app, view, ship, onEnd }: Stage): {
       steering.update(wish, steerRoomAt(seconds), passed);
       view.showFlight(seconds, steering.offset);
       ship.follow(steering.offset, Math.sin(seconds * 0.8), passed);
+      her.blink(view.field.lens, view.field.darkRadius, seconds, false);
       const share = flightShare(seconds);
       const progress = share - flightShare(seconds - passed);
       motes.update(view.field.lens, progress, 1 - ramp(share, 0.3, 0.65));
@@ -85,6 +92,7 @@ function twoWaysToFly({ scene, app, view, ship, onEnd }: Stage): {
         motes.hide();
         ship.follow(middle, 0, 1);
         view.showFlight(stillPictureSeconds(index), middle);
+        her.blink(view.field.lens, view.field.darkRadius, stillPictureSeconds(index), true);
       });
     },
   };

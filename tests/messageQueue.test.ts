@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BREATH_SECONDS, MessageQueue, type Message, type Scene, type Speaker } from '../src/logic/messageQueue';
 
-const QUIET: Scene = { isInDanger: false, hasHandyHint: false, isBigMoment: false };
+const QUIET: Scene = { isInDanger: false, hasHandyHint: false, isBigMoment: false, isSkyMoment: false };
 const DANGER: Scene = { ...QUIET, isInDanger: true };
 
 /** A queue, and everything that is on the screen right now. */
@@ -33,6 +33,32 @@ describe('messages', () => {
     expect(shown()).toEqual(['Pretty.']);
   });
 
+  it('let Mira wait until somebody has read about a find, but not if she answers a mission', () => {
+    const { queue, add, shown } = setUp();
+    add('mira', 'Hello?');
+    add('find', 'A crystal');
+    queue.update(0.1, QUIET);
+    expect(shown()).toEqual(['A crystal']);
+    add('mira', 'Hello! You fixed it!', { isUrgent: true });
+    queue.update(0.1, QUIET);
+    queue.update(0.1, QUIET);
+    expect(shown()).toEqual(['Hello! You fixed it!']);
+  });
+
+  it('are over sooner for somebody who reads fast, but only the one that is on the screen', () => {
+    const { queue, add, shown } = setUp();
+    add('mira', 'Hello?');
+    queue.hurry('mira', 60);
+    queue.update(0.1, QUIET);
+    expect(shown()).toEqual(['Hello?']);
+    queue.hurry('radio', 60);
+    queue.update(0.1, QUIET);
+    expect(shown()).toEqual(['Hello?']);
+    queue.hurry('mira', 60);
+    queue.update(0.1, QUIET);
+    expect(shown()).toEqual([]);
+  });
+
   it('are never two at once, whatever happens', () => {
     const { queue, add, shown } = setUp();
     const speakers = ['notice', 'find', 'radio', 'thought'] as const;
@@ -44,7 +70,21 @@ describe('messages', () => {
     }
   });
 
-  it.each(['isInDanger', 'hasHandyHint', 'isBigMoment'] as const)('wait while %s', (reason) => {
+  it('wait while the sky shows something big, but never the answer to what the player has just done', () => {
+    const { queue, add, shown } = setUp();
+    const SKY: Scene = { ...QUIET, isSkyMoment: true };
+    add('thought', 'Pretty.');
+    add('find', 'A crystal', { isAnswer: true });
+    queue.update(0.1, SKY);
+    expect(shown()).toEqual(['A crystal']);
+    queue.update(4, SKY);
+    queue.update(BREATH_SECONDS, SKY);
+    expect(shown()).toEqual([]);
+    queue.update(0.1, QUIET);
+    expect(shown()).toEqual(['Pretty.']);
+  });
+
+  it.each(['isInDanger', 'hasHandyHint', 'isBigMoment', 'isSkyMoment'] as const)('wait while %s', (reason) => {
     const { queue, add, shown } = setUp();
     add('radio', 'Hello!');
     queue.update(1, { ...QUIET, [reason]: true });

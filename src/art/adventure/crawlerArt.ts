@@ -1,4 +1,5 @@
 import type { Crawler } from '../../logic/adventure/crawler';
+import { canSee } from '../../view';
 import { DEPTH, type ArtKit, type Moment } from '../kit';
 import type { Puffs } from '../puffs';
 import { Figure } from './figure';
@@ -34,6 +35,8 @@ export class CrawlerArt {
     private readonly crawler: Crawler,
     look: CreatureLook,
     private readonly puffs: Puffs,
+    /** Should an arrow show that somebody can jump on it? */
+    private readonly invites: () => boolean = () => false,
   ) {
     // The tail first, so that every piece lies on top of the one behind it.
     const pieces = Array.from({ length: SEGMENTS }, (_, i) => SEGMENTS - 1 - i).map((index) =>
@@ -45,12 +48,13 @@ export class CrawlerArt {
     this.drawn = this.pieces.map(() => ({ x: crawler.x, y: crawler.y }));
   }
 
-  update({ seconds, time, scrollX }: Moment): void {
+  update(moment: Moment): void {
+    const { seconds, time } = moment;
     const { crawler, kit } = this;
     const { x, y, mood, since } = crawler;
-    const isInView = x > scrollX - 200 && x < scrollX + 1480;
+    const isInView = canSee(moment, x, 200);
     const ground = kit.terrain.groundY(x);
-    this.signs.update(x, Math.min(y, ground) - 24, time, isInView && mood === 'warning', isInView ? crawler.stunnedFor : 0);
+    this.signs.update(x, Math.min(y, ground) - 24, time, isInView && mood === 'warning', isInView ? crawler.stunnedFor : 0, this.invites() ? crawler.middle : undefined);
 
     const isDigging = mood === 'digging' || mood === 'warning';
     if (isInView && isDigging) this.heap(seconds, time, ground);
@@ -68,6 +72,7 @@ export class CrawlerArt {
     this.trail.unshift({ x, y, age: 0 });
     this.trail.length = Math.min(this.trail.length, 40);
     const isUpsideDown = mood === 'stunned';
+    const flat = this.flatness;
     this.pieces.forEach((piece, index) => {
       const goal = mood === 'leaping' ? this.leapSpot(index) : this.restSpot(index, time, since);
       const spot = this.drawn[index]!;
@@ -75,12 +80,21 @@ export class CrawlerArt {
       spot.x += (goal.x - spot.x) * speed;
       spot.y += (goal.y - spot.y) * speed;
       piece.place({
-        ...spot,
+        x: spot.x,
+        // The feet of the picture stay where they are while the back goes down.
+        y: spot.y + flat * radiusOf(index, crawler.size) * 0.6,
         turn: index === 0 && mood === 'leaping' ? this.leapTurn() : 0,
-        scaleX: crawler.facing,
-        scaleY: isUpsideDown ? -1 : 1,
+        scaleX: crawler.facing * (1 + flat * 0.35),
+        scaleY: (isUpsideDown ? -1 : 1) * (1 - flat * 0.6),
       });
     });
+  }
+
+  /** Right after a jump on its back it is flat, and then it wobbles like jelly. Below zero it is tall. */
+  private get flatness(): number {
+    const { sinceBounce } = this.crawler;
+    if (sinceBounce > 1.2 || this.kit.isStill()) return 0;
+    return Math.exp(-5 * sinceBounce) * Math.cos(22 * sinceBounce);
   }
 
   /** In the air, the body follows the way of the head like a string of pearls. */

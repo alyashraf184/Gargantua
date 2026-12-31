@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import { LEAPER } from '../../config/adventureTuning';
 import type { Leaper } from '../../logic/adventure/leaper';
+import { canSee } from '../../view';
 import { createGlow } from '../glow';
 import { DEPTH, type ArtKit, type Moment } from '../kit';
 import { Figure } from './figure';
@@ -33,10 +34,11 @@ export class LeaperArt {
     this.signs = new MoodSigns(kit);
   }
 
-  update({ seconds, time, scrollX }: Moment): void {
+  update(moment: Moment): void {
+    const { seconds, time } = moment;
     const { leaper, kit } = this;
     const { x, y, surface, mood, since } = leaper;
-    const isInView = x > scrollX - 100 && x < scrollX + 1380;
+    const isInView = canSee(moment, x, 100);
     const isWarning = isInView && mood === 'warning';
     const isOut = isInView && (mood === 'leaping' || mood === 'stunned');
     this.signs.update(x, (isOut ? y : surface) - 20, time, isWarning, isInView ? leaper.stunnedFor : 0);

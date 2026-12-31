@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { PARASOL } from '../../config/adventureTuning';
-import { VIEW } from '../../config/tuning';
 import type { Parasol } from '../../logic/adventure/parasol';
+import { canSee } from '../../view';
 import { createGlow } from '../glow';
 import { DEPTH, type ArtKit, type Living, type Moment } from '../kit';
 import { polygon } from '../props';
@@ -50,10 +50,11 @@ export class ParasolArt implements Living {
     this.signs = new MoodSigns(kit, 40);
   }
 
-  update({ time, scrollX }: Moment): void {
+  update(moment: Moment): void {
+    const { time } = moment;
     const { parasol, kit } = this;
     const { x, y, openness, mood, facing } = parasol;
-    const isInView = x > scrollX - 220 && x < scrollX + VIEW.width + 220;
+    const isInView = canSee(moment, x, 220);
     this.signs.update(x, y - 40, time, false, isInView ? parasol.stunnedFor : 0);
     this.eyes.setVisible(isInView);
     if (!isInView) {

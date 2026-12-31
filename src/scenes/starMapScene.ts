@@ -2,6 +2,7 @@ import { STAR_MAP } from '../config/tuning';
 import { adventureOf } from '../data/adventures';
 import { planetById, PLANETS, SYSTEMS } from '../data/planets';
 import type { Planet } from '../data/types';
+import { MESSAGES } from '../data/story';
 import { UPGRADES } from '../data/upgrades';
 import { bestTime, medalsOf } from '../logic/adventure/medals';
 import { shardsLeft, stateOf } from '../logic/adventure/purse';
@@ -9,15 +10,20 @@ import { isMissionDone, shardsFound } from '../logic/adventure/saved';
 import { needsPilot } from '../logic/flight/needsPilot';
 import { flightShardsFound, SHARDS_PER_FLIGHT } from '../logic/flight/saved';
 import { layoutSystem, quietSpot, type SystemSpot } from '../logic/starMapLayout';
+import { lightsOn, mapGoal } from '../logic/goal';
+import type { Point } from '../logic/lens';
 import { isTripOver } from '../logic/trip';
 import { bonusPages } from '../space/bonusPage';
 import { addDeepField, DeepFieldView } from '../space/deepField';
 import { MapMenu, type MapAdventure } from '../space/mapMenu';
 import type { PlanetAdventure } from '../space/briefing';
 import { discoverSecret, placeSecret } from '../space/secret';
+import { miraPages } from '../space/miraPage';
 import { SystemView } from '../space/systemView';
+import { Trail } from '../space/trail';
 import '../styles/star-map.css';
 import '../styles/briefing.css';
+import { GoalBar } from '../ui/goalBar';
 import { openLogbook } from '../ui/logbook';
 import { openSettings } from '../ui/settingsWindow';
 import { openWorkshop } from '../ui/workshop';
@@ -35,6 +41,7 @@ export class StarMapScene extends BaseScene {
   private isStill = false;
   private isCalm = false;
   private map!: MapMenu;
+  private trail!: Trail;
 
   constructor() {
     super(SCENES.starMap);
@@ -50,6 +57,9 @@ export class StarMapScene extends BaseScene {
     addDeepField(this, this.view);
 
     const systems = SYSTEMS.map((system) => layoutSystem(system, PLANETS));
+    const spot = quietSpot(systems);
+    const isOver = save.endingOpen || isTripOver(PLANETS, save);
+    this.trail = this.addTrail(systems, spot, cameFrom);
     const drawn = systems.map((system) => new SystemView(this, system));
 
     const goBack = (): void => {
@@ -74,7 +84,7 @@ export class StarMapScene extends BaseScene {
       onLogbook: (planet) => {
         openLogbook(this.app, {
           ...(planet && { planetId: planet.id }),
-          extraPages: bonusPages(save),
+          extraPages: [...miraPages(save, this.isCalm), ...bonusPages(save)],
           onClose: () => {},
         });
       },
@@ -93,7 +103,7 @@ export class StarMapScene extends BaseScene {
       },
       onWorkshop: () => this.showWorkshop(),
       onBack: goBack,
-    }, this.isCalm ? undefined : this.adventure, cameFrom ? planetById(cameFrom) : undefined);
+    }, this.isCalm ? undefined : this.adventure, cameFrom ? planetById(cameFrom) : undefined, isOver && !save.endingSeen);
     this.map = map;
     const menu = ui.openMenu(map.element, {
       onEscape: goBack,
@@ -110,13 +120,29 @@ export class StarMapScene extends BaseScene {
       menu.close();
     });
 
-    if (save.endingOpen || isTripOver(PLANETS, save)) this.revealSecret(systems, map);
+    const goal = new GoalBar(ui, 'map');
+    this.onEnd(() => goal.destroy());
+    const showGoal = (): void => goal.set(mapGoal(PLANETS, save, this.isCalm));
+    if (!save.endingSeen) map.showSignal(spot, isOver);
+    if (isOver) this.revealSecret(spot, map, showGoal);
+    if (!isOver || save.endingSeen) showGoal();
     this.reveal();
   }
 
   override update(_time: number, delta: number): void {
     // The far stars drift by very slowly, unless everything should be still.
-    if (!this.isStill) this.view.scroll.x += STAR_MAP.driftSpeed * this.secondsOf(delta);
+    const seconds = this.secondsOf(delta);
+    if (!this.isStill) this.view.scroll.x += STAR_MAP.driftSpeed * seconds;
+    this.trail.update(seconds);
+  }
+
+  /** The way of Mira, up to the next stop. */
+  private addTrail(systems: readonly SystemSpot[], spot: Point, cameFrom: string | undefined): Trail {
+    const on = lightsOn(PLANETS, this.app.save, this.isCalm);
+    const firstDark = MESSAGES.findIndex((_, index) => !on.has(index));
+    const done = firstDark === -1 ? MESSAGES.length : firstDark;
+    const isNew = done > 0 && MESSAGES[done - 1].planetId === cameFrom;
+    return new Trail(this, systems, spot, done, isNew, () => this.isStill);
   }
 
   private showWorkshop(): void {
@@ -159,10 +185,12 @@ export class StarMapScene extends BaseScene {
     };
   }
 
-  private revealSecret(systems: readonly SystemSpot[], map: MapMenu): void {
+  private revealSecret(spot: Point, map: MapMenu, showGoal: () => void): void {
     const { audio, save } = this.app;
-    const spot = quietSpot(systems);
-    const onShown = (): void => map.showSecret(spot, STAR_MAP.secretDarkRadius, save.endingSeen);
+    const onShown = (): void => {
+      map.showSecret(spot, STAR_MAP.secretDarkRadius, save.endingSeen);
+      showGoal();
+    };
     if (save.endingSeen) {
       placeSecret(this.view, spot);
       onShown();

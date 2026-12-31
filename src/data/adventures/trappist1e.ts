@@ -1,4 +1,5 @@
 import type { Adventure } from '../adventure';
+import { FIRST_WORDS } from '../story';
 
 /** TRAPPIST-1 e: the first adventure. It teaches one danger after the other. */
 export const trappist1eAdventure: Adventure = {
@@ -7,7 +8,7 @@ export const trappist1eAdventure: Adventure = {
     difficulty: 2,
   },
   mission: {
-    title: 'Wake up the weather station',
+    title: "Mira's weather station",
     steps: [
       {
         do: 'use',
@@ -15,8 +16,8 @@ export const trappist1eAdventure: Adventure = {
         at: { x: 4560 },
         seconds: 0.8,
         hint: 'Hold to take a look',
-        text: 'Look at the old weather station',
-        radio: 'Something is blinking, far to the right!',
+        text: 'Go to the blinking light',
+        radio: 'Far to the right, one of her machines is blinking!',
       },
       {
         do: 'collect',
@@ -42,7 +43,8 @@ export const trappist1eAdventure: Adventure = {
         seconds: 0.8,
         hint: 'Hold to switch it on',
         text: 'Switch on the antenna on the night side',
-        radio: 'Its antenna is all the way to the right.',
+        radio: 'It is all the way to the right.',
+        hears: FIRST_WORDS,
       },
       {
         do: 'reach',
@@ -59,7 +61,6 @@ export const trappist1eAdventure: Adventure = {
     ],
     reward: 10,
     swift: 210,
-    thanks: 'Now this station will warn everybody.',
   },
   shards: [
     // Right of the ship, up to the night side.
@@ -80,6 +81,7 @@ export const trappist1eAdventure: Adventure = {
     { kind: 'moth', x: 1850, y: 560 },
     { kind: 'moth', x: 950, y: 215 },
   ],
+  hasToys: true,
   phantoms: [
     { x: 1090, y: 325, width: 110 },
     { x: 1235, y: 215, width: 120 },

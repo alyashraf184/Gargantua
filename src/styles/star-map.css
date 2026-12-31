@@ -27,10 +27,9 @@
   pointer-events: none;
 }
 
+/* The goal stands above it. See goalBar.css. */
 .star-map__middle {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
+  padding-top: calc(12px + 2.9em);
 }
 
 .star-map__top > nav {
@@ -128,6 +127,52 @@
   transform: translateX(-50%);
 }
 
+/* Her nine lights. Nobody can go there before all of them are on. */
+.spot--signal .mira-lights {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 124px;
+  transform: translate(-50%, -50%);
+  animation: signal 3.2s ease-in-out infinite;
+}
+
+/* So small, thin outlines would be hard to see. */
+.spot--signal .mira-lights__core {
+  r: 4.4px;
+  stroke-width: 2;
+}
+
+.spot--signal .spot__name {
+  color: #ffd98a;
+}
+
+.spot--signal:disabled {
+  color: var(--ink);
+  cursor: default;
+}
+
+@keyframes signal {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.signal-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 34px;
+  animation: card-in 0.25s ease both;
+}
+
+.signal-card__count {
+  color: #ffd98a;
+  font-size: 1.5em;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 .spot--secret {
   animation: secret-name 2.4s ease both;
 }
@@ -164,6 +209,15 @@
   left: 24px;
   min-height: 9.4em;
   padding: 8px 20px;
+}
+
+/* Only a name, one line and the buttons. */
+.star-map__card--short,
+.larger-text .star-map__card--short {
+  right: 160px;
+  left: 160px;
+  min-height: 0;
+  padding: 16px 28px;
 }
 
 .planet-card {

@@ -789,3 +789,177 @@ a planet the ship says one short sentence. The pause menu has the rest: the plan
 counters and the last words of the ship.
 
 **Why:** the danger should be exciting, not the reading.
+
+## 93. A dizzy creature is a toy
+
+On TRAPPIST-1 e, you can jump on every creature that sees stars. A crawler is a trampoline and
+slips away after each bounce, so the next one needs a new aim. A moth wakes up below you and
+carries you for a few seconds. Bounces and rides without touching the ground make a chain. Every
+link sounds a step higher, and the fifth one wins a shard, once per game. After that it gives a
+heart and energy. The rules are in `src/logic/adventure/toys.ts`, and `hasToys` switches them on
+for a planet.
+
+On every visit, an arrow shows where to jump until you have done it. There is no text and no
+counter.
+While a chain lasts, the view looks further down, because you have to see where you will land.
+
+**Why:** creatures were only something to avoid. The pulse now starts the fun and does not end it.
+It is only on one planet until blob has played it and says that it is fun.
+
+## 94. The star map card starts small
+
+The card shows the name, one line and the buttons. The mission, the dangers, the medals and the
+counters wait behind "More". Once opened, it stays open from planet to planet.
+
+**Why:** the card showed about twenty things at once, and you only need one of them to choose.
+
+## 95. The sky has big moments
+
+(Since entry 101, the first two of these moments are a reward of the mission. They only come by themselves
+after it.)
+
+On TRAPPIST-1 e, after about 20 seconds, something big happens in the sky. Two things take
+turns. A planet crosses the star, everything gets dark, and a ring of light appears around the
+star. Or it rains stars, and some of them are shards that you can catch. Every catch sounds a step
+higher and leaves a little light that circles around you, so nothing has to count on the screen.
+Five of them count as extra shards, and after that every third one mends a heart.
+
+- The rules are in `src/logic/skyShow.ts` and `src/logic/adventure/meteors.ts`, the pictures in
+  `src/art/grandSky`, and `src/surface/skyWatch.ts` connects them. A planet gets a big sky with
+  `grandSky` in its data file.
+- It begins at the first calm moment, and never while something hunts you or a message is on the
+  screen. Creatures and flares wait until it is over. If you have to run anyway, it ends within
+  two seconds.
+- At first only calm seconds counted, and the robot, which hurries from goal to goal, saw nothing
+  at all. Now the clock always runs, and the robot checks that it sees something.
+- The light always changes slowly. A test checks that, because sudden flashes can harm people.
+- With less motion, the planet stands still, nothing rushes by, and the shards just appear.
+- In calm mode there is everything to see and nothing to catch.
+
+**What is real:** the planets d, c and b really pass between e and its star, and their size in
+front of it is right. Reality View shows that crossing with its true, small dimming, and names
+the planet. A real crossing takes about half an hour (31 to 41 minutes, calculated from the
+measured orbits, and a test repeats that). The dark sky, the ring and the falling shards are
+invented, and the logbook says so.
+
+**One planet at a time:** the first idea was three planets at once. The planets move in a fixed
+rhythm, and by our own calculation two of them never stand in front of the star together, seen from
+e. No astronomer has checked that, so the game does not claim it anywhere. It just shows one.
+
+## 96. The view steps back for big moments
+
+The view opens slowly on three high places of TRAPPIST-1 e, during a big moment of the sky, and
+right after you arrive. It never starts or ends in the middle of a jump, and in danger it closes
+quickly, because the distance to a ledge must not change while you are on your way to it.
+
+The star and the sky keep their size, and only the land gets smaller. That is what happens if you
+really walk backwards. With a simple zoom, the star would shrink as well, and the sky would look
+like a picture on a wall. With less motion, the view stays as it is.
+
+## 97. Shards, gates and bounces fit the music
+
+They used to play fixed notes, and some of those rubbed against the chord of the music. Now they
+only use notes that are in the chord you hear at that moment (`src/audio/music/ladder.ts`). There
+are no new sounds. Without music, they use a plain ladder of notes that always fits together.
+
+**Why:** blob liked the idea that moves become notes, but wanted it to be subtle.
+
+## 98. One story holds everything together
+
+blob played stage 10 and said: "I feel like I'm playing aimlessly. It's just a bunch of stuff mashed
+together with no clear purpose." More effects would not have helped. What was missing was a reason.
+
+Forty years ago, Mira flew out here alone and built nine machines, so that nobody after her would be
+lost. Then her lights went out. Tonight, one of them blinked. Every machine that you repair plays
+one message of hers, which says where she flew next, and turns on one of nine lights. The trail ends
+at the black hole. There she still waits, because time runs slower that close to it. For her, only one
+afternoon has passed, and her tea is still warm.
+
+- All words are in `src/data/story.ts`. A test checks that every message names the next planet, and that
+  nothing before the ending gives the end away.
+- The nine broken machines, the order of the planets and the black hole were already there. The story
+  only explains them, so no saved game breaks.
+- The nine lights look like stars that somebody connected with lines. Only when all of them are on can
+  you see what they are: a cup of tea.
+- The song of the lights has nine notes, one for every machine (`src/data/song.ts`). It has gaps until
+  the end.
+- A game from before the story shows the opening once, after "Continue". Whoever has already seen the old
+  ending has not met her yet, so the map sends them there again and does not say "You found Mira".
+- While she talks, nothing can hurt you, and the suit recovers. In the pictures of the robot, an explorer on
+  55 Cancri e burned up while listening to her. Nobody should have to choose between the story and staying
+  alive.
+- Enter goes on while she talks: first to the end of the line, and then to the next one. Nobody has to
+  choose between waiting and missing it. Everything she said is in the logbook, too.
+
+**What is real:** time really runs slower where gravity is stronger. In 2010, scientists at NIST in the
+USA raised a clock by 33 cm, and it ran a tiny bit faster. The final card says so, with its source. Mira,
+her tea, and a ship that could stay at such a place are imagined, and the card says that, too. In Reality
+View, her lights are gone and her ship is only lines.
+
+## 99. There is always exactly one goal on the screen
+
+`src/logic/goal.ts` answers one question for every screen of the game: what do I do right now? A new goal
+stands big in the middle for two seconds. Then it moves to the upper edge and stays there. The small line
+above it says what it is good for. An arrow at the edge of the screen shows the way, with the distance.
+
+It replaces the mission box and the line of nine stones on the map, so there is one box less than before.
+The counters for discoveries and shards moved to the upper right corner. On the left they covered the goal,
+and with larger text they nearly always did. `tools/playtest/goals.play.ts` measures that every goal of the
+game has enough room, in both text sizes.
+
+Big words stand on a band of dusk that goes from edge to edge. Before, they had a small dark shadow, and on a
+bright sky that looked like a stain.
+
+**Why:** blob asked for it: "Like at any given moment, the next goal is displayed somewhere."
+
+## 100. Every errand has its own trick
+
+Each planet asked you to find three things that simply lay there. Now eight of them have a way of their
+own (`ItemWay` in `src/data/adventure.ts`): mirrors that you turn, blades in the wind, a light that you
+follow, sails that open with a pulse, cells that melt, bells to jump against, horns that you find by
+their sound, and cups that fly in circles. The first planet stays simple, because everything is new there.
+
+A simulated player finishes all of them in the tests. One of these tests found that the new way made
+TRAPPIST-1 g too harmless: a careless player was hit once or not at all. Two moths live next to the new
+places now.
+
+## 101. Big moments in the sky are a reward
+
+They used to come by themselves, after some time. Now the first one is Mira's favorite part: the sky goes
+dark while you hear her voice for the first time. The rain of stars is the thank-you for the finished
+mission. Only after that do they come by themselves, for whoever stays.
+
+Nobody begins to talk while a planet crosses the star. There is one exception: the line about something that
+you have just discovered. An answer to what you did has to come at once.
+
+**Why:** a surprise without a reason looks like a test of effects. This replaces a part of entry 95.
+
+## 102. A robot also plays the finished game
+
+The big robot plays on the dev server, because it has to look inside the game. But there, the browser does
+not follow our security rules (see `vite.config.ts`). One of these rules allows styles only from our own
+style files. The nine lights of Mira broke it. Everything looked right during the work, all tests passed, and
+on the website the lights would have moved all at once and in the wrong direction. It was found by reading the
+code, and not by any check.
+
+So there are two new checks:
+
+- `tools/playtest/finished.play.ts` builds the game exactly as for the website, and plays it from the
+  opening to the credits. It takes two minutes. It fails as soon as the browser complains about anything. We
+  put the old mistake back in to see whether it notices, and it did.
+- `el()` and `svg()` do not accept a "style" any more. So this mistake is already marked in red while
+  somebody writes it.
+
+Another check came out of the same work. `tools/playtest/sounds.play.ts` plays every short sound without
+speakers and measures it. Mira's voice was almost silent, because the code took the number of a piano key for
+a pitch. Nobody can hear that a sound is missing if they have never heard it. The check fails if a sound is
+nearly silent or distorted. Whether it is beautiful, only a person can say.
+
+Once, the big robot crashed three times in a row on 55 Cancri e. The game was fine. The robot is supposed to
+react after 0.15 seconds, like a person, but it counted its looks at the gauges and not the seconds. On a busy
+computer every look takes longer, so it became slower and slower. Now it has a real clock. We tried both on
+purpose with looks that took 37 milliseconds: the old one crashed in three of three landings, and the new
+one in none.
+
+With `npm run playtest:pictures`, the robots also keep a picture of every few seconds. A robot only notices
+what it was told to look for. A person sees what looks wrong.

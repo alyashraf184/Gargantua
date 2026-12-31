@@ -107,6 +107,11 @@ export class MusicPlayer {
     return this.playing?.answer(occasion, voice) ?? false;
   }
 
+  /** @returns the notes that fit right now, or undefined while nothing is playing */
+  ladder(): readonly number[] | undefined {
+    return this.playing?.ladder();
+  }
+
   /** Jumps to the great moment of the piece, on the next bar. */
   arrive(): void {
     this.playing?.arrive();

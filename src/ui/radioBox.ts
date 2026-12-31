@@ -11,7 +11,7 @@ const READING = { base: 2.5, perLetter: 0.055 };
 export const readingSeconds = (text: string): number => READING.base + text.length * READING.perLetter;
 
 /** The ship as a small portrait: round, white and curious. */
-function ship(): SVGSVGElement {
+export function shipPortrait(): SVGSVGElement {
   return picture(
     '0 0 48 48',
     'radio__ship',
@@ -34,7 +34,7 @@ export class RadioBox implements Obstacle {
   /** @param shape wide and flat, for a place in the middle of the lower edge */
   constructor(app: Services, shape: 'corner' | 'wide' = 'corner') {
     const className = shape === 'wide' ? 'hud-box radio radio--wide' : 'hud-box radio';
-    this.element = el('div', { className }, ship(), this.words);
+    this.element = el('div', { className }, shipPortrait(), this.words);
     this.remove = app.ui.attach(this.element);
     this.timer = new ReadingTimer(app.ui);
   }

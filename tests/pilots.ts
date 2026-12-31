@@ -56,15 +56,27 @@ export function land(lander: Lander, relativeGravity: number, pilot: Pilot) {
  * is comfortable, and lean against the drift while the engine is running.
  */
 export class SlowHuman implements Pilot {
-  private readonly memory: Lander[] = [];
+  private readonly memory: { at: number; lander: Lander }[] = [];
   private isBurning = false;
+  private looks = 0;
 
-  constructor(private readonly reactionSeconds: number) {}
+  /**
+   * @param clock says how many seconds have passed. Without one, every look is one tick of the
+   * game. That is only true in fast tests. In a real browser a look takes as long as it takes, and
+   * a pilot who counts looks would get slower and slower on a busy computer.
+   */
+  constructor(
+    private readonly reactionSeconds: number,
+    private readonly clock = (): number => this.looks++ / LANDING.ticksPerSecond,
+  ) {}
 
   steer(now: Lander, relativeGravity: number): LanderControls {
-    this.memory.push({ ...now });
-    const late = Math.round(this.reactionSeconds * LANDING.ticksPerSecond);
-    const seen = this.memory[Math.max(0, this.memory.length - 1 - late)] ?? now;
+    const at = this.clock();
+    this.memory.push({ at, lander: { ...now } });
+    // Computers are not exact with numbers like these, so a tiny bit less is also enough.
+    const longAgo = at - this.reactionSeconds + 1e-6;
+    while (this.memory.length > 1 && this.memory[1]!.at <= longAgo) this.memory.shift();
+    const seen = this.memory[0]!.lander;
 
     if (speedAdvice(seen, relativeGravity) === 'brake') this.isBurning = true;
     else if (-seen.vy < LANDING.safeFallSpeed * 0.5) this.isBurning = false;

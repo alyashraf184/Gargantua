@@ -1,8 +1,8 @@
 /** Who is talking. Only the newest message of each speaker counts. */
-export type Speaker = 'notice' | 'find' | 'radio' | 'thought';
+export type Speaker = 'notice' | 'find' | 'mira' | 'radio' | 'thought';
 
 /** If several messages wait, this one goes first. */
-const ORDER: readonly Speaker[] = ['notice', 'find', 'radio', 'thought'];
+const ORDER: readonly Speaker[] = ['notice', 'find', 'mira', 'radio', 'thought'];
 
 /** A short pause between two messages, so that they do not chase each other. */
 export const BREATH_SECONDS = 0.7;
@@ -15,6 +15,8 @@ export interface Message {
   patience: number;
   /** It is about the danger itself, so it may be shown in the middle of it. */
   isUrgent?: boolean;
+  /** It answers something that the player has just done. So it does not even wait for the sky. */
+  isAnswer?: boolean;
   /** @param isAgain true if it was interrupted before */
   show(isAgain: boolean): void;
   hide(): void;
@@ -28,6 +30,8 @@ export interface Scene {
   hasHandyHint: boolean;
   /** A big moment has the screen for itself. */
   isBigMoment: boolean;
+  /** Something big happens in the sky, and nobody should talk about something else now. */
+  isSkyMoment: boolean;
 }
 
 interface Waiting {
@@ -68,10 +72,16 @@ export class MessageQueue {
     if (this.current?.message.from === from) this.finish();
   }
 
+  /** Somebody reads faster than others. So what this speaker says now is over sooner. */
+  hurry(from: Speaker, seconds: number): void {
+    if (this.current?.message.from === from) this.current.for += seconds;
+  }
+
   /** Call every frame, but with 0 seconds while a window is open. */
   update(seconds: number, scene: Scene): void {
-    const mayTalk = ({ isUrgent }: Message): boolean =>
-      isUrgent === true || !(scene.isInDanger || scene.hasHandyHint || scene.isBigMoment);
+    const { isInDanger, hasHandyHint, isBigMoment, isSkyMoment } = scene;
+    const mayTalk = ({ isUrgent, isAnswer }: Message): boolean =>
+      isUrgent === true || !(isInDanger || hasHandyHint || isBigMoment || (isSkyMoment && !isAnswer));
 
     this.breath = Math.max(0, this.breath - seconds);
     if (this.current) {

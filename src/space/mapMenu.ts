@@ -4,13 +4,17 @@ import type { Planet } from '../data/types';
 import type { Point } from '../logic/lens';
 import { countFound } from '../logic/progress';
 import type { PlanetSpot, SystemSpot } from '../logic/starMapLayout';
+import { lightsOn } from '../logic/goal';
 import { isStopDone, nextStop, progressText, type Travels } from '../logic/trip';
 import { button, el } from '../ui/dom';
-import { journey } from '../ui/journey';
+import { MiraLights } from '../ui/miraLights';
 import { progressRing } from '../ui/progressRing';
 import { shardIcon } from '../ui/shardIcon';
 import { briefing, type PlanetAdventure } from './briefing';
-import { planetCard, secretCard } from './planetCard';
+import { planetCard, secretCard, signalCard } from './planetCard';
+
+/** Half the width of the nine lights on the map. */
+const SIGNAL_SIZE = 40;
 
 /** What the scene does when something on the map is used. */
 export interface MapActions {
@@ -44,6 +48,9 @@ export class MapMenu {
   private readonly workshop = button('', () => this.actions.onWorkshop(), 'button button--small star-map__workshop');
   private readonly suggested: Planet | undefined;
   private chosen: Planet | undefined;
+  private signal: HTMLButtonElement | undefined;
+  /** Somebody wants to see all details. That stays so from planet to planet. */
+  private isOpen = false;
 
   constructor(
     systems: readonly SystemSpot[],
@@ -53,9 +60,12 @@ export class MapMenu {
     private readonly adventure: MapAdventure | undefined,
     /** Where we have just been, if anywhere. */
     cameFrom: Planet | undefined,
+    /** Her last signal can be reached now, and nobody has been there yet. */
+    isCalled: boolean,
   ) {
     const isCalm = adventure === undefined;
-    this.suggested = nextStop(PLANETS, travels, isCalm);
+    // As soon as all nine lights are on, there is only one place to go.
+    this.suggested = isCalled ? undefined : nextStop(PLANETS, travels, isCalm);
     const isBusyThere = cameFrom !== undefined && !isStopDone(cameFrom, travels, isCalm);
     const startWith = (isBusyThere ? cameFrom : this.suggested) ?? cameFrom ?? PLANETS[0];
     const spots = systems.flatMap(({ planets }) => planets);
@@ -83,7 +93,6 @@ export class MapMenu {
           'div',
           { className: 'star-map__middle' },
           el('h1', { className: 'hidden-text', text: 'Star map' }),
-          journey(PLANETS, travels, isCalm),
           el('p', { className: 'star-map__total', text: progressText(PLANETS, travels, isCalm) }),
         ),
         el(
@@ -120,10 +129,17 @@ export class MapMenu {
   private showCard(planet: Planet): void {
     const onTravel = (): void => this.actions.onTravel(planet);
     const onAgain = (): void => this.actions.onAgain(planet);
+    const onMore = (): void => {
+      this.isOpen = !this.isOpen;
+      this.showCard(planet);
+      // The old button is gone, so the focus moves on to the new one.
+      this.card.querySelector<HTMLElement>('[data-more]')?.focus();
+    };
     const about = this.adventure?.about(planet);
+    this.card.classList.toggle('star-map__card--short', about !== undefined && !this.isOpen);
     const { scans } = this.travels;
     this.card.replaceChildren(
-      about ? briefing(planet, scans, about, { onTravel, onAgain }) : planetCard(planet, scans, onTravel),
+      about ? briefing(planet, scans, about, this.isOpen, { onMore, onTravel, onAgain }) : planetCard(planet, scans, onTravel),
     );
   }
 
@@ -159,13 +175,38 @@ export class MapMenu {
     this.element.classList.toggle('is-hushed', isHushed);
   }
 
+  /**
+   * The nine lights stand where her last signal comes from.
+   *
+   * @param isLost true if all of them are on, and the place is about to show what it is
+   */
+  showSignal({ x, y }: Point, isLost: boolean): void {
+    const on = lightsOn(PLANETS, this.travels, this.adventure === undefined);
+    const lights = new MiraLights(on);
+    const name = el('span', { className: 'spot__name', text: 'Her last signal' });
+    this.signal = placeButton({ x, y }, SIGNAL_SIZE, lights.element, name);
+    this.signal.classList.add('spot--signal');
+    if (isLost) this.signal.disabled = true;
+    else {
+      this.wire(this.signal, () => {
+        this.chosen = undefined;
+        this.actions.onChoose(undefined);
+        this.card.classList.add('star-map__card--short');
+        this.card.replaceChildren(signalCard(on.size));
+      });
+    }
+    this.places.append(this.signal);
+  }
+
   /** Add the place without a name. Whoever has been there knows what it is called. */
   showSecret({ x, y }: Point, size: number, wasSeen: boolean): void {
     const place = placeButton({ x, y }, size, el('span', { className: 'spot__name', text: wasSeen ? FINALE.title : '?' }));
     place.classList.add('spot--secret');
+    this.signal?.remove();
     this.wire(place, () => {
       this.chosen = undefined;
       this.actions.onChoose(undefined);
+      this.card.classList.remove('star-map__card--short');
       this.card.replaceChildren(secretCard(wasSeen, () => this.actions.onTravelToSecret()));
     });
     this.places.append(place);

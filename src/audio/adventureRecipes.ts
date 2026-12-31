@@ -2,14 +2,12 @@ import type { Recipe } from './effectRecipes';
 import { GROUND_CONTACT } from './footsteps';
 import type { AdventureSound } from './gameAudio';
 import { bubble, choir, glass, kalimba, pad, starlight, thump } from './instruments';
-import { between, frequencyOf, type Note } from './noteMath';
+import { stepOf } from './music/ladder';
+import { between, frequencyOf, frequencyOfKey, type Note } from './noteMath';
 import { TUNES } from './tunes';
 
-/** Shards picked up quickly one after the other climb up this ladder. */
-const SHARD_LADDER: readonly Note[] = ['D5', 'E5', 'G5', 'A5', 'B5', 'D6', 'E6', 'G6'];
-
-/** Every gate on the way sounds a step higher than the one before. */
-const GATE_LADDER: readonly Note[] = ['D4', 'E4', 'G4', 'A4', 'B4', 'D5', 'E5', 'G5'];
+/** Gates and bounces climb the same ladder as the shards, but one octave lower. */
+const OCTAVE = 12;
 
 /** Everything you hear while something is after you, and when you made it. */
 export const ADVENTURE_RECIPES: Readonly<Record<AdventureSound, Recipe>> = {
@@ -75,13 +73,11 @@ export const ADVENTURE_RECIPES: Readonly<Record<AdventureSound, Recipe>> = {
     }
   },
 
-  shard(begin, { strength }) {
+  /** Shards picked up quickly one after the other climb up the ladder. */
+  shard(begin, { strength, ladder }) {
     const voice = begin({ dry: 0.8, wet: 0.45, echo: 0.2 });
-    const at = Math.round(strength * (SHARD_LADDER.length - 2));
-    const [note, next] = [SHARD_LADDER[at], SHARD_LADDER[at + 1]];
-    if (!note || !next) return;
-    glass(voice, { frequency: frequencyOf(note), gain: 0.5 }, 0.9);
-    glass(voice, { frequency: frequencyOf(next), gain: 0.45, delay: 0.07 }, 1.6);
+    glass(voice, { frequency: frequencyOfKey(stepOf(ladder, strength)), gain: 0.5 }, 0.9);
+    glass(voice, { frequency: frequencyOfKey(stepOf(ladder, strength, 1)), gain: 0.45, delay: 0.07 }, 1.6);
   },
 
   /** The ground shakes, and it gets faster. Jump! */
@@ -399,6 +395,18 @@ export const ADVENTURE_RECIPES: Readonly<Record<AdventureSound, Recipe>> = {
     }
   },
 
+  /** A soft spring, and a note that climbs with every bounce of a chain. */
+  bounce(begin, { strength, ladder }) {
+    const voice = begin({ dry: 0.9, wet: 0.35, echo: 0.15 });
+    thump(voice, { frequency: 120, gain: 0.6 }, 0.16);
+    const envelope = { attack: 0.01, release: 0.3 };
+    const spring = voice.tone({ type: 'triangle', frequency: 150, glideTo: 430, gain: 0.45, envelope });
+    voice.sway(spring.pitch, 34, 0.05);
+    const key = stepOf(ladder, strength);
+    kalimba(voice, { frequency: frequencyOfKey(key - OCTAVE), gain: 0.8, delay: 0.03 });
+    glass(voice, { frequency: frequencyOfKey(key), gain: 0.25, delay: 0.05 }, 0.8);
+  },
+
   /** Something very big opens its eyes. */
   'guardian-wakes'(begin) {
     const growl = begin({ dry: 1, wet: 0.5 });
@@ -473,11 +481,10 @@ export const ADVENTURE_RECIPES: Readonly<Record<AdventureSound, Recipe>> = {
     });
   },
 
-  /** Through the gate! */
-  gate(begin, { strength }) {
+  /** Through the gate! Every one on the way sounds a step higher than the one before. */
+  gate(begin, { strength, ladder }) {
     const voice = begin({ dry: 0.8, wet: 0.45, echo: 0.15 });
-    const note = GATE_LADDER[Math.round(strength * (GATE_LADDER.length - 1))];
-    if (note) kalimba(voice, { frequency: frequencyOf(note), gain: 0.55 });
+    kalimba(voice, { frequency: frequencyOfKey(stepOf(ladder, strength) - OCTAVE), gain: 0.55 });
   },
 
   /** Something jumps or dives past you. */

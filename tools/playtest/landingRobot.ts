@@ -19,7 +19,7 @@ export class LandingRobot {
 
   /** Flies until the ship is on the ground, gently or not. */
   async land(): Promise<void> {
-    const pilot = new SlowHuman(REACTION_SECONDS);
+    const pilot = new SlowHuman(REACTION_SECONDS, () => performance.now() / 1000);
     const gravity = gravityOf(this.planet);
     for (;;) {
       const { stage, lander } = await lookOut(this.page);

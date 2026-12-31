@@ -15,6 +15,11 @@ export const BROKEN_SAVE_KEY = 'gargantua.save.broken';
 /** Version 1 of the game had this many scans. Whoever found them all has earned the ending. */
 const ALL_SCANS_OF_VERSION_1 = 15;
 
+/** The name in the list of steps that says: this player has seen how the story began. */
+export const OPENING_ID = 'opening';
+/** And this one says: they have found Mira. The ending is older than she is, so seeing it is not enough. */
+export const MET_MIRA_ID = 'met-mira';
+
 /** Everything we remember as a list of names. Names are only ever added. */
 const LISTS = [
   'scans',

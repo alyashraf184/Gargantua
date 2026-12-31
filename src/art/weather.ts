@@ -30,7 +30,7 @@ export class Veils implements Living {
       context.fillRect(0, 0, 256, 256);
     });
     this.veils = Array.from({ length: 9 }, (_, i) => ({
-      image: stage.addPainted(scene.add.image(0, 0, picture).setScrollFactor(0), DEPTH.air - 1),
+      image: stage.addPainted(scene.add.image(0, 0, picture), DEPTH.air - 1),
       x: random.between(0, 2400),
       high: 10 + i * 13 + random.between(-6, 6),
       pace: random.between(0.75, 1.3),
@@ -40,15 +40,16 @@ export class Veils implements Living {
     }
   }
 
-  update({ seconds, gust, scrollX, scrollY, explorer }: Moment): void {
+  update({ seconds, gust, scrollX, explorer }: Moment): void {
     this.blown += (60 + gust * 520) * gust * seconds;
     const goal = this.kit.terrain.groundY(explorer.x);
     this.groundY += (goal - this.groundY) * (1 - Math.exp(-2.5 * seconds));
     for (const { image, x, high, pace } of this.veils) {
       image.setVisible(gust > 0.02);
-      const range = VIEW.width + 1200;
+      // Wide enough that nobody sees one of them jump back to the start, even from afar.
+      const range = VIEW.width + 1700;
       const at = x + this.blown * pace - scrollX;
-      image.setPosition((((at % range) + range) % range) - 600, this.groundY - scrollY + 26 - high);
+      image.setPosition(scrollX + (((at % range) + range) % range) - 850, this.groundY + 26 - high);
       image.setAlpha(gust * this.opacity);
     }
   }

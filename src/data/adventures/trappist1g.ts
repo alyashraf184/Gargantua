@@ -7,13 +7,14 @@ export const trappist1gAdventure: Adventure = {
     difficulty: 2,
   },
   mission: {
-    title: 'The stubborn windmill',
+    title: "Mira's windmill",
     steps: [
       {
         do: 'collect',
         look: 'blade',
         spots: [{ x: 1395 }, { x: 3755, y: 400 }, { x: 7000 }],
-        text: 'Find the 3 windmill blades',
+        way: { is: 'blown', to: [{ x: 1545 }, { x: 3440, y: 472 }, { x: 7230 }], restSeconds: 4, flySeconds: 1.6 },
+        text: 'Catch the 3 blades in the wind',
         radio:
           'When a big gust comes, jump with it!',
       },
@@ -40,7 +41,6 @@ export const trappist1gAdventure: Adventure = {
     ],
     reward: 10,
     swift: 260,
-    thanks: 'That windmill has never been so happy.',
   },
   shards: [
     // Behind the dream stone at the left end, and above the windmill.
@@ -67,11 +67,11 @@ export const trappist1gAdventure: Adventure = {
     { kind: 'moth', x: 880, y: 610 },
     { kind: 'moth', x: 1480, y: 600 },
     { kind: 'moth', x: 2400, y: 640 },
-    { kind: 'moth', x: 3290, y: 270 },
+    { kind: 'moth', x: 3560, y: 330 },
     { kind: 'moth', x: 4690, y: 600 },
     { kind: 'moth', x: 5700, y: 620 },
     { kind: 'moth', x: 6540, y: 660 },
-    { kind: 'moth', x: 7090, y: 470 },
+    { kind: 'moth', x: 7120, y: 520 },
   ],
   phantoms: [
     { x: 590, y: 846, width: 100 },

@@ -7,13 +7,14 @@ export const lhs1140bAdventure: Adventure = {
     difficulty: 3,
   },
   mission: {
-    title: 'The lost song',
+    title: "Mira's bell tower",
     steps: [
       {
         do: 'collect',
         look: 'bell',
         spots: [{ x: 2550 }, { x: 3815, y: 788 }, { x: 6575, y: 464 }],
-        text: 'Find the 3 bells',
+        way: { is: 'hanging', height: 30, hint: 'Jump up and ring it' },
+        text: 'Ring the 3 bells',
         radio:
           'Hop to the next floe when two of them meet.',
       },
@@ -22,8 +23,8 @@ export const lhs1140bAdventure: Adventure = {
         look: 'bell-tower',
         at: { x: 4400 },
         seconds: 1.2,
-        hint: 'Hold to hang up the bells',
-        text: 'Bring the bells to the tower',
+        hint: 'Hold to ring the big bell',
+        text: 'Ring the big bell in the tower',
         radio: 'The bell tower stands on the island in the middle.',
       },
       {
@@ -35,7 +36,6 @@ export const lhs1140bAdventure: Adventure = {
     ],
     reward: 14,
     swift: 260,
-    thanks: 'Listen, she is humming along!',
   },
   shards: [
     // Behind the dream stone at the left end, and above the stone that sings.

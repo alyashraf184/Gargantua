@@ -11,15 +11,16 @@ export const cancri55eAdventure: Adventure = {
     difficulty: 3,
   },
   mission: {
-    title: 'Cool down the old pump',
+    title: "Mira's pump",
     steps: [
       {
         do: 'collect',
         look: 'cooling-cell',
         spots: [{ x: 3510, y: 210 }, { x: 3238 }, { x: 6265 }],
-        text: 'Find 3 cooling cells',
+        way: { is: 'melting', seconds: 90 },
+        text: 'Get 3 cooling cells before they melt',
         radio:
-          'Rest in the shade, and never stop on thin crust!',
+          'They begin to melt as soon as you touch the first one!',
       },
       {
         do: 'use',
@@ -28,7 +29,7 @@ export const cancri55eAdventure: Adventure = {
         seconds: 1.2,
         hint: 'Hold to cool it down',
         text: 'Bring the cooling cells to the pump',
-        radio: 'The pump stands on the right shore.',
+        radio: 'The pump stands on the right shore, so be quick!',
       },
       {
         do: 'reach',
@@ -48,7 +49,6 @@ export const cancri55eAdventure: Adventure = {
     ],
     reward: 10,
     swift: 250,
-    thanks: 'I think the worm likes you.',
   },
   shards: [
     { x: 140 }, { x: 1040 }, { x: 1360 }, { x: 1520 }, { x: 1840 }, { x: 1960 }, { x: 2220 },

@@ -139,6 +139,8 @@ export class HeroBrain {
     for (let step = mission.step; step; step = mission.step) {
       // Even if everything goes wrong, time goes on.
       yield* this.press(0);
+      // While Mira talks, there is nothing to do but listen.
+      if (mission.isListening) continue;
       const before = mission.done;
       if (step.do === 'use') {
         const { x } = step.at;
@@ -155,14 +157,41 @@ export class HeroBrain {
         yield* this.calmGuardian(this.run.guardian);
         continue;
       }
-      const goal = mission.goalFrom(this.walker.x) ?? 0;
+      // Things that move come back to their own spot again and again. So that is where it waits.
+      const wanted = mission.wanted.sort((a, b) => this.wayTo(a.spot) - this.wayTo(b.spot))[0];
       const { size } = mission.collected;
-      const spot = step.do === 'collect' ? step.spots.find(({ x }) => x === goal) : step;
-      const y = spot?.y ?? terrain.groundY(goal);
-      yield* this.goWhere(
-        (it) => Math.abs(it.x - goal) < 24 && Math.abs(it.y - y) < 20,
-        () => mission.done !== before || mission.collected.size !== size,
-      );
+      const spot = wanted?.spot ?? (step.do === 'reach' ? step : { x: 0 });
+      const y = heightOf(spot, terrain);
+      const isDone = (): boolean => mission.done !== before || mission.collected.size !== size;
+      yield* this.goWhere((it) => Math.abs(it.x - spot.x) < 24 && Math.abs(it.y - y) < 20, isDone);
+      if (wanted && !isDone()) yield* this.take(wanted.index, isDone);
+    }
+  }
+
+  private wayTo({ x }: { x: number }): number {
+    return Math.abs(x - this.walker.x);
+  }
+
+  /** It has reached the place. On most planets, there is one more thing to do. */
+  private *take(index: number, isDone: () => boolean): Play {
+    const { mission } = this.run;
+    const { way } = mission;
+    this.isShaken = false;
+    for (let left = PATIENCE; left > 0 && !isDone() && !this.isShaken; ) {
+      if (way?.is === 'turned') {
+        left -= yield* this.press(0, { holdsScan: true });
+      } else if (way?.is === 'folded') {
+        left -= yield* this.press(0, { pulse: this.run.vitals.energy >= ENERGY.pulse && this.run.sincePulse > REACTION * 2 });
+      } else if (way?.is === 'hanging') {
+        const jump = this.walker.standingOn !== null;
+        left -= yield* this.press(0, { jump, swims: -1 });
+      } else if (way?.is === 'circling') {
+        const { x, y } = mission.placeOf(index);
+        const { direction, swims = 0 } = keysToward(this.walker, x, y);
+        left -= yield* this.press(direction, { swims, jump: this.walker.standingOn !== null && swims === -1 });
+      } else {
+        left -= yield* this.press(0);
+      }
     }
   }
 

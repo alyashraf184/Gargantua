@@ -7,13 +7,14 @@ export const trappist1fAdventure: Adventure = {
     difficulty: 2,
   },
   mission: {
-    title: 'The sunken lighthouse',
+    title: "Mira's lighthouse",
     steps: [
       {
         do: 'collect',
         look: 'lamp',
         spots: [{ x: 2180 }, { x: 3680 }, { x: 6100, y: 448 }],
-        text: 'Find the 3 lamps',
+        way: { is: 'guided' },
+        text: 'Follow the little light to 3 lamps',
         radio:
           'Bubbles fill up your air.',
       },
@@ -38,7 +39,6 @@ export const trappist1fAdventure: Adventure = {
     ],
     reward: 10,
     swift: 170,
-    thanks: 'Now everybody down there can find the way home.',
   },
   shards: [
     // Behind the dream stone at the left end, on the hill, and above it.

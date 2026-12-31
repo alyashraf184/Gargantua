@@ -3,6 +3,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { ENDING } from '../../src/config/tuning';
 import { adventureOf } from '../../src/data/adventures';
 import { FINALE } from '../../src/data/finale';
+import { MEETING, messageOf, OPENING } from '../../src/data/story';
 import { flightOf } from '../../src/data/flights';
 import { PLANETS } from '../../src/data/planets';
 import type { Planet } from '../../src/data/types';
@@ -12,7 +13,7 @@ import { AdventureRobot } from './adventureRobot';
 import { startGame, wait, waitForGame, type Game, type Key } from './browser';
 import { FlightRobot } from './flightRobot';
 import { LandingRobot } from './landingRobot';
-import { allText, waitForScene } from './peek';
+import { allText, skySeen, waitForScene } from './peek';
 import { click, expectNoSpoiler, flipCalmMode, flyUntilDown, lookAround, note, read, textOf } from './playerSteps';
 
 /**
@@ -31,7 +32,7 @@ const total = PLANETS.reduce((sum, { targets }) => sum + targets.length, 0);
 const inOrder = [...PLANETS].sort((a, b) => a.visitOrder - b.visitOrder);
 
 beforeAll(async () => {
-  game = await startGame(import.meta.env.MODE === 'show');
+  game = await startGame('playthrough');
   page = game.page;
 });
 afterAll(() => game.close());
@@ -48,20 +49,36 @@ it('opens with a fresh title screen', async () => {
   expect(buttons).toEqual(['New Game', 'Settings']);
   expect(await allText(page)).not.toMatch(/black hole/i);
   await press('Enter');
+  await waitForScene(page, 'Opening');
+});
+
+it('tells how it all began', async () => {
+  for (const line of OPENING) await page.locator('.opening__words', { hasText: line }).waitFor({ timeout: 20_000 });
+  await page.waitForSelector('.opening__title');
+  await expectNoSpoiler(page);
   await waitForScene(page, 'StarMap');
+  await expectGoal(`Fly to ${inOrder[0]!.name}`);
 });
 
 describe.each(inOrder)('$name', (planet) => {
   it('is suggested on the star map, and can be reached', async () => {
     expect(await textOf(page, '.spot__next')).toBe('Next stop');
+    if (!adventureOf(planet.id)?.needs) await expectGoal(`Fly to ${planet.name}`);
     // The suggested planet is already picked. One Enter goes to "Travel".
     const card = await textOf(page, '.star-map__card');
     expect(card).toContain(planet.name);
-    expect(card).toContain(`0 of ${planet.targets.length}`);
-    expect(card).toContain(adventureOf(planet.id)?.mission.title);
+    const { brief, mission, needs } = adventureOf(planet.id) ?? {};
+    expect(card).toContain(needs?.why ?? brief?.news);
+    // The details wait behind a button. The up key then leads back to the planet.
+    await click(page.getByRole('button', { name: `More about ${planet.name}` }));
+    const details = await textOf(page, '.star-map__card');
+    expect(details).toContain(`0 of ${planet.targets.length}`);
+    expect(details).toContain(mission?.title);
+    await click(page.getByRole('button', { name: `Less about ${planet.name}` }));
+    await press('ArrowUp');
     await expectNoSpoiler(page);
     // After the workshop, the "Travel" button is already picked.
-    if (adventureOf(planet.id)?.needs) await buildWhatItNeeds(planet);
+    if (needs) await buildWhatItNeeds(planet);
     else await press('Enter');
     await press('Enter');
     if (flightOf(planet.id)) await flyThere(planet);
@@ -92,9 +109,18 @@ describe.each(inOrder)('$name', (planet) => {
       if (found === 3) await refresh(planet);
     }
     const report = await robot.finishMission();
-    await page.getByText(adventure.mission.thanks).waitFor({ timeout: 40_000 });
+    // Her machine works again, so she says where she flew next.
+    for (const line of messageOf(planet.id).said) {
+      await page.locator('.mira', { hasText: line }).waitFor({ timeout: 40_000 });
+    }
     note('finished the mission', JSON.stringify(report));
+    const sky = await skySeen(page);
+    if (sky) {
+      note('saw in the sky', JSON.stringify(sky));
+      expect(sky.crossing + sky.shower, 'big moments in the sky').toBeGreaterThan(0);
+    }
     if (planet.visitOrder === 1) await tryCalmMode();
+    await expectGoal('Go back to the ship');
     await robot.goToShip();
     await page.keyboard.down('KeyE');
     await waitForScene(page, 'StarMap');
@@ -156,6 +182,11 @@ describe('the ending', () => {
 });
 
 /* ---------- the parts of the story ---------- */
+
+/** At any moment, the screen says what to do. */
+async function expectGoal(text: string): Promise<void> {
+  await page.locator('.goal__text', { hasText: text }).waitFor({ timeout: 15_000 });
+}
 
 /** On the second way, the robot crashes until the autopilot takes over. */
 async function flyThere(planet: Planet): Promise<void> {
@@ -275,6 +306,7 @@ async function flyToTheDark(): Promise<void> {
   expect(seconds).toBeGreaterThan(60);
   expect(seconds).toBeLessThan(90);
 
+  for (const { text } of MEETING) await page.locator('.mira', { hasText: text }).waitFor({ timeout: 30_000 });
   await page.waitForSelector('.ending-scan');
   await page.keyboard.down('KeyE');
   await page.waitForSelector('.final-card', { timeout: 10_000 });

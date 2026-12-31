@@ -6,6 +6,8 @@ import { fly } from '../space/ending/flight';
 import { rollCredits, sayClosingLine } from '../space/ending/goodbye';
 import { inviteLastLook, lookThrough } from '../space/ending/lastLook';
 import { lastScan, showName } from '../space/ending/lastScan';
+import { HerShip } from '../space/ending/herShip';
+import { meetMira } from '../space/ending/meetMira';
 import { ShipFromBehind } from '../space/ending/shipFromBehind';
 import type { Stage } from '../space/ending/stage';
 import '../styles/ending.css';
@@ -31,6 +33,7 @@ export class EndingScene extends BaseScene {
     this.director = new Director();
     const view = new ApproachView();
     addDeepField(this, view.field);
+    const her = new HerShip(this, () => settings.values.reducedMotion);
     const ship = new ShipFromBehind(this);
     const stopWatching = settings.watch(({ reducedMotion }) => {
       view.field.twinkle = reducedMotion ? 0 : 1;
@@ -49,6 +52,7 @@ export class EndingScene extends BaseScene {
       director: this.director,
       view,
       ship,
+      her,
       get isStill() {
         return settings.values.reducedMotion;
       },
@@ -67,8 +71,9 @@ export class EndingScene extends BaseScene {
   private async tell(stage: Stage): Promise<void> {
     await fly(stage);
     const hideName = await showName(stage);
-    await lastScan(stage);
     hideName();
+    await meetMira(stage);
+    await lastScan(stage);
     await readFinalCard(stage);
     await inviteLastLook(stage);
     await lookThrough(stage);

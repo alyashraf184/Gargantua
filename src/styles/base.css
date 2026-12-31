@@ -4,6 +4,8 @@
   color-scheme: dark;
 
   --night: #07060d;
+  /* A band of dusk behind big words. It goes from edge to edge, because on a bright sky a small shadow looks like a stain. */
+  --dusk: linear-gradient(transparent, rgba(16, 9, 40, 0.3) 20%, rgba(16, 9, 40, 0.56) 42% 58%, rgba(16, 9, 40, 0.3) 80%, transparent);
   --ink: #f8f1e7;
   --ink-soft: #cfc7da;
   --panel: rgba(13, 11, 26, 0.9);

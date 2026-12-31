@@ -14,6 +14,7 @@
     "test": "vitest run",
     "playtest": "vitest run --config tools/playtest/vitest.config.ts",
     "playtest:show": "vitest run --config tools/playtest/vitest.config.ts --mode show",
+    "playtest:pictures": "vitest run --config tools/playtest/vitest.config.ts --mode pictures",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "app": "npm run build && tsc -p desktop && node tools/desktop/pack.ts",

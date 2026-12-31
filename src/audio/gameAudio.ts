@@ -39,6 +39,8 @@ export type AdventureSound =
   | 'geyser-bubbles'
   | 'geyser-spray'
   | 'lift'
+  /** Boots on a dizzy crawler. The strength says how high it sounds. */
+  | 'bounce'
   | 'guardian-wakes'
   | 'guardian-warning'
   | 'guardian-roars'
@@ -75,6 +77,10 @@ export type Sound =
   | 'bump'
   | 'star-map-secret'
   | 'name-appears'
+  /** The song of the nine lights, with the notes that are known so far. */
+  | 'miras-song'
+  /** One word of hers. You read what she says, and hear only how it sounds. */
+  | 'mira-speaks'
   /** Only for players without music. Otherwise, the orchestra answers. */
   | 'stone';
 
@@ -90,6 +96,8 @@ export interface SoundOptions {
   side?: number;
   /** 1 is right here, and 0 is almost too far away to hear. */
   nearness?: number;
+  /** Only for the song: which of its notes to play, by number. */
+  notes?: readonly number[];
 }
 
 /** What the music knows about the player. All of it opens or closes extra voices. */

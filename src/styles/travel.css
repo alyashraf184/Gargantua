@@ -13,11 +13,6 @@
   pointer-events: auto;
 }
 
-.travel__goal {
-  font-family: var(--serif);
-  font-size: 1.3em;
-}
-
 .travel__fact {
   font-size: 0.95em;
 }

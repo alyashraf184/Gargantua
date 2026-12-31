@@ -6,17 +6,15 @@ import { DRAW_TARGET } from '../art/targets';
 import { HoldToAct } from '../logic/holdToAct';
 import type { Scans } from '../logic/progress';
 import { findNearby, targetY, type Nearby } from '../logic/nearby';
-import type { MissionStep } from '../data/adventure';
-import { heightOf } from '../logic/adventure/missionRun';
+import { heightOf, type Usable } from '../logic/adventure/missionRun';
 import { Beacons } from './beacons';
 import { ScanRing } from './scanRing';
 
 const SHIP_ID = 'ship';
 const MACHINE_ID = 'machine';
 
-/** A machine of the mission that can be used right now. */
-export type MachineStep = MissionStep & { do: 'use' };
-export type Reachable = Nearby | { kind: 'machine'; step: MachineStep };
+/** A machine of the mission, or a thing to turn, that can be used right now. */
+export type Reachable = Nearby | { kind: 'machine'; machine: Usable };
 
 /**
  * Everything the player can hold the scan key for: the targets, the ship, and
@@ -62,22 +60,25 @@ export class Scanning {
 
   /**
    * @param machine the machine of the mission within reach. It comes first.
+   * @param mayBoard false while somebody still has something to say
    * @returns the thing whose ring has just been filled, if any.
    */
   act(
     seconds: number,
     spot: { x: number; y: number },
     isHeld: boolean,
-    machine: MachineStep | undefined,
+    machine: Usable | undefined,
     scans: Scans,
+    mayBoard = true,
   ): Reachable | undefined {
     const { planet, terrain } = this.kit;
-    this.nearby = machine ? { kind: 'machine', step: machine } : findNearby(planet, terrain, spot.x, spot.y);
+    this.nearby = machine ? { kind: 'machine', machine } : findNearby(planet, terrain, spot.x, spot.y);
     this.hasLeftShip ||= this.nearby?.kind !== 'ship';
-    if (!this.hasLeftShip) this.nearby = undefined;
+    const isWaiting = !this.hasLeftShip || !mayBoard;
+    if (isWaiting && this.nearby?.kind === 'ship') this.nearby = undefined;
     if (machine) {
       const view = { ring: ringInWorld(machine.at.x, heightOf(machine.at, terrain) - 68, 78) };
-      this.views.set(MACHINE_ID, view);
+      this.views.set(idOf(this.nearby) ?? MACHINE_ID, view);
     }
     const fillSeconds = this.fillSeconds(scans);
     const finished = this.hold.update(seconds, idOf(this.nearby), fillSeconds, isHeld);
@@ -100,7 +101,7 @@ export class Scanning {
 
   private fillSeconds(scans: Scans): number {
     const { nearby } = this;
-    if (nearby?.kind === 'machine') return nearby.step.seconds;
+    if (nearby?.kind === 'machine') return nearby.machine.seconds;
     if (nearby?.kind === 'ship') return SHIP.boardSeconds;
     return nearby && scans.has(nearby.target.id) ? SCAN.readSeconds : SCAN.seconds;
   }
@@ -151,5 +152,7 @@ export class Scanning {
 }
 
 function idOf(nearby: Reachable | undefined): string | undefined {
-  return nearby?.kind === 'target' ? nearby.target.id : nearby?.kind;
+  if (nearby?.kind === 'target') return nearby.target.id;
+  // Two mirrors next to each other are two things. The ring has to begin anew.
+  return nearby?.kind === 'machine' ? `${MACHINE_ID}-${nearby.machine.item ?? 'step'}` : nearby?.kind;
 }

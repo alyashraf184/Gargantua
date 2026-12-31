@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { GUARDIAN } from '../../config/adventureTuning';
 import type { GuardianPlan } from '../../data/adventure';
 import type { Guardian, GuardianMood } from '../../logic/adventure/guardian';
+import { canSee } from '../../view';
 import type { Point } from '../field';
 import { DEPTH, type ArtKit, type Living, type Moment } from '../kit';
 import type { Puffs } from '../puffs';
@@ -75,7 +76,7 @@ export class GuardianArt implements Living {
   update(moment: Moment): void {
     const { guardian, kit } = this;
     const { x, y, mood, since } = guardian;
-    const isInView = x > moment.scrollX - 260 && x < moment.scrollX + 1540;
+    const isInView = canSee(moment, x, 260);
     this.moveWaves(moment.time);
     this.heap(moment, isInView);
     if (!isInView) {

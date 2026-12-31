@@ -7,13 +7,14 @@ export const trappist1hAdventure: Adventure = {
     difficulty: 3,
   },
   mission: {
-    title: 'The sleeping telescope',
+    title: "Mira's telescope",
     steps: [
       {
         do: 'collect',
         look: 'mirror',
         spots: [{ x: 1015, y: 640 }, { x: 3910, y: 400 }, { x: 5972, y: 800 }],
-        text: 'Find the 3 golden mirrors',
+        way: { is: 'turned', seconds: 0.7, hint: 'Hold to turn the mirror' },
+        text: 'Turn the 3 mirrors to the star',
         radio:
           'Step on the geyser when it bubbles!',
       },
@@ -22,8 +23,8 @@ export const trappist1hAdventure: Adventure = {
         look: 'telescope',
         at: { x: 6720 },
         seconds: 1.2,
-        hint: 'Hold to put the mirrors in',
-        text: 'Bring the mirrors to the telescope',
+        hint: 'Hold to look through it',
+        text: 'Look through the telescope',
         radio: 'The telescope is all the way to the right.',
       },
       {
@@ -35,7 +36,6 @@ export const trappist1hAdventure: Adventure = {
     ],
     reward: 10,
     swift: 200,
-    thanks: 'It was only grumpy because nobody says hello.',
   },
   shards: [
     // Behind the dream stone at the left end.

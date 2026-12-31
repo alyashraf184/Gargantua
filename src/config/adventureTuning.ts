@@ -98,6 +98,51 @@ export const CRAWLER = {
   calmSeconds: 1.6,
 } as const;
 
+/** A dizzy crawler is a trampoline. Heights are the same on every planet, whatever gravity says. */
+export const TRAMPOLINE = {
+  /**
+   * The first bounce, how much every further one adds, and the highest of all. Much
+   * higher, and the picture would cut off the crawler right when you need to aim.
+   */
+  lowest: 210,
+  higher: 22,
+  highest: 300,
+  /** How far from the middle of its long body the boots may land, and how deep they may sink in. */
+  reach: 56,
+  depth: 24,
+  /** How far it slips away after a bounce, and how much more after every further one. */
+  slips: 45,
+  slipsMore: 22,
+  slipsMost: 130,
+  /** How quickly it slips. Higher is quicker. */
+  slipPace: 5,
+  /** It stays dizzy for at least this long, so that you can come back down on it. */
+  staysDizzy: 2.7,
+  /** So many bounces and rides without touching the ground earn a shard. */
+  prizeAt: 5,
+} as const;
+
+/** A dizzy moth wakes up below you and carries you for a while. */
+export const RIDE = {
+  seconds: 3.6,
+  across: 265,
+  up: 105,
+  /** How quickly it speeds up and turns around. */
+  power: 720,
+  /** In the last moments it gets tired and sinks. */
+  tiredSeconds: 0.8,
+  sinks: 45,
+  /** Jumping off its back. */
+  hopSpeed: 420,
+  reach: 34,
+  /** The middle of the moth is this far below your boots. */
+  sitsAbove: 9,
+  /** It never flies lower than this with somebody on its back. */
+  aboveGround: 34,
+  /** Afterwards it needs a rest. */
+  calmSeconds: 5,
+} as const;
+
 /** It loves the light of your helmet and swoops down to get it. */
 export const MOTH = {
   size: 19,
@@ -413,11 +458,37 @@ export const SHARDS = {
   height: 34,
 } as const;
 
+/** Shards that fall out of the sky while it rains stars. */
+export const METEORS = {
+  /** How long one is on its way, and how fast that is, in pixels per second. */
+  fallSeconds: 2.3,
+  speedX: -170,
+  speedY: 310,
+  /** Seconds between two of them. */
+  every: [1.5, 2.3],
+  /** They come down this far from the explorer. */
+  away: [70, 290],
+  /** Somebody who runs is this many seconds farther when it lands. */
+  looksAhead: 1.1,
+  /** Then it lies there this high above the ground, and glows for a while. */
+  rests: 30,
+  glowSeconds: 4.5,
+  reach: 50,
+  edge: 130,
+  /** So many of them are real shards on every planet. After that, every third one helps you rest. */
+  prizes: 5,
+  mendsEvery: 3,
+  /** With this many, the last note of the ladder is reached. */
+  highest: 8,
+} as const;
+
 export const MISSION = {
   /** How close you must be to pick something up, and to use a machine. */
   itemReach: 42,
   useReach: 64,
   arriveReach: 90,
+  /** A bell that hangs up high is this tall, so nobody can jump past it. */
+  bellHeight: 90,
 } as const;
 
 /** In adventure mode, an empty comfort meter does not end the walk. It hurts. */

@@ -58,6 +58,13 @@ export const trappist1e: Planet = {
       { x: 6060, width: 80, height: 180, lean: -28 },
     ],
   },
+  grandSky: {
+    // The stepped hill, the mound with the air sampler, and the bridge over the crystals.
+    vistas: [{ from: 860, to: 1330 }, { from: 3930, to: 4330 }, { from: 5330, to: 5760 }],
+    first: 20,
+    every: 42,
+    crossing: ['d', 'c', 'b'],
+  },
   thoughts: [
     { from: 2600, to: 2900, text: 'My tea is still warm in there.' },
     { from: 900, to: 1200, above: 460, text: 'I keep waiting for the sun to set.' },
@@ -151,6 +158,7 @@ export const trappist1e: Planet = {
   artNotes: [
     'Nobody has seen the ground here. The landscape and its singing stones are our invention.',
     'We drew the star larger than life. In the real sky it would look about 4 times as wide as our Sun does from Earth.',
+    'Other planets really move across this star. But that takes about half an hour, and they only take away a small part of the light. The dark sky, the glowing ring and the stars that fall are our invention.',
   ],
   noteSources: ['nasaGreenhouse', 'agol2021', 'nasaSun'],
 };

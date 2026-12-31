@@ -94,7 +94,7 @@ export class UiLayer {
   }
 
   /** Show something that never takes the keyboard, like the scan counter. */
-  attach(element: HTMLElement): () => void {
+  attach(element: HTMLElement | SVGSVGElement): () => void {
     this.root.append(element);
     return () => element.remove();
   }

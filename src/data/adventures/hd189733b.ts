@@ -7,13 +7,14 @@ export const hd189733bAdventure: Adventure = {
     difficulty: 4,
   },
   mission: {
-    title: 'The wind meter',
+    title: "Mira's wind meter",
     steps: [
       {
         do: 'collect',
         look: 'cup',
-        spots: [{ x: 2880, y: 1450 }, { x: 3820, y: 300 }, { x: 4400, y: 1010 }],
-        text: 'Find the 3 wind cups',
+        spots: [{ x: 2880, y: 1370 }, { x: 3820, y: 240 }, { x: 4290, y: 940 }],
+        way: { is: 'circling', width: 130, height: 42, seconds: 6 },
+        text: 'Catch the 3 flying wind cups',
         radio:
           'If glass comes, hide behind something big!',
       },
@@ -43,7 +44,6 @@ export const hd189733bAdventure: Adventure = {
     ],
     reward: 10,
     swift: 220,
-    thanks: 'Now we know this wind, and it knows us.',
   },
   shards: [
     // The nest, and everything around the ship.

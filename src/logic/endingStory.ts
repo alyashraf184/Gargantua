@@ -15,7 +15,7 @@ export const CAPTIONS: readonly Caption[] = [
   { from: 23, to: 31, text: 'You only notice it because the stars around it look wrong.' },
   { from: 37, to: 45, text: 'It bends their light. Every glowing ring is a star hiding behind the dark.' },
   { from: 51, to: 58, text: 'Some of them are old friends. You have stood under their light.' },
-  { from: 64, to: 70, text: 'It is so quiet here.' },
+  { from: 64, to: 71, text: 'And there, in front of the dark, one small light is blinking.' },
 ];
 
 /** The line to show at a moment of the flight, if there is one. */

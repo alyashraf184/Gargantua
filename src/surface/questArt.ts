@@ -1,4 +1,5 @@
 import { BrittleArt } from '../art/adventure/brittleArt';
+import { CaughtLights } from '../art/adventure/caughtLights';
 import { ChaseArt, type ChaseLook } from '../art/adventure/chaseArt';
 import { CrawlerArt } from '../art/adventure/crawlerArt';
 import { EelArt } from '../art/adventure/eelArt';
@@ -11,6 +12,7 @@ import { LanternArt } from '../art/adventure/lanternArt';
 import { LavaArt } from '../art/adventure/lavaArt';
 import { LeaperArt } from '../art/adventure/leaperArt';
 import { BRITTLE_LOOKS, CREATURE_LOOKS, ICE_GEYSER, LEAPER_LOOKS } from '../art/adventure/looks';
+import { MeteorArt } from '../art/adventure/meteorArt';
 import { MissionArt } from '../art/adventure/missionArt';
 import { MothArt } from '../art/adventure/mothArt';
 import { ParasolArt } from '../art/adventure/parasolArt';
@@ -24,6 +26,7 @@ import { StormArt } from '../art/adventure/stormArt';
 import { StreamArt } from '../art/adventure/streamArt';
 import { TumblerArt } from '../art/adventure/tumblerArt';
 import { WindArt } from '../art/adventure/windArt';
+import { ShardBeams } from '../art/grandSky/shardBeams';
 import { DEPTH, glowDepth, type ArtKit, type Living, type Moment, type ScreenSpot, type WorldArt } from '../art/kit';
 import { Sparkles } from '../art/sparkles';
 import { SHARDS, UPDRAFT } from '../config/adventureTuning';
@@ -100,6 +103,10 @@ export class QuestArt {
       ...run.creatures.map((creature) => this.paintCreature(creature, run)),
     ];
     if (this.guardian) parts.push(this.guardian);
+    if (kit.planet.grandSky) {
+      parts.push(new MeteorArt(kit, run.meteors), new CaughtLights(kit, run.meteors));
+      parts.push(new ShardBeams(kit, places, (index) => run.taken.has(index)));
+    }
     if (adventure.updrafts) {
       const { speed } = UPDRAFT;
       const rising = adventure.updrafts.map((it) => ({
@@ -145,8 +152,9 @@ export class QuestArt {
     const { puffs } = this.world;
     const look = CREATURE_LOOKS[kit.planet.terrain];
     const isDangerNear = (): boolean => run.flares !== undefined && run.flares.stage !== 'quiet';
-    if (creature instanceof Crawler) return new CrawlerArt(kit, creature, look, puffs);
-    if (creature instanceof Moth) return new MothArt(kit, creature, look);
+    const invites = (): boolean => run.toys?.invites(creature) ?? false;
+    if (creature instanceof Crawler) return new CrawlerArt(kit, creature, look, puffs, invites);
+    if (creature instanceof Moth) return new MothArt(kit, creature, look, invites);
     if (creature instanceof Skater) return new SkaterArt(kit, creature, look, puffs);
     if (creature instanceof Leaper) return new LeaperArt(kit, creature, LEAPER_LOOKS[kit.planet.terrain] ?? look);
     if (creature instanceof Tumbler) return new TumblerArt(kit, creature, look, puffs);

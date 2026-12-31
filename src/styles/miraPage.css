@@ -1,0 +1,28 @@
+/* The page of Mira in the logbook. */
+.mira-page__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 30px;
+}
+
+.mira-page__lights {
+  flex: none;
+  width: 150px;
+}
+
+.mira-page__messages {
+  display: grid;
+  gap: 0.2em;
+  margin-top: 0.8em;
+}
+
+.mira-page__messages dt {
+  color: #ffd98a;
+  font-size: 0.86em;
+  font-weight: 700;
+}
+
+.mira-page__messages dd {
+  margin-bottom: 0.8em;
+}

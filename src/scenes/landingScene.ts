@@ -6,6 +6,8 @@ import type { Planet } from '../data/types';
 import { Cockpit } from '../landing/cockpit';
 import { openBumpCard, openDownBanner, openSkipHint } from '../landing/landingCards';
 import { LandingHud } from '../landing/landingHud';
+import { landingGoal } from '../logic/goal';
+import { GoalBar } from '../ui/goalBar';
 import { LandingSounds } from '../landing/landingSounds';
 import { LandingWorld, type ShipPose } from '../landing/landingWorld';
 import { liftPose } from '../landing/liftPose';
@@ -71,6 +73,10 @@ export class LandingScene extends BaseScene {
     this.world = new LandingWorld(this, this.planet, startHeight(this.gravity), isCalm);
     this.hud = new LandingHud(ui, this.planet.name, this.gravity, this.maySkip ? () => this.skip() : undefined);
     this.sounds = new LandingSounds(audio, this.planet, save);
+    const goal = new GoalBar(ui, 'landing');
+    // The ship begins at the upper edge, so nothing may stand in front of it.
+    goal.set({ ...landingGoal(this.planet), isSoft: true });
+    this.onEnd(() => goal.destroy());
     this.world.draw(this.flyingPose(), 0, Infinity);
 
     const pauseWhenAway = (): void => {

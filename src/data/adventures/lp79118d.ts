@@ -7,13 +7,14 @@ export const lp79118dAdventure: Adventure = {
     difficulty: 4,
   },
   mission: {
-    title: 'The big ear',
+    title: "Mira's big ear",
     steps: [
       {
         do: 'collect',
         look: 'horn',
         spots: [{ x: 1870, y: 400 }, { x: 3360 }, { x: 2650, y: 420 }],
-        text: 'Find the 3 listening horns',
+        way: { is: 'hidden', seenFrom: 150, heardFrom: 760 },
+        text: 'Find 3 buried horns by their sound',
         radio:
           'When the ground rumbles, find a roof!',
       },
@@ -45,7 +46,6 @@ export const lp79118dAdventure: Adventure = {
     ],
     reward: 10,
     swift: 180,
-    thanks: 'From now on, we will hear it coming.',
   },
   shards: [
     // Up to the organ, and above the ship.

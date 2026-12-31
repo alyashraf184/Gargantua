@@ -41,17 +41,16 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 10px;
+  /* The suit has to stay below a goal with two lines. See tools/playtest/goals.play.ts. */
+  gap: 16px;
 }
 
-.hud__row {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-}
-
-/* Only there for a moment, when something was found. */
+/* Only there for a moment, when something was found. Below the buttons, there is room for it
+   next to the longest goal, also with larger text. */
 .hud__counts {
+  position: absolute;
+  top: 64px;
+  right: 18px;
   animation: fade 0.25s ease-out;
 }
 

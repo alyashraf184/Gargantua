@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import { ladderIn, PLAIN_LADDER, stepOf } from '../src/audio/music/ladder';
 import { PIECES } from '../src/audio/music/musicPlayer';
-import { readHarmony, readTune } from '../src/audio/music/notation';
+import { readHarmony, readTune, type Chord } from '../src/audio/music/notation';
 import { replyKeysOf, replyTo, type Cue, type Occasion } from '../src/audio/music/replies';
 import { clockOf } from '../src/audio/music/tempo';
 import { beatsOf, keysOf, planPart, type Part, type Piece, type Section } from '../src/audio/music/score';
 import { renderEnsemble, ENSEMBLES } from '../src/audio/workshop/ensemble';
 import { renderStruck, STRUCK } from '../src/audio/workshop/struck';
 import { renderHall } from '../src/audio/workshop/hall';
+import { keyOf } from '../src/audio/noteMath';
 import { PLANETS } from '../src/data/planets';
 
 /** Always the same "random" numbers, so a test never fails by bad luck. */
@@ -177,6 +179,56 @@ describe('answers to the player', () => {
         });
       }
     }
+  });
+});
+
+describe('the notes of shards, gates and bounces', () => {
+  /** Every chord of the game, together with the one that follows it. */
+  const moments = PIECES.flatMap((piece) =>
+    piece.sections.flatMap(({ harmony }) => {
+      const chords = readHarmony(harmony, piece.beatsPerBar);
+      return chords.map((chord, i) => ({ chord, next: chords[(i + 1) % chords.length]! }));
+    }),
+  );
+
+  const rubs = (key: number, { bass, keys }: Chord): boolean =>
+    [bass, ...keys].some((other) => (key - other + 120) % 12 === 1);
+
+  it('never rub against the chord that sounds, in the whole game', () => {
+    for (const { chord, next } of moments) {
+      for (const key of ladderIn({ chord, next, untilNext: 1 })) expect(rubs(key, chord)).toBe(false);
+    }
+  });
+
+  it('nearly always fit the next chord, too, because glass rings for a while', () => {
+    const all = moments.flatMap(({ chord, next }) =>
+      ladderIn({ chord, next, untilNext: 1 }).map((key) => rubs(key, next)),
+    );
+    expect(all.filter(Boolean).length / all.length).toBeLessThan(0.01);
+  });
+
+  it('always climb, and stay as high as they were', () => {
+    for (const { chord, next } of moments) {
+      for (const untilNext of [0.1, 1]) {
+        const ladder = ladderIn({ chord, next, untilNext });
+        expect(ladder.length).toBeGreaterThanOrEqual(5);
+        expect(ladder[0]).toBeGreaterThanOrEqual(PLAIN_LADDER[0]!);
+        expect(ladder.at(-1)).toBeLessThanOrEqual(PLAIN_LADDER.at(-1)!);
+        ladder.slice(1).forEach((key, i) => expect(key - ladder[i]!).toBeGreaterThanOrEqual(2));
+      }
+    }
+  });
+
+  it('take the next chord if this one is almost over', () => {
+    const [chord, next] = readHarmony('G2: B3 D4 G4 | C2: Eb3 G3 C4', 4) as [Chord, Chord];
+    const ladder = ladderIn({ chord, next, untilNext: 0.1 });
+    expect(ladder.map((key) => key % 12)).toContain(keyOf('Eb5') % 12);
+  });
+
+  it('start at the bottom of the ladder and end at its top', () => {
+    expect(stepOf(PLAIN_LADDER, 0)).toBe(PLAIN_LADDER[0]);
+    expect(stepOf(PLAIN_LADDER, 1, 1)).toBe(PLAIN_LADDER.at(-1));
+    expect(stepOf([70, 72], 1, 5)).toBe(72);
   });
 });
 

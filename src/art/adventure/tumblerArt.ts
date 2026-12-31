@@ -1,4 +1,5 @@
 import type { Tumbler } from '../../logic/adventure/tumbler';
+import { canSee } from '../../view';
 import { DEPTH, type ArtKit, type Moment } from '../kit';
 import type { Puffs } from '../puffs';
 import { Figure } from './figure';
@@ -35,10 +36,11 @@ export class TumblerArt {
     this.signs = new MoodSigns(kit);
   }
 
-  update({ seconds, time, scrollX }: Moment): void {
+  update(moment: Moment): void {
+    const { seconds, time } = moment;
     const { tumbler, kit } = this;
     const { x, y, size, facing, mood, since } = tumbler;
-    const isInView = x > scrollX - 120 && x < scrollX + 1400;
+    const isInView = canSee(moment, x, 120);
     const isStill = kit.isStill();
     this.signs.update(x, y - size - 12, time, isInView && mood === 'curling', isInView ? tumbler.stunnedFor : 0);
     if (!isInView) {

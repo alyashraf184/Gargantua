@@ -1,4 +1,5 @@
 import { ENDING, VIEW } from '../../config/tuning';
+import { MIRA } from '../../data/story';
 import { revealAt } from '../../logic/endingStory';
 import { seenPlaceOf } from '../../logic/lens';
 import { button, el } from '../../ui/dom';
@@ -41,7 +42,7 @@ export function inviteLastLook(stage: Stage): Promise<void> {
  * all along.
  */
 export async function lookThrough(stage: Stage): Promise<void> {
-  const { app, director, scene, view } = stage;
+  const { app, director, her, scene, view } = stage;
   const wires = new WireFunnel(scene);
   const labels = starLabels();
   const removeLabels = app.ui.attach(labels.element);
@@ -66,11 +67,13 @@ export async function lookThrough(stage: Stage): Promise<void> {
       crossfade(scene, Math.max(1, (ENDING.revealSeconds - passed) * 0.7), () => {
         view.showReveal(end);
         wires.show(1);
+        her.showLines(1);
       });
       return;
     }
     view.showReveal(state);
     wires.show(state.wire);
+    her.showLines(state.wire);
     labels.place(state.bend);
   });
 
@@ -82,6 +85,7 @@ export async function lookThrough(stage: Stage): Promise<void> {
   app.audio.arrive();
   await director.playFor(2.5, (passed) => {
     wires.show(1 - passed / 2.5);
+    her.fadeLines(1 - passed / 2.5);
     labels.fade(1 - passed / 2.5);
   });
   removeLabels();
@@ -108,7 +112,8 @@ function starLabels(): {
     className: 'star-labels__note',
     text: 'Real stars. Only their places in this picture are ours.',
   });
-  const element = el('div', { className: 'star-labels' }, ...labels.map(({ label }) => label), note);
+  const her = el('div', { className: 'her-label' }, tagBadge('imagined'), el('strong', { text: MIRA }));
+  const element = el('div', { className: 'star-labels' }, ...labels.map(({ label }) => label), her, note);
 
   return {
     element,

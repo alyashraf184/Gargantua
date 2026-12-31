@@ -1,10 +1,14 @@
-import { CAMERA, MOVE, REST, VIEW } from '../config/tuning';
-import { aim } from '../view';
+import { CAMERA, MOVE, REST, VIEW, WIDE_VIEW } from '../config/tuning';
+import { aim, aimFromAfar, type Viewpoint } from '../view';
 
 type Camera = Phaser.Cameras.Scene2D.Camera;
 
 /** Moves one or more cameras together, so the view glides after the player. */
-export class CameraRig {
+export class CameraRig implements Viewpoint {
+  /** How far the view has stepped back, for a big moment. See logic/wideView.ts. */
+  back = 0;
+  /** How far it looks up to the sky meanwhile, from 0 to 1. */
+  up = 0;
   private x: number;
   private y: number;
   private ahead = 0;
@@ -28,16 +32,23 @@ export class CameraRig {
 
   /** Top left corner of what is on screen. */
   get scrollX(): number {
-    return clamp(this.x + this.ahead - VIEW.width / 2, 0, this.world.width - VIEW.width);
+    // A wide view shows more on both sides, and nobody should see the end of the world.
+    const more = (VIEW.width / 2) * this.back;
+    return clamp(this.x + this.ahead - VIEW.width / 2, more, this.world.width - VIEW.width - more);
   }
 
   get scrollY(): number {
-    const lowest = this.world.height - VIEW.height;
+    const lowest = this.world.height - VIEW.height - (VIEW.height / 2) * this.back;
     const usual = clamp(this.y - CAMERA.feetLine, 0, lowest);
     const { height, seconds, age } = this.arrival;
     // Fast at first and then slower and slower, like something that lands.
     const above = height * (1 - Math.min(1, age / seconds)) ** 3;
-    return Math.min(lowest, usual - above - this.calm * REST.lookUp + this.dip);
+    return Math.min(lowest, usual - above - this.calm * REST.lookUp - this.up * WIDE_VIEW.lookUp + this.dip);
+  }
+
+  /** How big the world looks. 1 is the usual view, and below that it is farther away. */
+  get zoom(): number {
+    return (1 + (REST.zoom - 1) * this.calm) / (1 + this.back);
   }
 
   /** Begins high above the ground and glides down. */
@@ -86,8 +97,11 @@ export class CameraRig {
   }
 
   private place(): void {
-    const zoom = 1 + (REST.zoom - 1) * this.calm;
-    for (const camera of this.cameras) aim(camera, this.scrollX, this.scrollY, zoom);
+    // Somebody who rests is still a bit closer when the view opens up.
+    for (const camera of this.cameras) {
+      const point = this.back > 0 ? aimFromAfar : aim;
+      point(camera, this.scrollX, this.scrollY, this.zoom);
+    }
   }
 }
 

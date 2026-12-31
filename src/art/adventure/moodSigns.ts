@@ -4,14 +4,17 @@ import { DEPTH, type PictureKit } from '../kit';
 const STARS = 3;
 /** The sign that somebody is about to attack. */
 const SIGN = { width: 30, height: 40 };
+/** An arrow that says: jump on this! */
+const ARROW = { width: 34, height: 32 };
 
 /**
- * The two signs above a creature: a "!" right before it attacks, and little
- * stars that circle around its head while it is stunned.
+ * The signs above a creature: a "!" right before it attacks, little stars that
+ * circle around its head while it is stunned, and an arrow if it is worth a jump.
  */
 export class MoodSigns {
   private readonly stars: readonly Phaser.GameObjects.Image[];
   private readonly sign: Phaser.GameObjects.Image;
+  private readonly arrow: Phaser.GameObjects.Image;
 
   /** @param orbit how far away from the head the stars fly */
   constructor(
@@ -25,13 +28,21 @@ export class MoodSigns {
     );
     const sign = pictures.paint(SIGN.width, SIGN.height, paintSign);
     this.sign = stage.addPainted(scene.add.image(0, 0, sign).setVisible(false), DEPTH.air + 1);
+    const arrow = pictures.paint(ARROW.width, ARROW.height, paintArrow);
+    this.arrow = stage.addPainted(scene.add.image(0, 0, arrow).setVisible(false), DEPTH.air + 1);
   }
 
-  /** @param y the top of the creature's head */
-  update(x: number, y: number, time: number, isWarning: boolean, stunnedFor: number): void {
+  /**
+   * @param y the top of the creature's head
+   * @param jumpAt where somebody should jump on it, if anywhere
+   */
+  update(x: number, y: number, time: number, isWarning: boolean, stunnedFor: number, jumpAt?: number): void {
     const isStill = this.kit.isStill();
     const hop = isStill ? 0 : Math.abs(Math.sin(time * 11)) * 5;
     this.sign.setVisible(isWarning).setPosition(x, y - 26 - hop);
+    // It drops down and bounces back up, just like you should.
+    const bounce = isStill ? 0 : Math.abs(Math.sin(time * 5)) * 16;
+    this.arrow.setVisible(jumpAt !== undefined && stunnedFor > 0).setPosition(jumpAt ?? x, y - 42 - bounce);
     this.stars.forEach((star, i) => {
       const angle = (isStill ? 0 : time * 4.2) + (i / STARS) * Math.PI * 2;
       star
@@ -76,5 +87,28 @@ function paintSign(context: CanvasRenderingContext2D): void {
   context.beginPath();
   context.roundRect(width / 2 - 2.6, 7, 5.2, 12, 2.4);
   context.arc(width / 2, 24, 2.9, 0, Math.PI * 2);
+  context.fill();
+}
+
+function paintArrow(context: CanvasRenderingContext2D): void {
+  const { width, height } = ARROW;
+  const middle = width / 2;
+  context.beginPath();
+  context.moveTo(middle - 6, 4);
+  context.lineTo(middle + 6, 4);
+  context.lineTo(middle + 6, 14);
+  context.lineTo(middle + 13, 14);
+  context.lineTo(middle, height - 4);
+  context.lineTo(middle - 13, 14);
+  context.lineTo(middle - 6, 14);
+  context.closePath();
+  context.lineJoin = 'round';
+  context.lineWidth = 6;
+  context.strokeStyle = '#20101a';
+  context.stroke();
+  context.lineWidth = 2;
+  context.strokeStyle = '#d6fff2';
+  context.stroke();
+  context.fillStyle = '#7ff5e2';
   context.fill();
 }

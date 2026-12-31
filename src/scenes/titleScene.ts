@@ -1,5 +1,6 @@
 import { suitWith } from '../art/astronaut';
 import { scarfOf } from '../data/scarves';
+import { OPENING_ID } from '../logic/save';
 import { openTitleMenu } from '../ui/titleMenu';
 import { BaseScene, SCENES } from './baseScene';
 import { TitlePicture } from './titlePicture';
@@ -22,9 +23,10 @@ export class TitleScene extends BaseScene {
     const menu = openTitleMenu(this.app, {
       onNewGame: () => {
         save.startNewGame();
-        this.goTo(SCENES.starMap);
+        this.goTo(SCENES.opening);
       },
-      onContinue: () => this.goTo(SCENES.starMap),
+      // An older game may have begun before there was a story.
+      onContinue: () => this.goTo(save.steps.has(OPENING_ID) ? SCENES.starMap : SCENES.opening),
     });
     this.onEnd(() => menu.close());
     this.reveal();

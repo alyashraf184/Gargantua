@@ -50,13 +50,24 @@ function count(sign: Node, found: number, total: number, words: string): HTMLEle
 }
 
 export interface BriefingActions {
+  /** Show the details, or only the most important line. */
+  onMore(): void;
   onTravel(): void;
   /** Play a finished mission again. */
   onAgain(): void;
 }
 
-/** The strip at the bottom of the map: what is waiting for you on one planet. */
-export function briefing(planet: Planet, scans: Scans, it: PlanetAdventure, actions: BriefingActions): HTMLElement {
+/**
+ * The strip at the bottom of the map. It says where you are going and what you will do
+ * there. Everything else waits behind "More".
+ */
+export function briefing(
+  planet: Planet,
+  scans: Scans,
+  it: PlanetAdventure,
+  isOpen: boolean,
+  actions: BriefingActions,
+): HTMLElement {
   const { closed, shards } = it;
   const travel = closed
     ? button('Workshop', closed.onWorkshop, 'button button--main')
@@ -64,17 +75,38 @@ export function briefing(planet: Planet, scans: Scans, it: PlanetAdventure, acti
   if (!closed) travel.setAttribute('aria-label', `Travel to ${planet.name}`);
   travel.dataset['travel'] = '';
   const again = button('Mission again', () => actions.onAgain(), 'button button--small');
+  const more = button(isOpen ? 'Less' : 'More', () => actions.onMore(), 'button button--small');
+  more.setAttribute('aria-expanded', String(isOpen));
+  more.setAttribute('aria-label', `${isOpen ? 'Less' : 'More'} about ${planet.name}`);
+  more.dataset['more'] = '';
 
+  const place = el(
+    'div',
+    { className: 'briefing__place' },
+    el('h2', { className: 'heading', text: planet.name }),
+    el('p', { className: 'planet-card__nickname', text: planet.nickname }),
+    isOpen && el('p', { className: 'briefing__news', text: it.news }),
+  );
+  if (!isOpen) {
+    return el(
+      'div',
+      { className: 'briefing briefing--short' },
+      place,
+      closed
+        ? el('p', { className: 'briefing__line briefing__closed', text: closed.why })
+        : el(
+            'div',
+            { className: 'briefing__line' },
+            el('p', { text: it.isMissionDone ? `${it.mission} ✓` : it.mission }),
+            el('p', { className: 'briefing__hint', text: it.news }),
+          ),
+      el('div', { className: 'briefing__buttons' }, more, it.isMissionDone && again, travel),
+    );
+  }
   return el(
     'div',
     { className: 'briefing' },
-    el(
-      'div',
-      { className: 'briefing__place' },
-      el('h2', { className: 'heading', text: planet.name }),
-      el('p', { className: 'planet-card__nickname', text: planet.nickname }),
-      el('p', { className: 'briefing__news', text: it.news }),
-    ),
+    place,
     el(
       'div',
       { className: 'briefing__mission' },
@@ -104,6 +136,7 @@ export function briefing(planet: Planet, scans: Scans, it: PlanetAdventure, acti
         ? again
         : el('p', { className: 'briefing__reward' }, 'Reward', shardIcon(), String(it.reward)),
       it.best !== undefined && el('p', { className: 'briefing__best', text: `Best time ${clockText(it.best)}` }),
+      more,
     ),
   );
 }

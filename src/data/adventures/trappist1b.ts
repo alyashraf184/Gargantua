@@ -7,13 +7,14 @@ export const trappist1bAdventure: Adventure = {
     difficulty: 3,
   },
   mission: {
-    title: 'The last sunshade',
+    title: "Mira's sunshade",
     steps: [
       {
         do: 'collect',
         look: 'foil',
         spots: [{ x: 965 }, { x: 1290, y: 320 }, { x: 5310 }],
-        text: 'Find the 3 parts of the sail',
+        way: { is: 'folded', hint: 'Send a pulse to unfold it' },
+        text: 'Unfold 3 small sails with a pulse',
         radio:
           'The friendly giants with the big hats give shade.',
       },
@@ -22,8 +23,8 @@ export const trappist1bAdventure: Adventure = {
         look: 'sunshade',
         at: { x: 4170 },
         seconds: 1.2,
-        hint: 'Hold to launch the sail',
-        text: 'Bring the parts to the launcher',
+        hint: 'Hold to launch the big sail',
+        text: 'Bring the sails to the launcher',
         radio: 'The launcher stands below the wide roof.',
       },
       {
@@ -32,14 +33,13 @@ export const trappist1bAdventure: Adventure = {
         x: 6190,
         sail: { width: 360, speed: 125 },
         skyfall: [{ from: 4640, to: 4980 }, { from: 5740, to: 5960 }],
-        text: 'Stay in the shadow of the sail!',
+        text: 'Stay in the shadow of the big sail!',
         radio:
           'Walk in the shadow of the sail!',
       },
     ],
     reward: 10,
     swift: 180,
-    thanks: 'Now there is a bit more shade in the universe.',
   },
   shards: [
     // Behind the dream stone at the left end, and in the first crater.

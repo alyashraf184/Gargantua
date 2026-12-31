@@ -1,6 +1,6 @@
 # Gargantua (Beta)
 
-**Nine real planets. One small ship. And nobody there to say: be careful!**
+**Nine real planets. One small ship. And a light that has just blinked.**
 
 [![Tests and publishing](https://github.com/alyashraf184/Gargantua/actions/workflows/publish.yml/badge.svg)](https://github.com/alyashraf184/Gargantua/actions/workflows/publish.yml)
 
@@ -16,7 +16,12 @@ Free, nothing to install, no account. You need a computer with a keyboard.
 
 Gargantua is a 2D adventure about planets that really exist around other stars. You steer a small
 ship through asteroid fields, land it yourself, and go exploring on foot. Every planet has its own
-dangers, its own creatures, and a broken old machine that needs your help.
+dangers, its own creatures, and a broken old machine.
+
+Forty years ago, an explorer named Mira built these nine machines, and then she went silent. Repair one,
+and you hear what she left behind, and where she flew next. **Find Mira.**
+
+![The sky goes dark while a planet crosses the star. Below it are the first words of Mira: I am Mira. I built this station. If you can hear me, you fixed it. Thank you!](docs/screenshots/mira.jpg)
 
 - [What makes it special](#what-makes-it-special)
 - [The nine planets](#the-nine-planets)
@@ -45,31 +50,31 @@ platforms cannot carry you either, and real dangers do not care.
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/trappist-1e.jpg" alt="An explorer runs through crystals while rocks fall from the sky"><br><b>TRAPPIST-1 e</b>, <i>the twilight strip</i><br>Stun crawlers and hide from sudden flares of the star</td>
-<td width="33%" valign="top"><img src="docs/screenshots/trappist-1h.jpg" alt="An explorer in front of a turtle with a glacier on its back"><br><b>TRAPPIST-1 h</b>, <i>the quiet ice</i><br>Ride geysers, cross thin ice, and meet a giant turtle</td>
-<td width="33%" valign="top"><img src="docs/screenshots/trappist-1g.jpg" alt="A tree full of lost kites above a green stormy land"><br><b>TRAPPIST-1 g</b>, <i>the endless storm</i><br>Wait for a gust, then jump with it</td>
+<td width="33%" valign="top"><img src="docs/screenshots/trappist-1e.jpg" alt="An explorer runs through crystals while rocks fall from the sky"><br><b>TRAPPIST-1 e</b>, <i>the twilight strip</i><br>Stun crawlers, hide from sudden flares of the star, and catch shards that fall from the sky</td>
+<td width="33%" valign="top"><img src="docs/screenshots/trappist-1h.jpg" alt="An explorer jumps out of the way of a turtle with a glacier on its back"><br><b>TRAPPIST-1 h</b>, <i>the quiet ice</i><br>Ride geysers, cross thin ice, and meet a giant turtle</td>
+<td width="33%" valign="top"><img src="docs/screenshots/trappist-1g.jpg" alt="A windmill blade flies past a tree full of lost kites"><br><b>TRAPPIST-1 g</b>, <i>the endless storm</i><br>Wait for a gust, then jump with it</td>
 </tr>
 <tr>
 <td width="33%" valign="top"><img src="docs/screenshots/trappist-1f.jpg" alt="An explorer swims past a shining lighthouse, chased by ice"><br><b>TRAPPIST-1 f</b>, <i>the hidden ocean</i><br>Dive below the ice and watch your air</td>
 <td width="33%" valign="top"><img src="docs/screenshots/trappist-1b.jpg" alt="A huge sail throws a shadow in blinding light"><br><b>TRAPPIST-1 b</b>, <i>the bare rock</i><br>Stay in shade that moves</td>
-<td width="33%" valign="top"><img src="docs/screenshots/55-cancri-e.jpg" alt="A furnace worm attacks next to a stone shelter"><br><b>55 Cancri e</b>, <i>the furnace</i><br>Climb faster than the lava rises</td>
+<td width="33%" valign="top"><img src="docs/screenshots/55-cancri-e.jpg" alt="A furnace worm rises out of the ground in front of an explorer"><br><b>55 Cancri e</b>, <i>the furnace</i><br>Climb faster than the lava rises</td>
 </tr>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/lhs-1140-b.jpg" alt="A great ray flies away from a tower with three bells"><br><b>LHS 1140 b</b>, <i>the bull's-eye ocean</i><br>Hop between drifting ice floes</td>
-<td width="33%" valign="top"><img src="docs/screenshots/lp-791-18-d.jpg" alt="An explorer jumps over a woolly ash ram with golden horns"><br><b>LP 791-18 d</b>, <i>the restless one</i><br>Fly up volcanic chimneys and outrun the ash</td>
+<td width="33%" valign="top"><img src="docs/screenshots/lhs-1140-b.jpg" alt="A great ray flies over a tower with three bells"><br><b>LHS 1140 b</b>, <i>the bull's-eye ocean</i><br>Hop between drifting ice floes</td>
+<td width="33%" valign="top"><img src="docs/screenshots/lp-791-18-d.jpg" alt="A woolly ash ram with golden horns leaps high over an explorer"><br><b>LP 791-18 d</b>, <i>the restless one</i><br>Fly up volcanic chimneys and outrun the ash</td>
 <td width="33%" valign="top"><img src="docs/screenshots/hd-189733-b.jpg" alt="An explorer flies in front of a storm eel above blue clouds"><br><b>HD 189733 b</b>, <i>the blue storm</i><br>No ground at all: fly through a storm of glass</td>
 </tr>
 </table>
 
 ## How to play
 
-**The goal:** finish the missions on all nine planets, or find all 45 discoveries. Either way,
-something new appears on the star map.
+**The goal:** find Mira. What to do next is always at the top of the screen. Finish the missions on all
+nine planets, or find all 45 discoveries. Either way, you learn where her last signal comes from.
 
 | 1. Choose a planet | 2. Fly there |
 |---|---|
 | ![The star map with nine planets and a card about the next mission](docs/screenshots/map.jpg) | ![The ship flies into a tunnel of asteroids, chased by a pink space jelly](docs/screenshots/flight.jpg) |
-| The card shows the mission, its dangers and the reward. | Dodge asteroids, comets and jellies that love your warm engine. |
+| Pick a planet and go. The details wait behind "More". | Dodge asteroids, comets and jellies that love your warm engine. |
 
 | 3. Land | 4. Get better gear |
 |---|---|
@@ -108,6 +113,7 @@ landing, and separate volumes for music and sounds.
 | Logbook, or read more about a new discovery | L |
 | Swim, or fly where there is no ground | Space for up, S for down |
 | Jetpack, once you have built it | Space again in the air, and hold it |
+| Go on while Mira talks | Enter |
 | Fly home after a finished mission | Enter |
 | Pause | Esc |
 
@@ -142,6 +148,7 @@ updates by itself whenever you save a file.
 | `npm run typecheck` | Looks for mistakes in the code without running it |
 | `npm run playtest` | A robot plays the whole game in a real Chrome window. Takes about an hour |
 | `npm run playtest:show` | The same, but you can watch |
+| `npm run playtest:pictures` | The same, and it keeps a picture of every few seconds in `playtest-output` |
 | `npm run build` | Makes the finished web page in the `dist` folder |
 | `npm run preview` | Shows that finished page |
 | `npm run app` | Makes a Windows program in the `release` folder |
@@ -211,7 +218,7 @@ Every real number has a source with a link. You find them in the logbook and in
 to. They were checked in December 2026. Tests recalculate the numbers in the texts, so a sentence
 cannot quietly become wrong.
 
-The planets are real. The creatures, the machines and Gargantua itself are not.
+The planets are real. Mira, her machines, the creatures and Gargantua itself are not.
 
 ## Privacy and safety
 

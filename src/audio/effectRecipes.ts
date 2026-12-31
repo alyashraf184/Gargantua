@@ -1,8 +1,9 @@
+import { SONG } from '../data/song';
 import { ADVENTURE_RECIPES } from './adventureRecipes';
 import { GROUND_CONTACT } from './footsteps';
 import type { Ground, Sound } from './gameAudio';
 import { choir, glass, kalimba, pad, starlight, thump } from './instruments';
-import { between, frequencyOf, pick, pickOther, shiftByCents, type Note } from './noteMath';
+import { between, frequencyOf, frequencyOfKey, pick, pickOther, shiftByCents, type Note } from './noteMath';
 import { TUNES } from './tunes';
 import type { Placement, Voice } from './voice';
 
@@ -10,6 +11,13 @@ import type { Placement, Voice } from './voice';
 export interface Moment {
   strength: number;
   ground: Ground;
+  /**
+   * The piano keys that fit the music right now, from low to high. See music/ladder.ts.
+   * `frequencyOfKey` turns a key into a pitch.
+   */
+  ladder: readonly number[];
+  /** The notes of the song that are known so far, by number. */
+  notes: readonly number[];
 }
 
 export type Recipe = (begin: (placement?: Placement) => Voice, moment: Moment) => void;
@@ -18,6 +26,9 @@ export type Recipe = (begin: (placement?: Placement) => Voice, moment: Moment) =
 function around(note: Note, cents = 12): number {
   return shiftByCents(frequencyOf(note), between(-cents, cents));
 }
+
+/** Mira does not sing high and low. She only uses this many notes of the ladder. */
+const VOICE_NOTES = 5;
 
 /** Remembered, so two scans in a row never sound the same. */
 let lastRun: readonly Note[] | null = null;
@@ -237,6 +248,32 @@ export const RECIPES: Readonly<Record<Sound, Recipe>> = {
     const voice = begin({ dry: 0.6, wet: 0.7, echo: 0.3 });
     glass(voice, { frequency: around(note, 4), gain: 0.5 }, 3.4);
     pad(voice, { notes: TUNES[ground].scanChord, gain: 0.3, brightness: 700, envelope: { attack: 0.3, hold: 0.3, release: 2 } });
+  },
+
+  /** Every light has its own note. A silent light leaves a gap, so everybody hears what is missing. */
+  'miras-song'(begin, { notes }) {
+    const melody = begin({ dry: 0.75, wet: 0.6, echo: 0.35 });
+    const far = begin({ dry: 0.2, wet: 0.7 });
+    for (const [i, index] of notes.entries()) {
+      const { note, at } = SONG[index];
+      const isLast = i === notes.length - 1;
+      kalimba(melody, { frequency: around(note, 3), gain: 0.55, delay: at });
+      glass(melody, { frequency: frequencyOf(note), gain: 0.32, delay: at }, isLast ? 3.4 : 1.5);
+      // The more of them are awake, the more it sounds like many voices.
+      const envelope = { attack: 0.12, hold: 0.1, release: isLast ? 2.4 : 0.8 };
+      far.tone({ frequency: frequencyOf(note) / 2, gain: 0.05 + notes.length * 0.012, envelope, delay: at });
+    }
+  },
+
+  /** A small, round "oh" for every word she says, on a note that fits the music. */
+  'mira-speaks'(begin, { ladder }) {
+    const voice = begin({ dry: 0.7, wet: 0.35 });
+    // The ladder is made for bells, and a voice is an octave lower.
+    const frequency = frequencyOfKey(pick(ladder.slice(0, VOICE_NOTES)) - 12);
+    // This is the shape of her mouth. It is a bit different for every word.
+    const mouth = voice.filter({ type: 'bandpass', frequency: between(480, 760), q: 0.9 });
+    const envelope = { attack: 0.025, hold: 0.03, release: 0.14 };
+    voice.tone({ type: 'triangle', frequency: frequency * 0.96, glideTo: frequency, gain: 0.8, envelope, into: mouth });
   },
 
   /** One deep breath, for the most important moment of the game. */

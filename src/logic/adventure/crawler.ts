@@ -1,4 +1,4 @@
-import { CRAWLER } from '../../config/adventureTuning';
+import { CRAWLER, TRAMPOLINE } from '../../config/adventureTuning';
 import type { Stretch } from '../../data/types';
 import type { Terrain } from '../terrain';
 import type { Creature, CreatureNews, Prey } from './creature';
@@ -17,6 +17,8 @@ export type CrawlerMood =
   /** Going back below the ground. */
   | 'burrowing';
 
+/** From its head to the middle of its long body. */
+const HALF_LENGTH = 28;
 /** How deep below the ground it digs. */
 const DEPTH = 26;
 
@@ -29,6 +31,10 @@ export class Crawler implements Creature {
   facing: -1 | 1 = 1;
   mood: CrawlerMood = 'hidden';
   since = 0;
+  /** Seconds since somebody last jumped on it. */
+  sinceBounce = Infinity;
+  /** How far it still has to slip after that. */
+  private slip = 0;
   private vy = 0;
   private stunSeconds = 0;
   /** Seconds in which it does not care about steps. */
@@ -51,12 +57,18 @@ export class Crawler implements Creature {
     return this.mood === 'leaping' || this.mood === 'tired' || this.mood === 'stunned';
   }
 
+  /** The middle of its long body. Its x is where the head is. */
+  get middle(): number {
+    return this.x - this.facing * HALF_LENGTH;
+  }
+
   private get home(): number {
     return (this.roams.from + this.roams.to) / 2;
   }
 
   step(seconds: number, prey: Prey, terrain: Terrain): CreatureNews | undefined {
     this.since += seconds;
+    this.sinceBounce += seconds;
     this.calmFor = Math.max(0, this.calmFor - seconds);
     const ground = terrain.groundY(this.x);
     switch (this.mood) {
@@ -73,8 +85,10 @@ export class Crawler implements Creature {
         this.enter('leaping');
         this.vy = -CRAWLER.leapSpeed;
         return 'strikes';
-      case 'leaping':
       case 'stunned':
+        this.slide(seconds);
+        return this.fall(seconds, terrain.groundY(this.x));
+      case 'leaping':
         return this.fall(seconds, ground);
       case 'tired':
         this.y = ground - this.size * 0.6;
@@ -97,12 +111,34 @@ export class Crawler implements Creature {
       this.vy = -CRAWLER.leapSpeed * 0.45;
     }
     this.stunSeconds = seconds;
+    this.slip = 0;
     this.enter('stunned');
     return true;
   }
 
+  /**
+   * Somebody has jumped on it. It stays dizzy a bit longer, and slips away.
+   *
+   * @param slip how far. Below zero is to the left.
+   */
+  bounce(slip: number): void {
+    this.slip = slip;
+    this.sinceBounce = 0;
+    this.stunSeconds = Math.max(this.stunSeconds, this.since + TRAMPOLINE.staysDizzy);
+  }
+
+  /** Quickly at first and then slower and slower. At the ends of its stretch it turns back. */
+  private slide(seconds: number): void {
+    const way = this.slip * (1 - Math.exp(-TRAMPOLINE.slipPace * seconds));
+    const { from, to } = this.roams;
+    const isOver = this.x + way < from || this.x + way > to;
+    this.slip = isOver ? -this.slip : this.slip - way;
+    if (!isOver) this.x += way;
+  }
+
   reset(): void {
     this.x = this.home;
+    this.slip = 0;
     this.vy = 0;
     this.calmFor = CRAWLER.calmSeconds;
     this.enter('hidden');

@@ -1,10 +1,12 @@
+import type { Attributes } from './svg';
+
 /** Things that can be put inside an element. Empty values are skipped. */
 export type Child = Node | string | null | undefined | false;
 
 interface ElementOptions {
   className?: string;
   text?: string;
-  attributes?: Record<string, string>;
+  attributes?: Attributes<string>;
   onClick?: () => void;
 }
 

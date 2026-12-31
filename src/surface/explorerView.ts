@@ -41,6 +41,8 @@ export interface Doing {
   gust: number;
   /** Right after a hit, the figure blinks: nothing can hurt it for a moment. */
   isBlinking?: boolean;
+  /** Somebody else does the flying, so the figure just sits there. */
+  isRiding?: boolean;
 }
 
 /**
@@ -118,6 +120,11 @@ export class ExplorerView {
     this.pose.flinch = 1;
   }
 
+  /** Boots on something soft: the knees bend, and up it goes again. */
+  bounce(): void {
+    this.pose.squash = 0.8;
+  }
+
   /** Something went really well. The boots stay where they are, only the picture hops. */
   cheer(): void {
     this.cheeredFor = 0;
@@ -162,16 +169,16 @@ export class ExplorerView {
   }
 
   /** @returns what just happened: a boot touched the ground, or the arms pushed the water back. */
-  update(seconds: number, news: ExplorerNews, { isScanning, rest, gust, isBlinking }: Doing): FigureNews {
+  update(seconds: number, news: ExplorerNews, { isScanning, rest, gust, isBlinking, isRiding = false }: Doing): FigureNews {
     const { pose, explorer } = this;
     const { walker, body } = explorer;
     const { isFlying } = explorer;
     // In thick air, the body moves just like under water.
     const swimming = explorer.isSwimming || isFlying;
-    const jumping = walker.standingOn === null && !swimming;
+    const jumping = walker.standingOn === null && !swimming && !isRiding;
     const { across } = isFlying ? FLY : SWIM;
     const speed = swimming ? Math.hypot(walker.vx, walker.vy) / across : Math.abs(walker.vx) / body.walkSpeed;
-    const pace = Math.min(1, speed);
+    const pace = isRiding ? 0 : Math.min(1, speed);
     const toward = (now: number, goal: number, speed: number): number =>
       now + (goal - now) * (1 - Math.exp(-speed * seconds));
 
@@ -186,7 +193,7 @@ export class ExplorerView {
     this.cheeredFor += seconds;
     const { armsUp, armsDown } = CHEER;
     pose.cheer = smooth(Math.min(this.cheeredFor / armsUp, (CHEER.seconds - this.cheeredFor) / armsDown));
-    pose.rest = toward(pose.rest, rest, 12);
+    pose.rest = toward(pose.rest, isRiding ? 1 : rest, 12);
     pose.swim = toward(pose.swim, swimming ? 1 : 0, 10);
     if (this.kit.terrain.sky) pose.wings = toward(pose.wings, isFlying ? 1 : WINGS_FOLDED, 9);
     // 0 is up, half of pi is forward, and pi is straight down.
@@ -197,7 +204,7 @@ export class ExplorerView {
     const cycleLength = 92 - pose.weight * 34;
     const before = pose.step;
     if (swimming) pose.step = (pose.step + (STROKES.floating + STROKES.more * pace) * seconds) % 1;
-    else if (!jumping) pose.step = (pose.step + (Math.abs(walker.vx) * seconds) / cycleLength) % 1;
+    else if (!jumping && !isRiding) pose.step = (pose.step + (Math.abs(walker.vx) * seconds) / cycleLength) % 1;
     const isHalfway = Math.floor(before * 2) !== Math.floor(pose.step * 2);
 
     this.moveScarf(seconds, gust);
@@ -210,7 +217,7 @@ export class ExplorerView {
       this.paint();
     }
     // Wings make no sound.
-    if (!isHalfway || jumping || isFlying) return undefined;
+    if (!isHalfway || jumping || isFlying || isRiding) return undefined;
     // In a stroke, only the half that pushes can be heard.
     if (swimming) return pace > 0.5 && pose.step < 0.5 ? 'stroke' : undefined;
     return pace > 0.15 ? 'step' : undefined;

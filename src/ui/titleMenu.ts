@@ -2,13 +2,14 @@ import { version } from '../../package.json';
 import { PLANETS } from '../data/planets';
 import { desktopApp } from '../desktopApp';
 import { warningBeforeErasing } from '../logic/losses';
+import { lightsOn } from '../logic/goal';
 import { progressText } from '../logic/trip';
 import type { Services } from '../services';
 import '../styles/titleMenu.css';
 import { openConfirm } from './confirmWindow';
 import { button, el } from './dom';
-import { journey } from './journey';
 import { lettering } from './lettering';
+import { MiraLights } from './miraLights';
 import { openSettings } from './settingsWindow';
 import type { MenuHandle } from './uiLayer';
 
@@ -17,7 +18,7 @@ export interface TitleActions {
   onContinue(): void;
 }
 
-const WELCOME = 'Nine real planets. One small ship. And nobody there to say: be careful!';
+const WELCOME = 'Nine real planets. One small ship. And a light that has just blinked.';
 const BROKEN_SAVE =
   'We could not read your old saved game, so we put it aside. Nothing else is wrong, and a new game is just fine.';
 const NOT_SAVING =
@@ -51,6 +52,8 @@ export function openTitleMenu(app: Services, actions: TitleActions): MenuHandle 
 
   const menu = el('nav', { className: 'menu title__menu', attributes: { 'aria-label': 'Main menu' } });
   const note = el('p', { className: 'title__note' });
+  /** The lights that are on again stand in the sky above the sunrise. */
+  const sky = el('div', { className: 'title__lights', attributes: { 'aria-hidden': 'true' } });
   const desktop = desktopApp();
   const always = [button('Settings', () => openSettings(app, { onSaveErased: fill, onClose: showProgress }))];
   if (desktop) always.push(button('Quit', () => desktop.quit()));
@@ -60,7 +63,8 @@ export function openTitleMenu(app: Services, actions: TitleActions): MenuHandle 
   function showProgress(): void {
     if (!save.exists) return;
     const { calmMode } = app.settings.values;
-    note.replaceChildren(journey(PLANETS, save, calmMode), progressText(PLANETS, save, calmMode));
+    note.replaceChildren(progressText(PLANETS, save, calmMode));
+    sky.replaceChildren(new MiraLights(lightsOn(PLANETS, save, calmMode)).element);
   }
 
   function fill(): void {
@@ -73,6 +77,7 @@ export function openTitleMenu(app: Services, actions: TitleActions): MenuHandle 
       showProgress();
     } else {
       menu.replaceChildren(button('New Game', askNewGame, 'button button--main'), ...always);
+      sky.replaceChildren();
       note.replaceChildren(save.loadStatus === 'broken' ? BROKEN_SAVE : WELCOME);
     }
   }
@@ -82,6 +87,7 @@ export function openTitleMenu(app: Services, actions: TitleActions): MenuHandle 
     el(
       'section',
       { className: 'screen title', attributes: { 'aria-label': 'Title screen' } },
+      sky,
       el(
         'h1',
         { className: 'title__name' },

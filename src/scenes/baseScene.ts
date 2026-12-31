@@ -5,6 +5,7 @@ import { aim } from '../view';
 
 export const SCENES = {
   title: 'Title',
+  opening: 'Opening',
   starMap: 'StarMap',
   travel: 'Travel',
   flight: 'Flight',

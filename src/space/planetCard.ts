@@ -1,4 +1,5 @@
 import { FINALE } from '../data/finale';
+import { MESSAGES } from '../data/story';
 import type { Planet } from '../data/types';
 import { systemOf } from '../data/planets';
 import { formatCelsius, formatDistance, formatKelvin, formatTimesEarth } from '../logic/format';
@@ -82,6 +83,17 @@ export function planetCard(
       ),
       travel,
     ),
+  );
+}
+
+/** The place of her last signal, as long as nobody can go there. */
+export function signalCard(found: number): HTMLElement {
+  return el(
+    'div',
+    { className: 'signal-card' },
+    el('h2', { className: 'heading', text: 'Her last signal' }),
+    el('p', { text: 'Each of her nine machines knows a part of the way.' }),
+    el('p', { className: 'signal-card__count', text: `${found} of ${MESSAGES.length}` }),
   );
 }
 

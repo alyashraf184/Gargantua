@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type { Lantern } from '../../logic/adventure/lantern';
 import { VIEW } from '../../config/tuning';
+import { canSee, onScreen } from '../../view';
 import { createGlow } from '../glow';
 import { DEPTH, type ArtKit, type Living, type Moment } from '../kit';
 import { Figure } from './figure';
@@ -29,11 +30,12 @@ export class LanternArt implements Living {
     this.signs = new MoodSigns(kit, 26);
   }
 
-  update({ time, scrollX, scrollY }: Moment): void {
+  update(moment: Moment): void {
+    const { time } = moment;
     const { lantern, kit } = this;
     const { x, y, mood, stroke } = lantern;
-    const isInView =
-      x > scrollX - 90 && x < scrollX + VIEW.width + 90 && y > scrollY - 90 && y < scrollY + VIEW.height + 90;
+    const height = onScreen(moment, x, y).y;
+    const isInView = canSee(moment, x, 90) && height > -90 && height < VIEW.height + 90;
     this.lamp.setVisible(isInView);
     this.signs.update(x, y - 22, time, false, isInView ? lantern.stunnedFor : 0);
     if (!isInView) {

@@ -16,7 +16,7 @@ let game: Game;
 let page: Page;
 
 beforeAll(async () => {
-  game = await startGame(import.meta.env.MODE === 'show');
+  game = await startGame('calm');
   page = game.page;
 });
 afterAll(() => game.close());
@@ -30,6 +30,9 @@ it('can be turned on before the first trip', async () => {
   await flipCalmMode(page);
   await page.keyboard.press('Escape');
   await click(page.getByRole('button', { name: 'New Game' }));
+  await waitForScene(page, 'Opening');
+  await lookAround();
+  await page.keyboard.press('Enter');
   await waitForScene(page, 'StarMap');
   expect(await page.locator('.star-map__workshop').count()).toBe(0);
 });

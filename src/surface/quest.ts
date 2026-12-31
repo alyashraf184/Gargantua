@@ -1,8 +1,9 @@
 import type { ArtKit, Moment, WorldArt } from '../art/kit';
 import type { AdventureSound } from '../audio/gameAudio';
-import { BODY } from '../config/adventureTuning';
-import { VIEW } from '../config/tuning';
+import { BODY, METEORS } from '../config/adventureTuning';
 import type { Adventure, ChasePlan, CreatureKind, ItemLook, MachineLook, MissionStep } from '../data/adventure';
+import { PLANETS } from '../data/planets';
+import { MESSAGES, messageOf } from '../data/story';
 import { AdventureRun } from '../logic/adventure/adventureRun';
 import type { Creature, CreatureNews } from '../logic/adventure/creature';
 import type { AdventureEvent, GuardianNews, Harm } from '../logic/adventure/events';
@@ -10,26 +11,30 @@ import { gearOf } from '../logic/adventure/gear';
 import type { MissionNews } from '../logic/adventure/missionRun';
 import { isInDanger, perilAt } from '../logic/adventure/peril';
 import { medalsOf, namesFor } from '../logic/adventure/medals';
-import { itemId, missionProgress, shardId, shardsFound, stepId } from '../logic/adventure/saved';
+import { chainShardId, itemId, meteorShardId, meteorShardsFound, missionProgress, shardId, shardsFound, stepId } from '../logic/adventure/saved';
 import { ShardRow } from '../logic/adventure/shardRow';
-import { isPlanetComplete } from '../logic/progress';
+import { GO_BACK, lightsOn, LISTEN, type Goal } from '../logic/goal';
 import type { MessageQueue } from '../logic/messageQueue';
-import type { Peril } from '../logic/prompts';
+import type { Peril, Prompt } from '../logic/prompts';
+import type { ShowKind } from '../logic/skyShow';
 import { stoneId } from '../logic/stones';
 import type { Walker } from '../logic/walker';
 import type { Services } from '../services';
 import type { Obstacle } from '../ui/obstacles';
 import { showMissionDone } from '../ui/missionDone';
 import { RadioBox, readingSeconds } from '../ui/radioBox';
-import type { Direction, SurfaceHud } from '../ui/surfaceHud';
+import type { Pointer } from '../ui/goalArrow';
+import type { SurfaceHud } from '../ui/surfaceHud';
 import type { WorldLabel } from '../ui/worldLabels';
+import type { MiraCall } from './miraCall';
 import { nameTags } from './nameTags';
+import { NOWHERE, pointTo } from './pointing';
 import { QuestArt } from './questArt';
 
 /** The first message comes after the name of the planet has gone away. */
 const FIRST_RADIO_SECONDS = 3.4;
 const RADIO_SECONDS = 0.9;
-const RADIO_AFTER_MISSION = 3;
+const MELTED = 'All melted! Get new ones, and run.';
 /** Said once, when the first stone of the whole journey wakes up. */
 const ABOUT_STONES = 'If you need help, I will bring you back to this stone.';
 /** The dangerous music goes on for a moment after the danger is gone. */
@@ -38,14 +43,20 @@ const ALARM_SECONDS = 2.5;
 const EARSHOT = 760;
 /** The noise of a wall that comes after you gets louder in this many steps. */
 const CHASE_STEPS = 12;
-/** This much of the screen's edge counts as "not really visible". */
-const EDGE = 50;
-/** Most goals are about this tall. */
-const GOAL_HEIGHT = 60;
+/** How far above a goal its sign has to be. */
+const SIGNS = { machine: 175, item: 95, guardian: 230, ship: 160 };
+/** This close to a bell, it helps to know that you have to jump. */
+const BELL_IS_NEAR = 130;
 /** How much the ground trembles when the volcano wakes up, and again when it erupts. */
 const ERUPTION_SHAKES = 0.4;
 /** The roar of a volcano, compared with that of a wall right behind you. */
 const ERUPTION_ROARS = 0.3;
+/** After this many links, a chain does not sound any higher. */
+const HIGHEST_LINK = 8;
+const PRIZE_SPARKS = 18;
+const METEOR_SPARKS = 12;
+/** A falling shard is only a whisper, compared with a moth that dives past you. */
+const METEOR_LOUDNESS = 0.4;
 /** The jetpack is a small engine, much quieter than the one of the ship. */
 const JET_LOUDNESS = 0.4;
 
@@ -104,6 +115,10 @@ const GUARDIAN_NEWS: Readonly<Record<GuardianNews, { sound: AdventureSound; shak
 /** What the scene has to deal with itself. */
 export interface QuestNews {
   isHurt: boolean;
+  /** The boots have just landed on something soft. */
+  isBouncing: boolean;
+  /** What the sky does now, because of something that happened down here. */
+  sky: ShowKind | undefined;
   /** The mission was finished in this very moment. */
   isWon: boolean;
   /** Something heavy hit the ground nearby, from 0 to 1. */
@@ -153,6 +168,7 @@ export class Quest {
     /** The mission was finished before, and somebody wants to play it once more. */
     private readonly isAgain: boolean,
     private readonly messages: MessageQueue,
+    private readonly mira: MiraCall,
   ) {
     this.app = app;
     const { planet, terrain } = kit;
@@ -172,7 +188,7 @@ export class Quest {
     const { run } = this;
     this.art = new QuestArt(kit, adventure, run, world, () => this.facing);
     this.radioBox = new RadioBox(app);
-    hud.showAdventure(run.vitals.mostHearts);
+    hud.showVitals(run.vitals.mostHearts);
     hud.setShards(run.taken.size, adventure.shards.length);
     const radio = run.mission.step?.radio;
     if (radio) this.radio = { text: radio, in: FIRST_RADIO_SECONDS };
@@ -195,7 +211,7 @@ export class Quest {
 
   /** Call after every step of the explorer, to react to what happened. */
   react(seconds: number, walker: Walker): QuestNews {
-    const news: QuestNews = { isHurt: false, isWon: false, shaking: 0, isEnergyEmpty: false, down: undefined };
+    const news: QuestNews = { isHurt: false, isBouncing: false, sky: undefined, isWon: false, shaking: 0, isEnergyEmpty: false, down: undefined };
     this.shardRow.step(seconds);
     if (!this.run.mission.isDone) this.playedFor += seconds;
     this.facing = walker.facing;
@@ -203,6 +219,7 @@ export class Quest {
     this.alarm = isAlarming ? ALARM_SECONDS : Math.max(0, this.alarm - seconds);
     for (const event of this.run.takeEvents()) this.handle(event, walker, news);
     news.down = this.fallenTo;
+    this.run.isMiraTalking = this.isTalking;
     this.sendRadio(seconds);
     return news;
   }
@@ -231,19 +248,48 @@ export class Quest {
     this.art.update(moment);
     this.hearJetpack(this.run.isJetting && !isPaused);
     this.hearChase(moment.explorer.x, isPaused);
-    const { vitals, mission } = this.run;
-    const { step, isDone, left } = mission;
-    this.hud.setAdventure({
-      hearts: vitals.hearts,
-      energy: vitals.energy / vitals.mostEnergy,
-      mission: {
-        text: step?.text ?? '',
-        found: this.found,
-        left,
-        isDone,
-      },
-      way: this.wayFor(moment),
-    });
+    const { vitals } = this.run;
+    this.hud.setVitals(vitals.hearts, vitals.energy / vitals.mostEnergy);
+  }
+
+  /** What to do right now. */
+  goalFrom({ x, y }: { x: number; y: number }): Goal {
+    const { mission } = this.run;
+    const { step, left, meltsIn } = mission;
+    const { title } = mission.mission;
+    if (this.isCelebrating) return { about: title, text: 'Done!', isSoft: true };
+    if (mission.isListening || this.mira.isOn) return LISTEN;
+    if (!step) return GO_BACK;
+    return { about: title, text: step.text, found: this.found, left: left ?? meltsIn, loudness: mission.loudnessAt(x, y) };
+  }
+
+  /** True while Mira talks, or the big words at the end of a mission are on the screen. Nobody flies away then. */
+  get isTalking(): boolean {
+    return this.isCelebrating || this.mira.isOn;
+  }
+
+  /** Somebody wants to go on: the big words go away, or Mira says her next line. */
+  next(): void {
+    if (this.hideResult) {
+      this.hideResult();
+      this.hideResult = undefined;
+      this.callMira();
+      return;
+    }
+    this.run.mission.hurry(this.mira.next());
+  }
+
+  /** Some things need more than a walk. */
+  errandAt(x: number, y: number): Prompt | undefined {
+    const { mission, gear, vitals } = this.run;
+    const { way } = mission;
+    if (way?.is === 'folded' && mission.foldedAt(x, y, gear.pulse.reach) !== undefined && vitals.energy > 0) {
+      return { keys: ['F'], text: way.hint };
+    }
+    if (way?.is !== 'hanging') return undefined;
+    const spots = mission.wanted.map(({ index }) => mission.placeOf(index));
+    const isNear = spots.some((it) => Math.hypot(it.x - x, it.y - y) < BELL_IS_NEAR);
+    return isNear ? { keys: ['Space'], text: way.hint } : undefined;
   }
 
   /** For the pause menu. */
@@ -357,11 +403,52 @@ export class Quest {
       case 'guardian':
         this.hearGuardian(event.what, event.x, walker.x, news);
         break;
-      case 'mission':
-        this.goOn(event.news);
-        news.isWon = this.run.mission.isDone;
-        if (event.news.kind === 'item') this.sparkle(walker, 9);
+      case 'toy':
+        this.play(event.what, event.chain, event);
+        news.isBouncing ||= event.what === 'bounce';
         break;
+      case 'meteor':
+        this.hearMeteor(event.what, event.count, event, walker.x);
+        break;
+      case 'mission':
+        this.goOn(event.news, news);
+        if (event.news.kind === 'item') this.sparkle(event.news, 9);
+        break;
+    }
+  }
+
+  /** Fun with dizzy creatures. You can hear how long the chain is, so nothing has to count it on the screen. */
+  private play(what: 'bounce' | 'ride' | 'prize', chain: number, { x, y }: { x: number; y: number }): void {
+    const { audio, save } = this.app;
+    if (what === 'prize') {
+      const name = chainShardId(this.kit.planet.id);
+      // There is only one shard to win. After that, a long chain is as good as a rest.
+      if (save.shards.has(name)) this.run.vitals.mend();
+      else save.addShard(name);
+      audio.play('shard', { strength: 1 });
+      this.sparkle({ x, y }, PRIZE_SPARKS);
+      return;
+    }
+    audio.play('bounce', { strength: Math.min(1, (chain - 1) / (HIGHEST_LINK - 1)) });
+    if (what === 'ride') audio.play('lift');
+    this.world.puffs.burst(x, y, 0.5);
+  }
+
+  /** Every shard that was caught out of the sky sounds one step higher, so the player plays a little melody. */
+  private hearMeteor(what: 'falls' | 'lands' | 'caught', count: number, { x, y }: { x: number; y: number }, explorerX: number): void {
+    const { audio, save } = this.app;
+    if (what === 'falls') {
+      const { side, nearness } = this.heardFrom(x, explorerX);
+      audio.play('swoosh', { side, nearness: nearness * METEOR_LOUDNESS });
+    } else if (what === 'lands') {
+      this.world.puffs.burst(x, y + METEORS.rests, 0.3);
+    } else {
+      audio.play('shard', { strength: Math.min(1, (count - 1) / (METEORS.highest - 1)) });
+      this.sparkle({ x, y: y + 16 }, METEOR_SPARKS);
+      const { id } = this.kit.planet;
+      const index = meteorShardsFound(id, save.shards);
+      if (index < METEORS.prizes) save.addShard(meteorShardId(id, index));
+      else if (count % METEORS.mendsEvery === 0) this.run.vitals.mend();
     }
   }
 
@@ -395,23 +482,41 @@ export class Quest {
     if (creature.kind === 'moth' && what === 'lands') puffs.burst(creature.x, ground, 0.4);
   }
 
-  private goOn(news: MissionNews): void {
+  private goOn(news: MissionNews, quest: QuestNews): void {
     const { audio, save } = this.app;
     const { planet } = this.kit;
     const { mission } = this.run;
     if (news.kind === 'late') return;
     if (news.kind === 'item') {
       audio.play('item');
-      if (!this.isAgain) save.finishStep(itemId(planet.id, mission.done, news.index));
+      // Whatever melts is gone when you leave.
+      if (!this.isAgain && mission.way?.is !== 'melting') save.finishStep(itemId(planet.id, mission.done, news.index));
+      return;
+    }
+    if (news.kind === 'melted') {
+      audio.play('splash');
+      this.radio = { text: MELTED, in: RADIO_SECONDS, isUrgent: true };
+      return;
+    }
+    if (news.kind === 'heard') {
+      const radio = mission.step?.radio;
+      if (radio) this.radio = { text: radio, in: RADIO_SECONDS };
       return;
     }
     if (!this.isAgain) save.finishStep(stepId(planet.id, mission.done - 1));
     const { next } = news;
     if (!next) {
+      quest.isWon = true;
+      quest.sky = 'shower';
       this.celebrate();
       return;
     }
     audio.play('mission-step');
+    if (next.hears) {
+      quest.sky = 'crossing';
+      this.mira.begin(next.hears);
+      return;
+    }
     const last = mission.mission.steps[mission.done - 1];
     if (last.do === 'use' && last.look === 'lighthouse') audio.play('lighthouse');
     // Before an escape or a guardian, the message is about the danger. It cannot wait.
@@ -434,7 +539,7 @@ export class Quest {
   private celebrate(): void {
     const { audio, save } = this.app;
     const { planet } = this.kit;
-    const { title, thanks, reward, swift } = this.run.mission.mission;
+    const { title, reward, swift } = this.run.mission.mission;
     audio.play('mission-done');
     const { hits, playedFor: seconds } = this;
     const before = medalsOf(planet, this.adventure, save);
@@ -457,9 +562,21 @@ export class Quest {
       () => audio.play('shard', { strength: row.next() }),
       () => {
         this.hideResult = undefined;
+        this.callMira();
       },
     );
-    this.radio = { text: thanks, in: RADIO_AFTER_MISSION };
+  }
+
+  /** Her machine works again. So it plays what she left here, and one more light goes on. */
+  private callMira(): void {
+    const { save } = this.app;
+    const { id } = this.kit.planet;
+    const { said, ship } = messageOf(id);
+    const fresh = MESSAGES.findIndex(({ planetId }) => planetId === id);
+    const on = new Set([...lightsOn(PLANETS, save, false), fresh]);
+    this.mira.begin(said, { on, ...(!this.isAgain && { fresh }) }, () => {
+      if (ship) this.radio = { text: ship, in: RADIO_SECONDS };
+    });
   }
 
   /** Only changes matter here, because the ship uses the same sound for its takeoff. */
@@ -506,13 +623,15 @@ export class Quest {
   }
 
   /** Points to a place to hide if there is a reason to, and to the goal of the mission otherwise. */
-  private wayFor({ scrollX, scrollY, explorer: { x, y } }: Moment): Direction {
+  wayFor(moment: Moment): Pointer {
+    const { x, y } = moment.explorer;
     const { run } = this;
     const { mission } = run;
     const peril = this.perilAt(x, y);
+    const hazard = this.kit.planet.hazard.kind;
     if (this.isUncomfortable && !this.kit.terrain.sky) {
       const way = run.wayToComfort(x);
-      const word = this.kit.planet.hazard.kind === 'cold' ? 'Warmth' : 'Shade';
+      const word = hazard === 'cold' ? 'Warmth' : 'Shade';
       return { side: way < 0 ? 'left' : way > 0 ? 'right' : undefined, word, isUrgent: true };
     }
     if (peril === 'flare' || peril === 'eruption') {
@@ -520,24 +639,19 @@ export class Quest {
       return { side: way < 0 ? 'left' : 'right', word, isUrgent: true };
     }
     const { step } = mission;
-    const goal = step ? run.goalFrom(x, y) : this.wayHome;
-    const isUrgent = step?.do === 'reach';
-    const word = step ? wordFor(step) : 'Ship';
-    if (!goal) return { side: undefined, word: '', isUrgent: false };
-    const spot = { x: goal.x - scrollX, y: goal.y - scrollY };
-    if (spot.x < EDGE) return { side: 'left', word, isUrgent };
-    if (spot.x > VIEW.width - EDGE) return { side: 'right', word, isUrgent };
-    if (spot.y < 0) return { side: 'up', word, isUrgent, x: spot.x };
-    if (spot.y - GOAL_HEIGHT > VIEW.height) return { side: 'down', word, isUrgent, x: spot.x };
-    return { side: undefined, word: '', isUrgent: false };
-  }
-
-  /** The ship, once there is nothing left to do here. */
-  private get wayHome(): { x: number; y: number } | undefined {
-    const { planet, terrain } = this.kit;
-    if (!isPlanetComplete(planet, this.app.save.scans)) return undefined;
-    const { shipX } = planet.layout;
-    return { x: shipX, y: terrain.groundY(shipX) };
+    if (this.isTalking || mission.isListening) return NOWHERE;
+    if (!step) {
+      const { planet, terrain } = this.kit;
+      const { shipX } = planet.layout;
+      return pointTo(moment, { x: shipX, y: terrain.groundY(shipX), word: 'Ship', height: SIGNS.ship });
+    }
+    const goal = run.goalFrom(x, y);
+    if (!goal) return NOWHERE;
+    // Something hidden is found with the ears. The arrow only leads to where you can hear it.
+    const isSecret = (mission.loudnessAt(x, y) ?? 0) > 0;
+    if (isSecret) return NOWHERE;
+    const height = step.do === 'calm' ? SIGNS.guardian : step.do === 'collect' ? heightOver(step) : SIGNS.machine;
+    return pointTo(moment, { ...goal, word: wordFor(step), height, isUrgent: step.do === 'reach', isSecret: mission.way?.is === 'hidden' });
   }
 
   /** Where a sound comes from, and how far away that is. */
@@ -554,6 +668,12 @@ export class Quest {
 function praiseFor(hits: number): string {
   if (hits === 0) return 'Not a single scratch!';
   return hits <= 4 ? 'Nicely done.' : 'That was hard. And you did it.';
+}
+
+/** A bell hangs above its place, and everything else floats a bit above it. */
+function heightOver({ way }: MissionStep & { do: 'collect' }): number {
+  if (way?.is === 'hanging') return way.height + SIGNS.item + 30;
+  return way?.is === 'turned' ? SIGNS.item + 25 : SIGNS.item;
 }
 
 /** What the arrow to the goal of a step says. */

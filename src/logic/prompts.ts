@@ -49,6 +49,8 @@ export interface Situation {
   nearby: 'new-target' | 'known-target' | 'ship' | 'machine' | undefined;
   /** What holding the key does to the machine next to you. */
   machineHint?: string;
+  /** What else helps with the thing to find next to you, such as a pulse or a jump. */
+  errand?: Prompt;
   peril?: Peril;
   /** True in Reality View. A pulse only works in the imagined world. */
   isHonest?: boolean;
@@ -138,8 +140,9 @@ function dangerPrompt({ water, weather, isFlying, peril, isHonest }: Situation):
 }
 
 /** What you can do right here. It comes before the lessons, because it is why you came. */
-function handyPrompt({ nearby, machineHint, isEscaping }: Situation): Prompt | null {
+function handyPrompt({ nearby, machineHint, errand, isEscaping }: Situation): Prompt | null {
   if (nearby === 'machine' && machineHint) return { keys: ['E'], text: machineHint };
+  if (errand) return errand;
   if (isEscaping) return null;
   if (nearby === 'new-target') return { keys: ['E'], text: 'Hold to scan' };
   return nearby === 'ship' ? { keys: ['E'], text: 'Hold to fly back to the star map' } : null;

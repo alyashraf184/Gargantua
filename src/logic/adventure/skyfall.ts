@@ -74,13 +74,14 @@ export class Skyfall {
   private drop(where: readonly Stretch[], around: number, isReal: boolean): void {
     const x = around + (this.random() * 2 - 1) * SKYFALL.spread;
     if (!isInside(where, x) || isInside(this.roofs, x)) return;
-    this.rocks.push({ x, y: this.topAt(x), left: SKYFALL.warningSeconds, isReal });
+    this.rocks.push({ x, y: topAt(this.terrain, x), left: SKYFALL.warningSeconds, isReal });
   }
 
-  /** The first thing on the way down. */
-  private topAt(x: number): number {
-    const { ledges, goneLedges } = this.terrain;
-    const inTheWay = ledges.filter((ledge, index) => !goneLedges.has(index) && isOverLedge(ledge, x));
-    return Math.min(this.terrain.groundY(x), ...inTheWay.map((ledge) => ledgeY(ledge, x)));
-  }
+}
+
+/** The first thing on the way down from the sky. */
+export function topAt(terrain: Terrain, x: number): number {
+  const { ledges, goneLedges } = terrain;
+  const inTheWay = ledges.filter((ledge, index) => !goneLedges.has(index) && isOverLedge(ledge, x));
+  return Math.min(terrain.groundY(x), ...inTheWay.map((ledge) => ledgeY(ledge, x)));
 }

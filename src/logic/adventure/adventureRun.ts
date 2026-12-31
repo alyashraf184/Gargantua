@@ -24,6 +24,7 @@ import { Lantern } from './lantern';
 import { Lava } from './lava';
 import { Leaper } from './leaper';
 import { heightOf, MissionRun, type MissionNews } from './missionRun';
+import { Meteors } from './meteors';
 import { Moth } from './moth';
 import { Parasol } from './parasol';
 import { Rhythm, type Stage } from './rhythm';
@@ -31,6 +32,7 @@ import { Sail } from './sail';
 import { isInside, isUnderRoof, Shadows, wayInto } from './shadows';
 import { Skater } from './skater';
 import { Skyfall, type Shower } from './skyfall';
+import { Toys } from './toys';
 import { Tumbler } from './tumbler';
 import { Vitals } from './vitals';
 import { Winds } from './winds';
@@ -126,6 +128,14 @@ export class AdventureRun {
   readonly chase: Chase;
   readonly sail: Sail;
   readonly guardian: Guardian | undefined;
+  /** Shards that fall while it rains stars. */
+  readonly meteors: Meteors;
+  /** True during a big moment of the sky. */
+  isSkyBusy = false;
+  /** True while a mission is celebrated, and while Mira talks about it. */
+  isMiraTalking = false;
+  /** Only where dizzy creatures can be jumped on. */
+  readonly toys: Toys | undefined;
   /** Numbers of the shards that are gone. */
   readonly taken: Set<number>;
   /** The stone that was touched last on this visit. */
@@ -162,6 +172,7 @@ export class AdventureRun {
     this.roofs = roofs;
     this.winds = new Winds(adventure, terrain, roofs);
     this.creatures = adventure.creatures.map((place) => createCreature(place, layout, this.winds, adventure.flares));
+    if (adventure.hasToys) this.toys = new Toys(this.creatures, terrain, (event) => this.tell(event));
     this.taken = new Set(taken);
     this.awake = new Set(awake);
     this.touch = new StoneTouch(layout.stones, terrain);
@@ -183,8 +194,9 @@ export class AdventureRun {
     this.chase = new Chase(this.mission);
     this.sail = new Sail(this.mission);
     this.guardian = guardian && new Guardian(guardian, this.mission, terrain);
-    const { lava, chase, sail } = this;
-    this.parts = [this.brittle, this.geysers, this.floes, lava, chase, sail, ...(this.guardian ? [this.guardian] : [])];
+    this.meteors = new Meteors(layout, random);
+    const { lava, chase, sail, meteors } = this;
+    this.parts = [this.brittle, this.geysers, this.floes, lava, chase, sail, meteors, ...(this.guardian ? [this.guardian] : [])];
   }
 
   /** Is the ledge with this number one that Reality View takes away? */
@@ -200,6 +212,16 @@ export class AdventureRun {
 
   get isEscaping(): boolean {
     return this.mission.isEscaping;
+  }
+
+  /** True while somebody tells something. Nobody should have to choose between listening and staying alive. */
+  get isListening(): boolean {
+    return this.isMiraTalking || this.mission.isListening;
+  }
+
+  /** The sky shows something, or Mira talks. Then nobody hunts, and nothing dangerous begins. */
+  get isPeaceful(): boolean {
+    return this.isSkyBusy || this.isListening;
   }
 
   /**
@@ -302,23 +324,23 @@ export class AdventureRun {
     const isDazed = this.dazedFor > 0;
     const direction = isDazed ? 0 : input.direction;
     this.isJetting = !isDazed && this.jets(walker, input, seconds);
-    const events = stepWalker(
-      walker,
-      {
-        direction,
-        jump: input.jump && !isDazed,
-        holdsJump: input.holdsJump,
-        dives: input.dives,
-        push: this.winds.pushOn(walker, direction) + (this.glass?.pushAt(walker.x, walker.y) ?? 0),
-        // The rising air is imagined. Whoever looks closely falls down.
-        lift: input.isHonest ? 0 : this.winds.liftAt(walker.x, walker.y),
-        isJetting: this.isJetting,
-      },
-      body,
-      this.terrain,
-      seconds,
-    );
-    if (!this.vitals.isDown) this.step(walker, input, body, seconds);
+    const wish = {
+      direction,
+      jump: input.jump && !isDazed,
+      holdsJump: input.holdsJump,
+      dives: input.dives,
+      push: this.winds.pushOn(walker, direction) + (this.glass?.pushAt(walker.x, walker.y) ?? 0),
+      // The rising air is imagined. Whoever looks closely falls down.
+      lift: input.isHonest ? 0 : this.winds.liftAt(walker.x, walker.y),
+      isJetting: this.isJetting,
+    };
+    const events = this.toys?.isRiding
+      ? this.toys.carry(walker, wish, seconds)
+      : stepWalker(walker, wish, body, this.terrain, seconds);
+    if (!this.vitals.isDown) {
+      this.toys?.step(walker, body, input.isHonest);
+      this.step(walker, input, body, seconds);
+    }
     return events;
   }
 
@@ -329,7 +351,7 @@ export class AdventureRun {
   private jets(walker: Walker, input: AdventureInput, seconds: number): boolean {
     const { gear, vitals } = this;
     const { standingOn, coyote, y } = walker;
-    if (!gear.hasJetpack || !input.holdsJump || standingOn !== null || this.terrain.carries(walker)) return false;
+    if (this.toys?.isRiding || !gear.hasJetpack || !input.holdsJump || standingOn !== null || this.terrain.carries(walker)) return false;
     const wantsStart = input.jump && coyote === 0;
     const canStart = wantsStart && vitals.energy >= JET.start;
     if (wantsStart && !canStart && !this.isJetting) this.events.push({ kind: 'too-tired' });
@@ -403,9 +425,9 @@ export class AdventureRun {
     this.events.push({ kind: 'checkpoint', stone });
   }
 
-  /** The machine of the mission has been used long enough. */
-  useMachine(): void {
-    this.goOn(this.mission.use());
+  /** The machine of the mission has been used long enough. @param item the number of a thing that was turned */
+  useMachine(item?: number): void {
+    this.goOn(this.mission.use(item));
     if (this.isEscaping) this.quietDown();
   }
 
@@ -428,6 +450,7 @@ export class AdventureRun {
     this.comfort = 1;
     for (const creature of this.creatures) creature.reset();
     for (const part of this.parts) part.reset();
+    this.toys?.reset();
     this.skyfall.clear();
     this.glass?.clear();
     this.quietDown();
@@ -463,6 +486,7 @@ export class AdventureRun {
       return;
     }
     this.sincePulse = 0;
+    this.goOn(this.mission.feelPulse(walker.x, walker.y, this.gear.pulse.reach));
     const y = walker.y - BODY.height / 2;
     const inReach = this.creatures.filter(
       (it) => Math.hypot(it.x - walker.x, it.y - y) - it.size <= this.gear.pulse.reach,
@@ -504,7 +528,8 @@ export class AdventureRun {
       rhythm.calmDown();
       return 'quiet';
     }
-    return rhythm.stage !== 'quiet' || !this.guardian?.isAwake ? rhythm.step(seconds) : undefined;
+    const hasToWait = this.guardian?.isAwake || this.isPeaceful;
+    return rhythm.stage !== 'quiet' || !hasToWait ? rhythm.step(seconds) : undefined;
   }
 
   /** The wind and its glass could be real. Only the glass of a guardian is imagined. */
@@ -527,7 +552,7 @@ export class AdventureRun {
   private moveCreatures(walker: Walker, isHonest: boolean, seconds: number): void {
     const { x, y, standingOn } = walker;
     const isAtShip = Math.abs(x - this.layout.shipX) <= COMFORT.shipSafeRadius;
-    const isFair = !isHonest && !isAtShip && this.wakesFor === 0;
+    const isFair = !isHonest && !isAtShip && !this.isPeaceful && this.wakesFor === 0;
     const isHidden = isUnderRoof(this.roofs, this.terrain, x, y);
     const prey = { x, y, isOnGround: standingOn !== null };
     for (const creature of this.creatures) {
@@ -568,8 +593,8 @@ export class AdventureRun {
     if (mission.sail) {
       if (flares.stage !== 'here') this.events.push({ kind: 'flare', stage: 'here' });
       flares.stay();
-    } else if (mission.isDone && flares.stage === 'quiet') {
-      // The work is done. From now on, nobody has to wait in the shade.
+    } else if ((mission.isDone || this.isPeaceful) && flares.stage === 'quiet') {
+      // The work is done, and from now on nobody has to wait in the shade. Or the sky has something better to show.
       return;
     } else {
       // The giant flare is over as soon as somebody has reached the goal.
@@ -602,16 +627,20 @@ export class AdventureRun {
   }
 
   private workOnMission(walker: Walker, seconds: number): void {
-    const news = this.mission.update(seconds, walker.x, walker.y);
+    const news = this.mission.update(seconds, walker.x, walker.y, walker.standingOn === null);
     this.goOn(news);
     if (news?.kind !== 'late' || this.vitals.isDown) return;
     this.vitals.loseAll();
+    this.toys?.letGo();
     this.events.push({ kind: 'down', by: 'time' });
   }
 
   /** @param fromX where it came from. The explorer flies to the other side. */
   private hurt(walker: Walker, by: Harm, fromX?: number): void {
-    if (!this.vitals.hurt()) return;
+    // What was already on its way may still arrive while Mira talks, and the cold is always there.
+    if (this.isListening || !this.vitals.hurt()) return;
+    // Nobody can hold on to a moth after a bump like that.
+    this.toys?.letGo();
     this.events.push(this.vitals.isDown ? { kind: 'down', by } : { kind: 'hurt', by });
     if (fromX === undefined || this.vitals.isDown) return;
     this.dazedFor = HEARTS.dazedSeconds;

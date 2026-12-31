@@ -43,6 +43,19 @@ settings plays version 1 on every planet.
   missions, a new star map card, many small touches and bug fixes (DECISIONS.md, entries 77 to 88)
 - [x] Stage 8. Online on GitHub Pages
 - [x] Stage 9. A calmer screen: one message at a time, and fewer and smaller boxes (DECISIONS.md, entries 91 and 92)
+- [ ] Stage 10. More fun with less on the screen (DECISIONS.md, entries 93 to 97)
+  - [x] Dizzy crawlers and moths are toys on TRAPPIST-1 e, and the star map card is smaller
+  - [x] Big moments in the sky of TRAPPIST-1 e: planets cross the star, and shards rain down
+  - [x] A wider view at big moments, and notes that fit the music
+  - [x] blob played it: cool changes, but not a wow, and no clear purpose
+  - [ ] The other creatures and planets
+- [ ] Stage 11. A reason for everything: find Mira (DECISIONS.md, entries 98 to 102)
+  - [x] One story from the first screen to the last, with an opening, nine messages and a new ending
+  - [x] The next goal is always on the screen
+  - [x] Eight planets have an errand with its own trick
+  - [x] Big moments in the sky are a reward
+  - [x] New checks: for the finished game with its security rules, for every sound, and for every goal
+  - [ ] blob plays it and says whether it feels like one game
 
 After every stage: type check, all tests, robots that finish every level, a look at the real
 game in the browser, and one careful read of everything that changed.
@@ -57,6 +70,12 @@ the robot played the whole game from New Game to the credits (38 of 38 steps, 51
 together with the short game in calm mode). The new Windows program was started once and
 showed the title and the star map.
 
+After stage 11 everything was checked again: 2,350 of 2,350 tests, and the robot played the whole
+game from New Game to the credits (34 of 34 steps, 53 minutes). Shorter robots played two planets
+in calm mode (5 of 5) and the finished game with its security rules (4 of 4), and measured every
+sound and every goal. The robot also took pictures of all nine planets and the ending. Looking at
+them one by one is how the last mistakes were found. The Windows program was not built again.
+
 ## Version 1
 
 Version 1 is finished, and it had one complete review afterwards. The review added singing stones, quiet moments, weather, and music that answers the player. It also fixed every bug that was found on the way (DECISIONS.md, entries 28 to 34). The robot played the whole game from New Game to the credits again (15 of 15 steps), and the finished build was checked with new, broken and full saves. Ideas for a version 2 are in IDEAS.md.
@@ -66,7 +85,10 @@ After that the game became a Windows program that starts in fullscreen, and the 
 ## Known problems
 
 - Only one person has played version 2 so far, and found the screen too crowded. Whether stage 9 is enough, and whether the game is fun and fair, still has to be judged by people.
-- The new sounds for near misses and gates were made without ears, like the music.
+- The new sounds for near misses and gates were made without ears, like the music. That shards, gates and bounces now fit the chords was calculated and tested, but nobody has listened to it yet.
+- Mira's voice and the song of the nine lights were made without ears, too.
+- Nobody has judged the story and the new errands yet. A robot can finish them, but it cannot say whether they are fun.
+- Only the sky of TRAPPIST-1 e has big moments. A world with a volcano needs one more step first: the name tag of the volcano does not know the wide view yet.
 - The music was measured and drawn as pictures, but a person still has to judge it by ear.
 - Speed was measured on one fast computer that was slowed down on purpose, not on a real ordinary laptop.
 - On a slow computer, the picture can stand still for a few seconds while a planet is being painted.

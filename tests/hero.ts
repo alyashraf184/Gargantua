@@ -73,7 +73,7 @@ export class Hero {
 
     const machine = run.mission.machineAt(walker.x, walker.y);
     const goal = machine && 'machine';
-    if (this.hold.update(TICK, goal, machine?.seconds ?? 1, holdsScan)) run.useMachine();
+    if (this.hold.update(TICK, goal, machine?.seconds ?? 1, holdsScan)) run.useMachine(machine?.item);
     for (const event of run.takeEvents()) {
       this.events.push(event);
       // A hit empties the ring, like in the game.

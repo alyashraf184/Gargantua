@@ -158,6 +158,15 @@ describe('hints on the screen', () => {
     expect(prompt).toEqual({ keys: ['E'], text: 'Hold to repair' });
   });
 
+  it('says what else helps with a thing to find, but only right next to it', () => {
+    const errand = { keys: ['F'], text: 'Send a pulse to unfold it' };
+    expect(choosePrompt(situation({ errand }), KNOWS_ALL)).toEqual(errand);
+    // It is why you came, so messages wait for it. But danger still comes first.
+    expect(chooseHint(situation({ errand }), KNOWS_ALL).kind).toBe('handy');
+    expect(keysFor({ errand, weather: 'heat' }, KNOWS_ALL)).toEqual([]);
+    expect(keysFor({ errand, nearby: 'machine', machineHint: 'Hold to repair' }, KNOWS_ALL)).toEqual(['E']);
+  });
+
   it('points back to the ship when a planet is finished', () => {
     const prompt = choosePrompt(situation({ totalScans: 9, isPlanetComplete: true }), KNOWS_ALL);
     expect(prompt?.text).toContain('ship');

@@ -148,6 +148,8 @@ export const STONES = {
   ringSeconds: 2.2,
   /** The sky answers this slowly once all stones of a planet are awake. */
   chorusSeconds: 6,
+  /** In the dark of a big moment, everybody sees this much of that answer. */
+  inTheDark: 0.75,
 } as const;
 
 /** What happens when you simply stop and look. */
@@ -207,12 +209,43 @@ export const CAMERA = {
   lookAhead: 90,
   /** Where the feet sit on the screen, measured from the top. */
   feetLine: 470,
-  /** While you swim, the view shows this much more of what is below you. */
+  /** While you swim, fly or bounce, the view shows this much more of what is below you. */
   belowSwimmer: 90,
   /** How hard a landing pushes the view down, and the spring that catches it. */
   dip: 330,
   dipSpring: 150,
   dipBrake: 17,
+} as const;
+
+/** The view steps back for the big moments. */
+export const WIDE_VIEW = {
+  /** How far, where you can see far across the land. With 0.3, you see 30% more. */
+  vista: 0.26,
+  /** And while the planets cross the star, or while it rains stars. */
+  crossing: 0.34,
+  shower: 0.2,
+  /** Then it also looks up, by this many pixels. */
+  lookUp: 84,
+  /** An arrival begins with the whole landscape. */
+  arrival: 0.42,
+  /** How firmly it gets there. Higher is quicker. */
+  opening: 1.5,
+  closing: 1.9,
+  hurry: 5,
+} as const;
+
+/** The big moments of the sky. They are rare, slow, and never a danger. All times are in seconds. */
+export const SKY_SHOW = {
+  /** If somebody has to run, the light comes back this quickly. */
+  hurrySeconds: 1.6,
+  /** It has to be calm for so long before something begins. */
+  calmSeconds: 1.2,
+  /** Another planet moves across the star. In real life this takes about half an hour. */
+  crossing: { seconds: 31, fadeIn: 9, fadeOut: 6.5, darkness: 1, enters: 3, leaves: 27.5 },
+  /** It rains stars, and between these two moments some of them are shards. */
+  shower: { seconds: 28, fadeIn: 5, fadeOut: 6, darkness: 0.8, starts: 3.5, stops: 20 },
+  /** The stones that are awake sing during a crossing, one after the other. */
+  stones: { after: 11, every: 2.4 },
 } as const;
 
 export const REALITY = {
@@ -296,8 +329,10 @@ export const ENDING = {
   quietLevel: 0.05,
   hushSeconds: 17,
 
-  /** How long the name is alone on the screen before the last scan is offered. */
+  /** How long the name is alone on the screen. */
   nameSeconds: 5,
+  /** How long the ship of Mira needs to come over to yours. */
+  meetSeconds: 3.4,
   /** How long the bent stars take to glide back to their true places. */
   revealSeconds: 7,
   /** How long that last picture is held. Nothing moves. */
@@ -305,6 +340,8 @@ export const ENDING = {
   /** The pause in the middle of the closing line, and how long the whole line stays. */
   closingPauseSeconds: 2.4,
   closingSeconds: 5.5,
+  /** How long the two ships need to fly away together. */
+  leaveSeconds: 26,
 } as const;
 
 export const LANDING = {

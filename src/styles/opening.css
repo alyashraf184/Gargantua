@@ -1,0 +1,60 @@
+/* How it began: her nine lights, a few words, and the name of the quest. */
+.opening {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.opening__lights {
+  position: absolute;
+  transition: opacity 1s ease;
+}
+
+/* Nobody should see where the lights will be before they are there. */
+.opening__lights .mira-lights__star:not(.is-on) .mira-lights__core {
+  fill: transparent;
+  stroke: transparent;
+}
+
+.opening__words {
+  position: absolute;
+  bottom: 118px;
+  left: 50%;
+  width: 760px;
+  font-family: var(--serif);
+  font-size: 1.62em;
+  line-height: 1.35;
+  text-align: center;
+  text-shadow: 0 0 5px var(--night), 0 0 16px var(--night), 0 0 30px var(--night);
+  text-wrap: balance;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.45s ease;
+}
+
+.opening__words--on {
+  opacity: 1;
+}
+
+.opening__hint {
+  position: absolute;
+  right: 24px;
+  bottom: 18px;
+  color: var(--ink-soft);
+  font-size: 0.8em;
+}
+
+.opening__title {
+  position: absolute;
+  top: 372px;
+  right: 0;
+  left: 0;
+  display: flex;
+  justify-content: center;
+  animation: fade 0.5s ease-out;
+}
+
+.opening__title .lettering {
+  height: 112px;
+}

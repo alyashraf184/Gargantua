@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import type { Eel } from '../../logic/adventure/eel';
 import { EEL } from '../../config/adventureTuning';
-import { VIEW } from '../../config/tuning';
+import { canSee } from '../../view';
 import { createGlow } from '../glow';
 import { DEPTH, type ArtKit, type Living, type Moment } from '../kit';
 import { Figure } from './figure';
@@ -38,10 +38,11 @@ export class EelArt implements Living {
     this.signs = new MoodSigns(kit);
   }
 
-  update({ time, scrollX }: Moment): void {
+  update(moment: Moment): void {
+    const { time } = moment;
     const { eel, kit } = this;
     const { hole, x, y, mood, out, facing, since } = eel;
-    const isInView = hole.x > scrollX - 320 && hole.x < scrollX + VIEW.width + 320;
+    const isInView = canSee(moment, hole.x, 320);
     const isOut = isInView && out > 2;
     const isStill = kit.isStill();
     this.signs.update(x + facing * 6, y - 20, time, isInView && mood === 'warning', isOut ? eel.stunnedFor : 0);

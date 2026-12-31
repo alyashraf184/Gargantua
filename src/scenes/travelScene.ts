@@ -1,10 +1,12 @@
 import { TRAVEL } from '../config/tuning';
 import { planetById, systemOf } from '../data/planets';
+import { flightGoal } from '../logic/goal';
 import { crossfade } from '../space/crossfade';
 import { TravelPicture } from '../space/travelPicture';
 import '../styles/travel.css';
 import { onAnyKey } from '../ui/anyKey';
 import { el } from '../ui/dom';
+import { GoalBar } from '../ui/goalBar';
 import { BaseScene, SCENES } from './baseScene';
 import type { SurfaceData } from './surfaceScene';
 
@@ -42,13 +44,15 @@ export class TravelScene extends BaseScene {
       el(
         'section',
         { className: 'travel', attributes: { 'aria-label': 'Traveling' }, onClick: skip },
-        el('p', { className: 'travel__goal', text: `On the way to ${planet.name}` }),
         el('p', { className: 'travel__fact', text: `Light from Earth needs about ${lightYears} years to get there.` }),
         el('p', { className: 'travel__hint', text: 'Press any key or click to skip' }),
       ),
       { onEscape: skip, onKey: onAnyKey(skip) },
     );
+    const goal = new GoalBar(ui);
+    goal.set({ ...flightGoal(planet), isSoft: true });
     this.onEnd(() => {
+      goal.destroy();
       menu.close();
       // Somebody in a hurry should not hear the flight during the landing.
       audio.hush('travel');

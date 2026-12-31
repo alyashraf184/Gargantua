@@ -227,6 +227,17 @@ export interface Temperature extends SourcedNumber {
   note: string;
 }
 
+/** The big moments that only some skies have. See logic/skyShow.ts. */
+export interface GrandSky {
+  /** The view opens up while somebody stands here. */
+  vistas: readonly Stretch[];
+  /** Seconds until the first moment, and between two of them. Then it begins as soon as it is calm. */
+  first: number;
+  every: number;
+  /** Planets that move across the star, one after the other. */
+  crossing: readonly string[];
+}
+
 export interface Planet {
   id: string;
   name: string;
@@ -251,6 +262,7 @@ export interface Planet {
   isAirless?: true;
   hazard: Hazard;
   layout: Layout;
+  grandSky?: GrandSky;
   targets: readonly ScanTarget[];
   thoughts: readonly Thought[];
   /** What is still uncertain about the numbers, said openly in the logbook. */

@@ -15,6 +15,7 @@ import { FixedClock } from '../logic/fixedClock';
 import { gearOf } from '../logic/adventure/gear';
 import { closedWayAhead, flightPrompt, type PilotPractice } from '../logic/flight/flightPrompts';
 import { FlightRun, type FlightEvent, type FlightHarm, type FlightKeys } from '../logic/flight/flightRun';
+import { flightGoal, landingGoal } from '../logic/goal';
 import { needsPilot } from '../logic/flight/needsPilot';
 import {
   earnsFlightMedal,
@@ -26,6 +27,7 @@ import {
 } from '../logic/flight/saved';
 import { SoftStart } from '../logic/flight/softStart';
 import { FlightHud } from '../ui/flightHud';
+import { GoalBar } from '../ui/goalBar';
 import { openPauseMenu } from '../ui/pauseMenu';
 import type { MenuHandle } from '../ui/uiLayer';
 import { WorldLabels } from '../ui/worldLabels';
@@ -53,6 +55,7 @@ export class FlightScene extends BaseScene {
   private picture!: FlightPicture;
   private sounds!: FlightSounds;
   private hud!: FlightHud;
+  private goal!: GoalBar;
   private tags!: FlightTags;
   private labels!: WorldLabels;
 
@@ -105,7 +108,9 @@ export class FlightScene extends BaseScene {
         ...(wasFlown(this.planet, save.steps) && { onSkip: () => this.skip() }),
       },
     );
-    this.labels = new WorldLabels(this.app, this.hud.boxes);
+    this.goal = new GoalBar(this.app.ui, 'flight');
+    this.goal.set(flightGoal(this.planet));
+    this.labels = new WorldLabels(this.app, [...this.hud.boxes, this.goal]);
     this.showShards();
 
     const pauseWhenAway = (): void => {
@@ -119,6 +124,7 @@ export class FlightScene extends BaseScene {
       audio.setRealityView(false);
       this.closeCard();
       this.labels.destroy();
+      this.goal.destroy();
       this.hud.destroy();
     });
     this.reveal();
@@ -297,6 +303,7 @@ export class FlightScene extends BaseScene {
     const hasMedal = earnsFlightMedal(this.hits, shardsTaken.size);
     if (hasMedal) save.finishStep(flightMedalId(this.planet.id));
     this.hud.setQuiet(true);
+    this.goal.set({ ...landingGoal(this.planet), isSoft: true });
     const words = {
       planetName: this.planet.name,
       praise: praiseFor(this.hits),

@@ -4,6 +4,7 @@ import type { Adventure } from '../data/adventure';
 import type { Planet, ScanTarget } from '../data/types';
 import type { Terrain } from '../logic/terrain';
 import type { Stage } from '../surface/stage';
+import { onScreen } from '../view';
 import type { Point } from './field';
 import type { Pictures } from './pictures';
 import type { Puffs } from './puffs';
@@ -35,8 +36,12 @@ export interface Moment {
   /** Top left corner of the view. */
   scrollX: number;
   scrollY: number;
+  /** How far the view has stepped back. See view.ts. */
+  back: number;
   /** How far the view is along the world: 0 at the left end, 1 at the right. */
   along: number;
+  /** How dark a big moment of the sky makes the painted world, from 0 to 1. */
+  dusk: number;
   /** The wind, from 0 (calm) to 1 (a strong gust). Always calm for less motion. */
   gust: number;
   explorer: {
@@ -132,7 +137,7 @@ export type DrawTarget = (site: TargetSite) => TargetView;
 
 /** The ring for something that has a fixed place in the world. */
 export function ringInWorld(x: number, y: number, radius: number): TargetView['ring'] {
-  return ({ scrollX, scrollY }) => ({ x: x - scrollX, y: y - scrollY, radius });
+  return (moment) => ({ ...onScreen(moment, x, y), radius: radius / (1 + moment.back) });
 }
 
 /** The dark of deep water swallows everything. Only what gives light stays visible in it. */

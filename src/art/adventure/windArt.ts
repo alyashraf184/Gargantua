@@ -1,4 +1,5 @@
 import type { Adventure, WindZone } from '../../data/adventure';
+import { canSee } from '../../view';
 import { DEPTH, type ArtKit, type Living, type Moment } from '../kit';
 import { Random } from '../random';
 
@@ -46,7 +47,8 @@ export class WindArt implements Living {
     }
   }
 
-  update({ seconds, time, scrollX }: Moment): void {
+  update(moment: Moment): void {
+    const { seconds, time } = moment;
     const strength = this.strengthOf();
     const isStill = this.kit.isStill();
     if (!isStill) this.blown += seconds * (120 + 420 * strength);
@@ -55,7 +57,7 @@ export class WindArt implements Living {
       const way = Math.sign(zone.push);
       const along = (((x + way * this.blown * pace) % width) + width) % width;
       const place = zone.from + along;
-      const isInView = place > scrollX - 80 && place < scrollX + 1360;
+      const isInView = canSee(moment, place, 80);
       image.setVisible(isInView);
       if (!isInView) continue;
       // Soft at both ends of the zone, so no streak pops in or out.

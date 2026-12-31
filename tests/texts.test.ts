@@ -25,7 +25,7 @@ describe('the writing', () => {
       const adventure = adventureOf(id);
       if (!adventure) continue;
       const { mission, dangers } = adventure;
-      const spoken = [mission.thanks, ...mission.steps.flatMap(({ radio }) => radio ?? [])];
+      const spoken = mission.steps.flatMap(({ radio }) => radio ?? []);
       [...spoken, ...dangers.map((note) => note.text)].forEach(expectGoodWriting);
       // These have to fit into a small box, and are read while running.
       // One short sentence is enough. The mission says the rest.

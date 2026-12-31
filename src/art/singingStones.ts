@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import { STONES } from '../config/tuning';
 import type { SingingStone } from '../data/types';
+import { canSee } from '../view';
 import { Agate, type AgateLook } from './agate';
 import { css, rgb } from './color';
 import { areaAround } from './field';
@@ -69,6 +70,8 @@ export class SingingStones implements Living {
   private readonly waves: { image: Phaser.GameObjects.Image; age: number }[];
   /** Stops growing while the player wants less motion. */
   private time = 0;
+  /** In the dark, all of them shine a bit more. */
+  private dusk = 0;
 
   constructor(
     private readonly kit: PictureKit,
@@ -108,14 +111,16 @@ export class SingingStones implements Living {
     wave.image.setPosition(x, singer.footY - height * 0.5);
   }
 
-  update({ seconds, scrollX, explorer }: Pick<Moment, 'seconds' | 'scrollX' | 'explorer'>): void {
+  update(moment: Pick<Moment, 'seconds' | 'scrollX' | 'explorer'> & Partial<Pick<Moment, 'back' | 'dusk'>>): void {
+    const { seconds, explorer, dusk = 0 } = moment;
+    this.dusk = dusk;
     const isStill = this.kit.isStill();
     if (!isStill) this.time += seconds;
     for (const singer of this.singers) {
       const { stone } = singer;
       singer.sangAgo += seconds;
       if (singer.isAwake) singer.rise = Math.min(1, singer.rise + seconds / STONES.riseSeconds);
-      const isInView = stone.x > scrollX - 260 && stone.x < scrollX + 1540;
+      const isInView = canSee(moment, stone.x, 260);
       const closeness = Math.max(0, 1 - Math.abs(stone.x - explorer.x) / NOTICE);
       if (isInView) this.shine(singer, closeness);
       for (const image of [singer.halo, ...singer.bands, ...singer.sparks]) image.setVisible(isInView);
@@ -148,10 +153,10 @@ export class SingingStones implements Living {
   /** @param height 0 is the foot of the stone and 1 is its top. */
   private brightnessAt({ isAwake, rise, sangAgo }: Singer, height: number, closeness: number): number {
     // Asleep: something moves deep down when you come closer.
-    const dream = 0.3 * closeness * Math.max(0, 1 - height * 2.6) * (0.6 + 0.4 * Math.sin(this.time * 2));
+    const dream = Math.max(0.3 * closeness, 0.34 * this.dusk) * Math.max(0, 1 - height * 2.6) * (0.6 + 0.4 * Math.sin(this.time * 2));
     if (!isAwake) return dream;
     const climbed = smooth((rise * 1.35 - height) / 0.35);
-    const breath = 0.6 + 0.12 * Math.sin(this.time * 0.9 - height * 2.5);
+    const breath = 0.6 + 0.25 * this.dusk + 0.12 * Math.sin(this.time * 0.9 - height * 2.5);
     const ringing = Math.exp(-sangAgo / (STONES.ringSeconds / 2.6));
     const ripple = this.kit.isStill() ? 0 : Math.sin(sangAgo * 11 - height * 7);
     const pulse = ringing * (0.4 + 0.2 * ripple);
