@@ -218,6 +218,13 @@ function paintShip(pen: Pen): void {
   }
 }
 
+/** The picture of the ship from behind, for everybody who needs it. Take it away with `forgetShip`. */
+export const addShipFromBehind = (scene: Phaser.Scene): Phaser.GameObjects.Image =>
+  scene.add.existing(placePicture(scene, paintTexture(scene, KEY, SIZE, paintShip), SIZE));
+export const forgetShip = (scene: Phaser.Scene): void => void scene.textures.remove(KEY);
+/** At this scale, its hull has a radius of one pixel. */
+export const SHIP_UNIT = 1 / HULL / DETAIL;
+
 export class PassingShip {
   private readonly ship: Phaser.GameObjects.Image;
   private readonly fire: Phaser.GameObjects.Image;
@@ -225,7 +232,7 @@ export class PassingShip {
   private readonly lamp: Phaser.GameObjects.Image;
 
   constructor(private readonly scene: Phaser.Scene) {
-    this.ship = scene.add.existing(placePicture(scene, paintTexture(scene, KEY, SIZE, paintShip), SIZE));
+    this.ship = addShipFromBehind(scene);
     this.lamp = scene.add.existing(createGlow(scene, 0x6ff0dc));
     this.fire = scene.add.existing(createGlow(scene, 0xffa45c));
     // The star is so bright that its light spills over everything in front of it.
@@ -250,7 +257,7 @@ export class PassingShip {
     const roll = isStill ? 0 : 0.34 * Math.exp(-passed * 0.5) + Math.sin(age * 0.9) * 0.02;
     const flicker = isStill ? 1 : 1 + Math.sin(age * 43) * 0.03 + Math.sin(age * 71) * 0.03;
     const seen = 1 - gone;
-    this.ship.setPosition(x, y).setScale(radius / HULL / DETAIL).setRotation(roll).setAlpha(seen);
+    this.ship.setPosition(x, y).setScale(radius * SHIP_UNIT).setRotation(roll).setAlpha(seen);
     const bloom = Math.max(radius * 2.3, 20) * flicker;
     this.fire.setPosition(x, y).setDisplaySize(bloom, bloom).setAlpha(0.85 * seen);
     const blink = isStill || Math.sin(age * 5.2) > 0.2 ? 1 : 0.15;
@@ -264,6 +271,6 @@ export class PassingShip {
   }
 
   dispose(): void {
-    this.scene.textures.remove(KEY);
+    forgetShip(this.scene);
   }
 }

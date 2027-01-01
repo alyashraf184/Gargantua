@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { VIEW } from '../src/config/tuning';
-import { LIGHTS_AT, OPENING_SECONDS, RUSH_FROM, RUSH_TO, TITLE_AT } from '../src/logic/opening';
+import { DARK_AT, LIGHTS_AT, OPENING_SECONDS, RUSH_FROM, RUSH_TO, TITLE_AT } from '../src/logic/opening';
+import { ribbonThrough } from '../src/logic/ribbon';
 import { LIGHT_PLACES } from '../src/logic/spiral';
-import { cameraAt, hiddenFrom, LENS, seenFrom, stepsBack, stillDark, sunAt, WORLDS, type Place } from '../src/logic/voyage';
+import { cameraAt, hiddenFrom, LENS, seenFrom, stepsBack, stillDark, sunAt, threadAt, WORLDS, type Place } from '../src/logic/voyage';
 import { MESSAGES } from '../src/data/story';
 
 const AHEAD = { right: 0, down: 0 };
@@ -90,6 +91,40 @@ describe('the camera of the opening', () => {
   });
 });
 
+describe('the thread of light', () => {
+  it('grows from light to light, and never jumps', () => {
+    let before = threadAt(0);
+    for (let age = FRAME; age < OPENING_SECONDS; age += FRAME) {
+      const now = threadAt(age);
+      expect(Math.abs(now - before), `after ${age.toFixed(2)} seconds`).toBeLessThan(0.09);
+      before = now;
+    }
+    LIGHTS_AT.forEach((at, index) => {
+      expect(threadAt(at + 0.3)).toBeGreaterThanOrEqual(index);
+      expect(threadAt(at - 0.1)).toBeLessThanOrEqual(index);
+    });
+    expect(threadAt(DARK_AT + 0.5)).toBe(0);
+  });
+
+  it('is one ribbon without gaps', () => {
+    const row = ribbonThrough([0, 1, 2, 3].map((i) => ({ x: i * 10, y: i % 2 ? 4 : 0, light: 1 })));
+    expect(row).toHaveLength(4);
+    for (const { acrossX, acrossY } of row) {
+      const wide = Math.hypot(acrossX, acrossY);
+      expect(wide).toBeGreaterThanOrEqual(0.99);
+      expect(wide).toBeLessThan(1.7);
+      // Always to the same side, or the ribbon would be twisted.
+      expect(acrossY).toBeGreaterThan(0);
+    }
+  });
+
+  it('does not stumble over two points in the same place', () => {
+    const row = ribbonThrough([{ x: 0, y: 0, light: 1 }, { x: 0, y: 0, light: 1 }, { x: 5, y: 0, light: 1 }]);
+    expect(row).toHaveLength(2);
+    for (const { acrossX, acrossY } of row) expect(Number.isFinite(acrossX + acrossY)).toBe(true);
+  });
+});
+
 describe('what the camera sees', () => {
   const origin = { x: 0, y: 0, z: 0 };
 
@@ -109,8 +144,8 @@ describe('what the camera sees', () => {
     WORLDS.forEach((world) => {
       const seen = seenFrom(camera, AHEAD, world);
       if (!seen || world.radius * seen.scale < 10) return;
-      expect(isHidden(seen, world.z + world.radius * 50)).toBe(true);
-      expect(isHidden(seen, world.z - world.radius)).toBe(false);
+      expect(isHidden(seen, world.z + world.radius * 50)).toBe(1);
+      expect(isHidden(seen, world.z - world.radius * 1.2)).toBe(0);
     });
   });
 });

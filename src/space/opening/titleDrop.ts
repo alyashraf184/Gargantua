@@ -24,6 +24,9 @@ const MOVES = { from: 1.16, lands: 0.5, drifts: 0.0062 };
  */
 export class TitleDrop {
   private age = 0;
+  /** How far the light has climbed up the letters, if it does not do that by itself. */
+  private face: number | undefined;
+  private shown = 1;
   private sun = { x: 0, y: 0, radius: 1, light: 0 };
   private isStill = false;
   private readonly shader: Phaser.GameObjects.Shader;
@@ -47,13 +50,14 @@ export class TitleDrop {
           },
           setupUniforms: (set: (name: string, value: unknown) => void) => {
             const { age, sun, isStill } = this;
-            const landed = isStill ? 1 : 1 + (MOVES.from - 1) * Math.exp(-age / (MOVES.lands / 3)) - MOVES.drifts * age;
+            const isResting = this.face !== undefined;
+            const landed = isStill || isResting ? 1 : 1 + (MOVES.from - 1) * Math.exp(-age / (MOVES.lands / 3)) - MOVES.drifts * age;
             set('uZoom', landed);
             set('uSun', [sun.x, sun.y, sun.radius]);
             set('uGlare', sun.light);
-            set('uShown', ramp(age, 0, isStill ? 0.9 : 0.12));
-            set('uFace', ramp(age, 0.25, 2.1));
-            set('uFlash', isStill ? 0 : Math.exp(-age / 0.22));
+            set('uShown', isResting ? this.shown : ramp(age, 0, isStill ? 0.9 : 0.12));
+            set('uFace', this.face ?? ramp(age, 0.25, 2.1));
+            set('uFlash', isStill || isResting ? 0 : Math.exp(-age / 0.22));
             set('uTime', age);
           },
         },
@@ -72,6 +76,18 @@ export class TitleDrop {
     this.age = Math.max(0, age);
     this.sun = { ...sun, light };
     this.isStill = isStill;
+  }
+
+  /**
+   * The name simply stands there, as on the title screen.
+   *
+   * @param face from 0, only a glowing wire, to 1, in the full light of the morning
+   * @param shown 0 is invisible
+   */
+  rest(age: number, sun: { x: number; y: number; radius: number }, light: number, face: number, shown: number): void {
+    this.update(age, sun, light, false);
+    this.face = face;
+    this.shown = shown;
   }
 
   dispose(): void {

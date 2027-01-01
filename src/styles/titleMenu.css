@@ -1,161 +1,96 @@
+/* The title screen: a picture, a name, and one row of quiet words. */
 .title {
   justify-content: flex-start;
   gap: 0;
-  padding-top: 104px;
+  padding-top: 396px;
 }
 
-.title__name {
+.title__words {
+  flex-direction: row;
+  justify-content: center;
+  gap: 46px;
+}
+
+/* No boxes. The chosen word is bright, and a thin line of light lies below it. */
+.title__word {
   position: relative;
-  width: 800px;
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: rgba(248, 236, 222, 0.6);
+  font: 500 0.98em var(--sans);
+  letter-spacing: 0.17em;
+  text-indent: 0.17em;
+  text-shadow: 0 0 10px var(--night), 0 0 22px var(--night);
+  text-transform: uppercase;
+  cursor: var(--press);
+  transition: color 0.45s ease, text-shadow 0.45s ease;
+  animation: title-word 1.6s ease 2.1s backwards;
 }
 
-/* The same letters as pure light. Only what is close to the mouse can be seen, and from time to time
-   a gleam runs through all of them. */
-@property --gleam {
-  syntax: '<percentage>';
-  inherits: false;
-  initial-value: -30%;
+.title__word:nth-child(2) { animation-delay: 2.25s; }
+.title__word:nth-child(3) { animation-delay: 2.4s; }
+.title__word:nth-child(4) { animation-delay: 2.55s; }
+.title__word:nth-child(5) { animation-delay: 2.7s; }
+
+@keyframes title-word {
+  from {
+    opacity: 0;
+    filter: blur(5px);
+  }
 }
 
-.title__shine {
-  --gleam: -30%;
+.title__word::after {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  filter: drop-shadow(0 0 7px rgba(255, 190, 130, 0.95)) drop-shadow(0 0 22px rgba(255, 140, 84, 0.75));
-  mask-image:
-    radial-gradient(circle 170px at var(--mx, -400px) var(--my, -400px), #000 10%, rgba(0, 0, 0, 0.35) 55%, transparent),
-    linear-gradient(104deg, transparent calc(var(--gleam) - 11%), #000 var(--gleam), transparent calc(var(--gleam) + 11%));
-  animation: title-gleam 11s ease-in-out 2.6s infinite;
+  right: 0;
+  bottom: 2px;
+  left: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #ffc187 30% 70%, transparent);
+  box-shadow: 0 0 9px 1px rgba(255, 150, 84, 0.55);
+  content: '';
+  opacity: 0;
+  transform: scaleX(0.2);
+  transition: opacity 0.4s ease, transform 0.55s var(--glide);
 }
 
-.title__shine [class*='--shadow'],
-.title__shine [class*='--outer'],
-.title__shine [class*='--gap'] {
+.title__word:focus {
+  outline: none;
+  color: #fff6ea;
+  text-shadow: 0 0 14px rgba(255, 164, 100, 0.55), 0 0 22px var(--night);
+}
+
+.title__word:focus::after {
+  opacity: 1;
+  transform: none;
+}
+
+/* The little star of the other menus would be one thing too many here. */
+.title__words .guide-star {
   display: none;
 }
 
-.title__shine .lettering__band--inner {
-  stroke: rgba(255, 205, 150, 0.7);
+.title__note {
+  max-width: 34em;
+  margin-top: 20px;
+  color: var(--accent);
+  font-size: 0.92em;
+  text-align: center;
+  text-shadow: 0 0 8px var(--night), 0 0 18px var(--night);
+  text-wrap: balance;
+  animation: title-word 1.6s ease 3s backwards;
 }
 
-.title__shine .lettering__band--core {
-  stroke: #fffaf0;
-  stroke-width: 5;
-}
-
-@keyframes title-gleam {
-  0% {
-    --gleam: -30%;
-  }
-  22%,
-  100% {
-    --gleam: 130%;
-  }
-}
-
-/* The first picture comes step by step: the name writes itself, and then the rest rises. */
-.title__note,
-.title__menu > .button,
-.title__keys,
-.title__version,
-.title__credits {
-  animation: rise 0.7s var(--glide) 0.9s backwards;
-}
-
-.title__menu > .button:nth-child(1) { animation-delay: 1.05s; }
-.title__menu > .button:nth-child(2) { animation-delay: 1.15s; }
-.title__menu > .button:nth-child(3) { animation-delay: 1.25s; }
-.title__menu > .button:nth-child(4) { animation-delay: 1.35s; }
-
-.title__keys,
-.title__version,
-.title__credits {
-  animation-delay: 1.6s;
-}
-
-/* Everything steps aside, because the ship takes off, or because nobody has touched anything for a while. */
+/* The words step aside, because the ship leaves, or because nobody has touched anything for a while. */
 .title > * {
-  transition: opacity 1.4s ease, transform 1.4s ease;
+  transition: opacity 1.4s ease;
 }
 
-.title--idle > :not(.title__name, .title__lights) {
+.title--idle > *,
+.title--leaves > * {
   opacity: 0;
 }
 
 .title--leaves > * {
-  opacity: 0;
-  transform: translateY(-34px);
-  transition: opacity 0.4s ease, transform 0.6s ease-in;
-}
-
-.title__note {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.6em;
-  max-width: 34em;
-  margin-top: 28px;
-  font-family: var(--serif);
-  font-size: 1.15em;
-  text-align: center;
-  text-wrap: balance;
-  /* A dark glow, so the words stay readable on any part of the picture. */
-  text-shadow:
-    0 0 3px var(--night),
-    0 0 10px var(--night),
-    0 0 20px var(--night);
-}
-
-.title__note--warning {
-  margin-top: 14px;
-  color: var(--accent);
-  font-family: var(--sans);
-  font-size: 0.94em;
-}
-
-.title__menu {
-  margin-top: 40px;
-}
-
-.title__note--warning + .title__menu {
-  margin-top: 26px;
-}
-
-.title__menu .button {
-  min-width: 260px;
-}
-
-.title__keys {
-  position: absolute;
-  bottom: 18px;
-  padding: 0.35em 1.1em;
-  border-radius: 999px;
-  background: rgba(7, 6, 13, 0.72);
-  color: var(--ink-soft);
-  font-size: 0.86em;
-}
-
-.title__credits {
-  position: absolute;
-  bottom: 14px;
-  left: 20px;
-}
-
-.title__version {
-  position: absolute;
-  right: 24px;
-  bottom: 18px;
-  padding-block: 0.35em;
-  color: var(--ink-soft);
-  font-size: 0.8em;
-  text-shadow: 0 0 6px var(--night);
-}
-
-/* Lima's lights stand in the sky above the sunrise. */
-.title__lights {
-  position: absolute;
-  top: 330px;
-  right: 172px;
-  width: 190px;
+  transition: opacity 0.4s ease;
 }

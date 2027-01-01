@@ -1,7 +1,7 @@
 import { VIEW } from '../config/tuning';
 import { between, clamp01, ramp } from './ease';
 import type { Point } from './lens';
-import { LIGHTS_AT, RUSH_FROM, RUSH_TO, TITLE_AT } from './opening';
+import { goesOutAt, LIGHTS_AT, RUSH_FROM, RUSH_TO, TITLE_AT } from './opening';
 import { onSpiral, PICTURE } from './spiral';
 
 /**
@@ -75,9 +75,8 @@ export const WORLDS: readonly World[] = LAMPS.map((lamp, index) => {
 });
 const [HOME] = WORLDS;
 
-/** Points on the path between two lights, or from the last one into the dark. */
-export const pathBetween = (from: number, to: number, steps: number): Place[] =>
-  Array.from({ length: steps + 1 }, (_, step) => inSpace(from + ((to - from) * step) / steps));
+/** A place on the path from light to light. 0 is the first one. */
+export const pathPlace = (at: number): Place => inSpace(at);
 
 /** Close to the ground: so far from the middle of the planet, and so far from straight above it, in degrees. */
 const ORBIT = { far: 1.25, tilt: 59 };
@@ -166,12 +165,37 @@ function curveThrough(times: readonly number[], values: readonly number[]): (at:
   };
 }
 
+/**
+ * A curve through points still has small kinks in its speed at every point. Nobody can see them in a
+ * number, but everybody feels them in a flight. So we always take the average of a short moment.
+ */
+const SOFTENS = { seconds: 0.42, samples: 9 };
+function soft(curve: (at: number) => number): (at: number) => number {
+  const { seconds, samples } = SOFTENS;
+  const shares = Array.from({ length: samples }, (_, i) => (i / (samples - 1)) * 2 - 1).map((side) => ({
+    later: side * seconds,
+    weight: (1 + Math.cos(side * Math.PI)) / 2 + 0.02,
+  }));
+  const total = shares.reduce((sum, { weight }) => sum + weight, 0);
+  return (at) => shares.reduce((sum, { later, weight }) => sum + curve(at + later) * weight, 0) / total;
+}
+
 const TIMES = KEYS.map(({ at }) => at);
-const stepsAt = curveThrough(TIMES, KEYS.map(({ place }) => toSteps(place.z)));
+const stepsAt = soft(curveThrough(TIMES, KEYS.map(({ place }) => toSteps(place.z))));
 /** To the side, we count compared with the distance. So near planets and far ones get the same care. */
 const sideAt = (pick: 'x' | 'y'): ((at: number) => number) =>
-  curveThrough(TIMES, KEYS.map(({ place }) => (place[pick] - HOME[pick] * (place.z / HOME.z)) / (HOME.z - place.z + NEAR.home)));
+  soft(curveThrough(TIMES, KEYS.map(({ place }) => (place[pick] - HOME[pick] * (place.z / HOME.z)) / (HOME.z - place.z + NEAR.home))));
 const [xAt, yAt] = [sideAt('x'), sideAt('y')];
+
+/** The thread reaches a light a moment after it goes on. In seconds. */
+const THREAD_AFTER = 0.22;
+const spins = curveThrough(LIGHTS_AT.map((at) => at + THREAD_AFTER), LIGHTS_AT.map((_, index) => index));
+/** When her lights go out, it burns back the same way. */
+const OUT = LIGHTS_AT.map((_, index) => index).reverse();
+const burns = curveThrough(OUT.map((index) => goesOutAt(index) + 0.25), OUT);
+
+/** How far the thread of light has come, counted in lights. */
+export const threadAt = (age: number): number => Math.min(spins(age), burns(age));
 
 /** With less motion, nothing flies. There are four pictures, and a short darkness between them. */
 const STILL_DARK = 0.7;
@@ -210,8 +234,8 @@ export function cameraAt(age: number, isStill = false): Place {
 const STAR = { far: 70, radius: 5.2 };
 /** Where it stands when everything begins, in the picture. */
 const EVENING: Point = { x: 772, y: 306 };
-/** Much later, it rises again, right in the middle. In pixels, from top to bottom, and in seconds. */
-const MORNING = { x: 640, from: 612, to: 506, seconds: 7.5 };
+/** Much later, it rises again, right in the middle. `night` and `day` are for the title screen, where words stand above it. In pixels from the top, and in seconds. */
+const MORNING = { x: 640, night: 634, day: 556, from: 612, to: 506, seconds: 7.5 };
 
 /** Where the star is, if it stands at this place in the picture of a camera that looks straight ahead. */
 function starAt(camera: Place, { x, y }: Point): Place & { radius: number } {
@@ -234,6 +258,40 @@ export function sunAt(age: number): Place & { radius: number } {
   return starAt(above(ARRIVAL), { x: MORNING.x, y: between(MORNING.from, MORNING.to, up) });
 }
 
+/** Where the camera hangs on the title screen: where the opening will end. */
+export const LOOKOUT: Place = above(ARRIVAL);
+
+/**
+ * The same star on the title screen. Every light that is on brings the morning a bit closer.
+ *
+ * @param share 0 is the last minute of the night, and 1 is the sunrise
+ */
+export const dawnAt = (share: number): Place & { radius: number } =>
+  starAt(LOOKOUT, { x: MORNING.x, y: between(MORNING.night, MORNING.day, share) });
+
+/** Where the ground of the first planet is, if you look at this place in the picture from the title screen. */
+function groundAt({ x, y }: Point): Place {
+  const [dx, dy, dz] = [(x - MIDDLE.x) / LENS, (y - MIDDLE.y) / LENS, 1];
+  const long = Math.hypot(dx, dy, dz);
+  const ray = { x: dx / long, y: dy / long, z: dz / long };
+  const [cx, cy, cz] = [HOME.x - LOOKOUT.x, HOME.y - LOOKOUT.y, HOME.z - LOOKOUT.z];
+  const along = ray.x * cx + ray.y * cy + ray.z * cz;
+  const miss = cx * cx + cy * cy + cz * cz - along * along;
+  const far = along - Math.sqrt(Math.max(0, HOME.radius ** 2 - miss));
+  return { x: LOOKOUT.x + ray.x * far, y: LOOKOUT.y + ray.y * far, z: LOOKOUT.z + ray.z * far };
+}
+
+/** On the dark ground below, her nine lamps make the same spiral as in the sky. It lies there like the lights of a small town. */
+const TOWN = { x: 640, y: 634, width: 400, flat: 0.5 };
+export const TOWN_LAMPS: readonly Place[] = Array.from({ length: COUNT }, (_, index) => {
+  const { x, y } = onSpiral(index);
+  const scale = TOWN.width / PICTURE.width;
+  return groundAt({
+    x: TOWN.x + (x - PICTURE.x - PICTURE.width / 2) * scale,
+    y: TOWN.y + (y - PICTURE.y - PICTURE.height / 2) * scale * TOWN.flat,
+  });
+});
+
 /** With less motion, how dark it is between two pictures. 0 is not at all. */
 export function stillDark(age: number): number {
   return Math.max(0, ...STILL_CUTS.map((cut) => 1 - Math.abs(age - cut) / STILL_DARK));
@@ -246,17 +304,25 @@ export interface Look {
 }
 
 /**
- * A way to ask whether a planet stands in front of something. Only planets that are big in the
- * picture count, because nothing can hide behind a dot.
+ * A way to ask how much of something is hidden by a planet, from 0 to 1. At the edge of a planet it
+ * changes softly, within a few pixels. What touches a planet ends at its edge, too.
  */
-export function hiddenFrom(camera: Place, look: Look): (place: Point, z: number) => boolean {
+export function hiddenFrom(camera: Place, look: Look): (place: Point, z: number) => number {
   const discs = WORLDS.flatMap((world) => {
     const seen = seenFrom(camera, look, world);
     const radius = seen ? world.radius * seen.scale : 0;
-    return seen && radius > 9 ? [{ x: seen.x, y: seen.y, z: world.z, radius }] : [];
+    return seen && radius > 2 ? [{ x: seen.x, y: seen.y, z: world.z - world.radius * 1.05, radius }] : [];
   });
-  return ({ x, y }, z) => discs.some((disc) => z > disc.z * 1.02 && Math.hypot(x - disc.x, y - disc.y) < disc.radius);
+  return ({ x, y }, z) =>
+    discs.reduce((most, disc) => {
+      if (z < disc.z) return most;
+      const inside = disc.radius - Math.hypot(x - disc.x, y - disc.y);
+      return Math.max(most, clamp01(inside / SOFT_EDGE + 0.5));
+    }, 0);
 }
+
+/** In pixels. */
+const SOFT_EDGE = 3;
 
 /** Where something is in the picture, and how big one unit is there. Undefined if it is behind the camera. */
 export function seenFrom(camera: Place, look: Look, { x, y, z }: Place): (Point & { scale: number }) | undefined {

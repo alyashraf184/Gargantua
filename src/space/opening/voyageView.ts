@@ -6,7 +6,7 @@ import { clamp01 } from '../../logic/ease';
 import { glowAt } from '../../logic/opening';
 import { hiddenFrom, LENS, seenFrom, WORLDS, type Look, type Place } from '../../logic/voyage';
 import type { Rgb } from '../../logic/starColor';
-import { marbleUniforms } from '../marble';
+import { photoLook } from '../photoPlanet';
 import { VOYAGE_GLSL } from './voyageGlsl';
 
 /** Everything that changes from one frame to the next. */
@@ -25,45 +25,24 @@ export interface Shot {
   flash: number;
   /** 1 is completely black. */
   black: number;
+  /** Other lamps than the nine of the opening: where they are, and how bright. At most nine. */
+  lamps?: readonly { place: Place; glow: number }[];
 }
 
-/** What a planet is like: stripes of clouds, how many clouds, and glowing cracks. */
-const KINDS: Readonly<Record<string, readonly [stripes: number, clouds: number, cracks: number]>> = {
-  twilight: [0, 0.5, 0],
-  ice: [0, 0.15, 0],
-  lava: [0, 0, 1],
-  storm: [0.55, 0.9, 0],
-  deep: [0, 0.35, 0],
-  bare: [0, 0, 0],
-  floes: [0, 0.6, 0],
-  ash: [0, 0.35, 0.32],
-  blue: [1, 0.7, 0],
-};
-/** The colors of the marbles on the map, a bit more like real stone. */
-const GREYER = 0.3;
 /** Real air is blue on the outside, whatever the ground looks like. */
 const HOME_AIR: Rgb = [0.36, 0.56, 0.95];
 /** No lamp is ever smaller than this, in pixels. So you can see a light even where you cannot see its planet. */
 const LAMP = { smallest: 3, grows: 0.05, largest: 9 };
 
-const stone = ([r, g, b]: readonly number[], dark = 1): number[] => {
-  const grey = (r + g + b) / 3;
-  return [r, g, b].map((part) => (part + (grey - part) * GREYER) * dark);
-};
-
 /** What never changes about the nine planets, in the order of the trip. */
 function looksOfWorlds(): Record<string, number[]> {
-  const looks = MESSAGES.map(({ planetId }) => {
-    const planet = planetById(planetId);
-    const { 'uBand[0]': bands, uAir } = marbleUniforms(planet) as { 'uBand[0]': number[]; uAir: number[] };
-    return { bands, air: uAir, kind: KINDS[planet.terrain] };
-  });
+  const looks = MESSAGES.map(({ planetId }, index) => photoLook(planetById(planetId), index * 1.73 + 0.4));
   return {
-    'uLow[0]': looks.flatMap(({ bands }) => stone(bands.slice(0, 3), 0.8)),
-    'uMid[0]': looks.flatMap(({ bands }) => stone(bands.slice(3, 6))),
-    'uHigh[0]': looks.flatMap(({ bands }) => stone(bands.slice(6, 9), 0.95)),
+    'uLow[0]': looks.flatMap(({ low }) => low),
+    'uMid[0]': looks.flatMap(({ mid }) => mid),
+    'uHigh[0]': looks.flatMap(({ high }) => high),
     'uAir[0]': looks.flatMap(({ air }, index) => (index === 0 ? [...HOME_AIR] : air)),
-    'uKind[0]': looks.flatMap(({ kind }, index) => [index * 1.73 + 0.4, ...kind]),
+    'uKind[0]': looks.flatMap(({ kind }) => kind),
   };
 }
 
@@ -148,15 +127,23 @@ export class VoyageView {
       return [x, y, z, index === 0 ? home : day];
     }));
     const isHidden = hiddenFrom(camera, look);
-    set('uLamp[0]', WORLDS.flatMap((world, index) => {
+    const { lamps } = this.shot;
+    if (lamps) {
+      set('uLamp[0]', WORLDS.flatMap((_, index) => {
+        const lamp = lamps[index];
+        const place = lamp && seenFrom(camera, look, lamp.place);
+        return place && lamp.glow > 0.001 ? [place.x, place.y, LAMP.smallest, lamp.glow] : [0, 0, 1, 0];
+      }));
+    } else set('uLamp[0]', WORLDS.flatMap((world, index) => {
       const place = seenFrom(camera, look, world.lamp);
       const glow = glowAt(index, age);
-      if (!place || glow <= 0.001 || isHidden(place, world.z)) return [0, 0, 1, 0];
+      if (!place || glow <= 0.001 ) return [0, 0, 1, 0];
       // A lamp on the other side of its planet cannot be seen.
       const [outward, toCamera] = [unit(minus(world.lamp, world)), unit(minus(camera, world.lamp))];
       const facing = clamp01((outward.x * toCamera.x + outward.y * toCamera.y + outward.z * toCamera.z) * 6 + 0.4);
       const size = Math.min(LAMP.largest, Math.max(LAMP.smallest, world.radius * LAMP.grows * place.scale));
-      return [place.x, place.y, size, glow * facing];
+      // Its own planet does not hide it, but one that is closer to us may do that.
+      return [place.x, place.y, size, glow * facing * (1 - isHidden(place, world.z - world.radius * 1.2))];
     }));
     set('uSun', [this.sunAt.x, this.sunAt.y, this.sunAt.radius]);
     // Even a thin piece of the star blinds the camera. And its light comes from the piece that you can see.
