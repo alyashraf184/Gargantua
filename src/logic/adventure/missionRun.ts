@@ -1,5 +1,5 @@
 import { MISSION } from '../../config/adventureTuning';
-import type { ChasePlan, ItemWay, Mission, MissionStep, SailPlan, Spot } from '../../data/adventure';
+import type { ChasePlan, HandsOn, ItemWay, Mission, MissionStep, SailPlan, Spot } from '../../data/adventure';
 import { ramp } from '../ease';
 import { talkSeconds } from '../talk';
 import type { Terrain } from '../terrain';
@@ -20,6 +20,8 @@ export interface Usable {
   at: Spot;
   seconds: number;
   hint: string;
+  /** What the hands do with it. Most things are repaired. */
+  hands?: HandsOn;
   /** The number of the thing to turn. Machines have none. */
   item?: number;
 }
@@ -128,7 +130,7 @@ export class MissionRun {
     if (this.isListening) return undefined;
     if (step?.do === 'collect' && way?.is === 'turned') {
       const item = step.spots.findIndex((spot, index) => !this.collected.has(index) && this.isBeside(spot, x, y));
-      return item === -1 ? undefined : { at: step.spots[item], seconds: way.seconds, hint: way.hint, item };
+      return item === -1 ? undefined : { at: step.spots[item], seconds: way.seconds, hint: way.hint, hands: 'pull', item };
     }
     return step?.do === 'use' && this.isBeside(step.at, x, y) ? step : undefined;
   }

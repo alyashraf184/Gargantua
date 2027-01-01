@@ -35,7 +35,7 @@ const MANY_PLANS = 400;
 const TOO_OFTEN = 5;
 /** What a creature does right before it hurts. */
 const THREATS: ReadonlySet<string> = new Set([
-  'warning', 'aiming', 'diving', 'sliding', 'rolling', 'lunging', 'rising', 'sinking',
+  'toddling', 'swelling', 'warning', 'aiming', 'diving', 'sliding', 'rolling', 'lunging', 'rising', 'sinking',
 ]);
 /** It keeps this many seconds of air in its tank, just to be sure. */
 const SPARE_AIR = 4;

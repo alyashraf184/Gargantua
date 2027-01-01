@@ -1,27 +1,13 @@
 import type { Peril } from '../prompts';
 import type { AdventureRun } from './adventureRun';
-import type { Creature } from './creature';
+import { isHunting } from './creature';
 
-/** What a creature does while it is after you. */
-const HUNTING: ReadonlySet<string> = new Set([
-  'digging',
-  'warning',
-  'leaping',
-  'aiming',
-  'diving',
-  'sliding',
-  'curling',
-  'rolling',
-  'lunging',
-]);
 /** Something big is going on, and nothing protects you. */
 const OUTSIDE: ReadonlySet<Peril | undefined> = new Set(['flare', 'eruption', 'glass'] as const);
 /** A creature this close is worth a hint, and worth other music. */
 const CLOSE = 260;
 const NEAR = 480;
 const HIGH = 380;
-
-export const isHunting = ({ mood }: Creature): boolean => HUNTING.has(mood);
 
 /** Something far above or below cannot reach you, so it does not count. */
 const isHuntingWithin = ({ creatures }: AdventureRun, x: number, y: number, distance: number): boolean =>

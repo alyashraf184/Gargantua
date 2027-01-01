@@ -28,7 +28,7 @@ export const hd189733bAdventure: Adventure = {
         do: 'use',
         look: 'wind-meter',
         at: { x: 6480 },
-        seconds: 1.2,
+        seconds: 2.4,
         hint: 'Hold to put the cups on',
         text: 'Put the cups on the wind meter',
         radio: 'Now let us see how fast this wind is.',

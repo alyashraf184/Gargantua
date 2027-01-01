@@ -1,6 +1,6 @@
 import type Phaser from 'phaser';
 import type { Loop } from '../audio/gameAudio';
-import type { Adventure } from '../data/adventure';
+import type { Adventure, HandsOn } from '../data/adventure';
 import type { Planet, ScanTarget } from '../data/types';
 import type { Terrain } from '../logic/terrain';
 import type { Stage } from '../surface/stage';
@@ -56,10 +56,23 @@ export interface Moment {
     /** True while the explorer sits at one of Lima's camps. */
     isAtTea?: boolean;
   };
+  /** What the hands work on right now, as long as the key is held. */
+  hands?: Handling | undefined;
   /** Something big is happening right here. The background steps back, so that nobody gets confused. */
   isTense?: boolean;
   /** Only in the moment when something sudden happens: a pulse, or a heavy landing. */
   fright?: { x: number; y: number; reach: number } | undefined;
+}
+
+/** Somebody repairs a machine, turns something, or reads it with the scanner. */
+export interface Handling {
+  does: HandsOn;
+  /** From 0 to 1. It falls back to 0 if somebody lets go. */
+  progress: number;
+  /** The number of the thing that is turned. */
+  item?: number | undefined;
+  /** The tool hits the machine in this very moment. */
+  hasHit: boolean;
 }
 
 /** A round spot on the screen, in screen pixels. */

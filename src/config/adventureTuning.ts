@@ -17,7 +17,8 @@ export const HEARTS = {
   dazedSeconds: 0.22,
   /** Nothing hurts for this long after Reality View goes off. */
   graceSeconds: 0.45,
-  /** The same after waking up at a checkpoint. */
+  /** The same after a window was closed, and after waking up at a checkpoint. */
+  resumeSeconds: 1.6,
   restartSeconds: 2.5,
   /** Creatures wait this long for somebody who wakes up and reads first. */
   wakingSeconds: 8,
@@ -80,46 +81,58 @@ export const BODY = {
   halfWidth: 10,
 } as const;
 
-/** It digs through the ground, comes up below you, and is then very tired. */
-export const CRAWLER = {
-  /** Half its width. */
-  size: 24,
-  /** It feels steps on the ground from this far away. */
-  notices: 300,
-  digSpeed: 158,
-  /** This close below you it stops and gets ready. The ground shakes. */
-  attacksWithin: 42,
-  warningSeconds: 0.62,
-  leapSpeed: 400,
-  leapGravity: 860,
-  tiredSeconds: 1.5,
-  digSeconds: 0.5,
+/**
+ * A dandelion on two feet. Everything about it is slow on purpose: from the moment when it opens its
+ * eyes until it hurts, there are more than three seconds, and you walk three times as fast.
+ */
+export const WISHLING = {
+  /** Radius of its head, and how high the middle of it is. */
+  size: 22,
+  height: 50,
+  /** It hears steps from this far away. */
+  notices: 205,
+  wakingSeconds: 1.6,
+  speed: 58,
+  /** It is not very good at this, so it soon gives up. */
+  givesUpBeyond: 330,
+  givesUpAfter: 7,
+  /** This close, it takes a deep breath. */
+  swellsWithin: 74,
+  swellSeconds: 1.5,
+  /** So far fly the seeds, and only in this moment they hurt. */
+  burstReach: 80,
+  burstSeconds: 0.14,
+  baldSeconds: 3,
+  settleSeconds: 0.7,
   /** Then it leaves you alone for a while. */
-  calmSeconds: 1.6,
+  calmSeconds: 5,
+  /** All seeds grow back in this time. A pulse needs at least this many of them. */
+  regrowSeconds: 7,
+  enoughFluff: 0.6,
+  /** After a pulse, the seeds hang in the air for at least this long. */
+  seedsFor: 5,
 } as const;
 
-/** A dizzy crawler is a trampoline. Heights are the same on every planet, whatever gravity says. */
-export const TRAMPOLINE = {
-  /**
-   * The first bounce, how much every further one adds, and the highest of all. Much
-   * higher, and the picture would cut off the crawler right when you need to aim.
-   */
-  lowest: 210,
-  higher: 22,
-  highest: 300,
-  /** How far from the middle of its long body the boots may land, and how deep they may sink in. */
-  reach: 56,
-  depth: 24,
-  /** How far it slips away after a bounce, and how much more after every further one. */
-  slips: 45,
-  slipsMore: 22,
-  slipsMost: 130,
-  /** How quickly it slips. Higher is quicker. */
-  slipPace: 5,
-  /** It stays dizzy for at least this long, so that you can come back down on it. */
-  staysDizzy: 2.7,
-  /** So many bounces and rides without touching the ground earn a shard. */
-  prizeAt: 5,
+/** Whoever catches one of its seeds floats away with it. It feels the same on every planet. */
+export const SEED = {
+  seconds: 4.8,
+  /** First it goes up, and then slowly down. */
+  risesFor: 1.35,
+  up: 118,
+  sinks: 44,
+  across: 190,
+  /** Without any key, it drifts along a little. */
+  drifts: 36,
+  /** How quickly it speeds up and turns around. */
+  power: 460,
+  /** Nobody lets go by accident in the first moment. Jumping off is a small hop, and then your hands need a moment. */
+  holdsFor: 0.35,
+  nextAfter: 0.5,
+  hopSpeed: 300,
+  /** Where the seeds are, compared with the wishling: to both sides, and above the ground. */
+  reach: 84,
+  lowest: 26,
+  highest: 250,
 } as const;
 
 /** A dizzy moth wakes up below you and carries you for a while. */

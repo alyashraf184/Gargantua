@@ -1,16 +1,15 @@
 import Phaser from 'phaser';
-import { CRAWLER, TUMBLER } from '../config/adventureTuning';
+import { TUMBLER, WISHLING } from '../config/adventureTuning';
 import { planetById } from '../data/planets';
-import type { Crawler } from '../logic/adventure/crawler';
 import type { Guardian, GuardianMood } from '../logic/adventure/guardian';
 import { Lantern } from '../logic/adventure/lantern';
 import { Moth } from '../logic/adventure/moth';
 import { Parasol } from '../logic/adventure/parasol';
 import type { Tumbler } from '../logic/adventure/tumbler';
+import type { Wishling } from '../logic/adventure/wishling';
 import type { Terrain } from '../logic/terrain';
 import type { Rgb } from './color';
 import type { Stage } from '../surface/stage';
-import { CrawlerArt } from './adventure/crawlerArt';
 import type { GuardianBody } from './adventure/guardianArt';
 import { LanternArt } from './adventure/lanternArt';
 import { CREATURE_LOOKS, type CreatureLook } from './adventure/looks';
@@ -21,22 +20,23 @@ import { RayBody } from './adventure/rayArt';
 import { StormEelBody } from './adventure/stormEelArt';
 import { TumblerArt } from './adventure/tumblerArt';
 import { TurtleBody } from './adventure/turtleArt';
+import { WishlingArt } from './adventure/wishlingArt';
 import { WormBody } from './adventure/wormArt';
 import type { ArtKit, Moment } from './kit';
 import type { Pictures } from './pictures';
 import type { Puffs } from './puffs';
 
 /**
- * Creatures that are only there to be looked at: on the hill of the title, or far away on
+ * Creatures that are only there to be looked at: far away on
  * a horizon. They are drawn exactly like the ones in the adventures. This file gives them
  * an empty stage of their own, and then moves, shrinks and colors the whole creature.
  */
 
-export type ActorName = 'crawler' | 'moth' | 'tumbler' | 'lantern' | 'parasol' | 'turtle' | 'worm' | 'ray' | 'ram' | 'eel';
+export type ActorName = 'wishling' | 'moth' | 'tumbler' | 'lantern' | 'parasol' | 'turtle' | 'worm' | 'ray' | 'ram' | 'eel';
 
 /** Where they come from. They wear the colors of that planet. */
 const HOMES: Readonly<Record<ActorName, string>> = {
-  crawler: 'trappist-1e',
+  wishling: 'trappist-1e',
   moth: 'trappist-1e',
   turtle: 'trappist-1h',
   tumbler: 'trappist-1g',
@@ -49,11 +49,10 @@ const HOMES: Readonly<Record<ActorName, string>> = {
 };
 
 /**
- * - "leaps": a crawler breaches out of the ground in a long bow, like a whale
  * - "rolls": a tumbler rolls along with the wind, and comes back on the other side
  * - "dives": a worm comes up, looks around, and is gone for a while
  */
-export type Habit = 'leaps' | 'rolls' | 'dives';
+export type Habit = 'rolls' | 'dives';
 
 export interface Role {
   who: ActorName;
@@ -78,8 +77,6 @@ export interface Role {
   scroll?: { x: number; y: number };
 }
 
-/** One leap of a giant: how far, how high, and how long the breaks are. In the numbers of a crawler. */
-const LEAP = { across: 330, high: 235, seconds: 2.3, tail: 0.5, breaks: [9, 21], first: [2, 9] } as const;
 /** Pixels per second, without wind and with a storm. */
 const ROLL = { calm: 34, storm: 210 };
 /** How long a worm stays in each part of its day. In seconds. */
@@ -211,17 +208,26 @@ export class Actor {
     const { who, x, y, facing = 1, range = 0 } = this.role;
     const puffs = { burst: () => {} } as unknown as Puffs;
     switch (who) {
-      case 'crawler': {
-        const { size } = CRAWLER;
-        const state = { x, y: kit.terrain.groundY(x) - size * 0.6, size, facing, mood: 'tired', since: 0, stunnedFor: 0, sinceBounce: 9, middle: x };
-        const art = new CrawlerArt(kit, state as unknown as Crawler, look, puffs);
-        if (this.role.habit === 'leaps') return leaping(kit, state, art, () => this.isStill());
+      case 'wishling': {
+        const { size, height } = WISHLING;
+        const state = { x, y: kit.terrain.groundY(x) - height, size, facing, mood: 'toddling', since: 0, stunnedFor: 0, fluff: 1, breath: 0, isFriend: false, hasSeedsInTheAir: false };
+        const art = new WishlingArt(kit, state as unknown as Wishling, look);
+        let surprised = 0;
         return {
           update: (moment) => {
-            state.sinceBounce += moment.seconds;
+            state.since += moment.seconds;
+            surprised -= moment.seconds;
+            const isSurprised = surprised > 0;
+            if ((state.mood === 'stunned') !== isSurprised) Object.assign(state, { mood: isSurprised ? 'stunned' : 'toddling', since: 0 });
+            state.hasSeedsInTheAir = isSurprised;
+            state.stunnedFor = Math.max(0, surprised);
+            state.fluff = isSurprised ? 0 : Math.min(1, state.fluff + moment.seconds / WISHLING.regrowSeconds);
+            if (range > 0 && !isSurprised && !this.isStill()) this.stroll(state, moment.seconds, range, this.role.tempo ?? 1);
+            state.y = kit.terrain.groundY(state.x) - height;
             art.update(moment);
           },
-          startle: () => void (state.sinceBounce = 0),
+          // It has felt the pulse, too. All its seeds fly over the hills.
+          startle: () => void (surprised = WISHLING.seedsFor),
         };
       }
       case 'tumbler': {
@@ -326,7 +332,7 @@ export class Actor {
   }
 
   /** Slowly to one side, and back again. */
-  private stroll(state: Body, seconds: number, range: number, tempo: number): void {
+  private stroll(state: { x: number; facing: -1 | 1 }, seconds: number, range: number, tempo: number): void {
     const { x } = this.role;
     state.x += state.facing * 58 * tempo * seconds;
     if (Math.abs(state.x - x) > range) {
@@ -337,45 +343,6 @@ export class Actor {
 }
 
 const within = ([least, most]: readonly [number, number]): number => least + Math.random() * (most - least);
-
-/** Now and then, a giant crawler breaches out of the ground, flies in a long bow, and is gone again. */
-function leaping(
-  kit: ArtKit,
-  state: { x: number; y: number; facing: -1 | 1; mood: string; since: number },
-  art: CrawlerArt,
-  isStill: () => boolean,
-): Performance {
-  const home = state.x;
-  let wait = within(LEAP.first);
-  let share = 0;
-  let start = home;
-  return {
-    update: (moment) => {
-      state.since += moment.seconds;
-      if (wait > 0) {
-        if (!isStill()) wait -= moment.seconds;
-        state.mood = 'hidden';
-        state.y = kit.terrain.groundY(state.x) + 60;
-        if (wait <= 0) {
-          share = 0;
-          state.facing = Math.random() < 0.5 ? -1 : 1;
-          start = home + (Math.random() - 0.5) * 240 - (state.facing * LEAP.across) / 2;
-        }
-      } else {
-        share += moment.seconds / LEAP.seconds;
-        state.mood = 'leaping';
-        state.x = start + state.facing * LEAP.across * share;
-        const ground = kit.terrain.groundY(state.x);
-        state.y = ground + 46 - 4 * share * (1 - share) * LEAP.high;
-        // The head is back in the ground, but the tail still has to follow.
-        if (share > 1 + LEAP.tail) wait = within(LEAP.breaks);
-      }
-      art.update(moment);
-    },
-    // It has heard you, and says hello.
-    startle: () => void (wait = Math.min(wait, 0.25)),
-  };
-}
 
 /** Over the hills with the wind, and in again on the other side. */
 function rolling(

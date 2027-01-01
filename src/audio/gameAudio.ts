@@ -14,7 +14,11 @@ export type AdventureSound =
   | 'stun'
   | 'too-tired'
   | 'shard'
-  | 'crawler-warning'
+  | 'wishling-wakes'
+  | 'wishling-warning'
+  | 'wishling-burst'
+  /** Many seeds fly up, or you catch one of them. The strength says how high it sounds. */
+  | 'seeds'
   | 'moth-warning'
   | 'skater-warning'
   | 'leaper-warning'
@@ -39,8 +43,6 @@ export type AdventureSound =
   | 'geyser-bubbles'
   | 'geyser-spray'
   | 'lift'
-  /** Boots on a dizzy crawler. The strength says how high it sounds. */
-  | 'bounce'
   | 'guardian-wakes'
   | 'guardian-warning'
   | 'guardian-roars'
@@ -72,6 +74,7 @@ export type OpeningSound =
 export type Sound =
   | AdventureSound
   | OpeningSound
+  | 'travel'
   | 'click'
   /** You pass a button. The strength says how high it sounds. */
   | 'hover'
@@ -81,6 +84,10 @@ export type Sound =
   | 'page'
   /** Somebody takes a photo. */
   | 'shutter'
+  /** A wrench on metal. */
+  | 'tap'
+  /** The hatch of the ship opens or closes. */
+  | 'hatch'
   /** Something small brushes your legs. At strength 1 it is as stiff as glass, and at 0 it is soft grass. */
   | 'rustle'
   /** Small animals: many wings at once, somebody is surprised, or somebody hops along. */
@@ -104,7 +111,6 @@ export type Sound =
   | 'reality-off'
   | 'suit-warning'
   | 'back-to-ship'
-  | 'travel'
   | 'touchdown'
   | 'bump'
   | 'star-map-secret'

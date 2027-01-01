@@ -51,6 +51,16 @@ export class MessageQueue {
     return this.current !== undefined;
   }
 
+  /**
+   * True while there is something to read that is not about the danger itself. Nobody should be
+   * hunted then. The answer to something that you did counts from the beginning, also while it
+   * still waits for its turn. Otherwise, a danger could begin right before it.
+   */
+  get isWorthReading(): boolean {
+    const isWaitingForAnswer = this.waiting.some(({ message }) => message.isAnswer);
+    return isWaitingForAnswer || (this.current !== undefined && !this.current.message.isUrgent);
+  }
+
   /** True while nothing is on the screen, and nothing waits. */
   get isEmpty(): boolean {
     return !this.current && this.waiting.length === 0;

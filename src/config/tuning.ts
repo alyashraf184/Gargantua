@@ -123,8 +123,8 @@ export const COMFORT = {
 } as const;
 
 export const SCAN = {
-  /** How long the scan key must be held for something new. The reach is wide, so it works while running, too. */
-  seconds: 0.6,
+  /** How long the scan key must be held for something new. Nothing can hurt you in that time. */
+  seconds: 1.1,
   /** The same to read about something again. Longer, so that it does not happen by accident. */
   readSeconds: 0.9,
   /** How close you must stand, measured along the ground. */
@@ -212,6 +212,8 @@ export const ARRIVAL = {
   height: 520,
   /** How long the name of the planet stays. */
   nameSeconds: 3.4,
+  /** The explorer climbs out of the ship this long before the view has arrived. */
+  hatchBefore: 0.75,
 } as const;
 
 export const SHIP = {

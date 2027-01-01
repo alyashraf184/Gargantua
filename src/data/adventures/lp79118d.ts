@@ -28,7 +28,7 @@ export const lp79118dAdventure: Adventure = {
         do: 'use',
         look: 'seismograph',
         at: { x: 5690 },
-        seconds: 1.2,
+        seconds: 2.4,
         hint: 'Hold to put the horns on',
         text: 'Put the horns on the machine',
         radio: 'Now let us hear what this planet has to say.',
@@ -62,8 +62,8 @@ export const lp79118dAdventure: Adventure = {
   creatures: [
     { kind: 'leaper', pool: 0 },
     { kind: 'leaper', pool: 2 },
-    { kind: 'crawler', roams: { from: 1550, to: 1930 } },
-    { kind: 'crawler', roams: { from: 2110, to: 2340 } },
+    { kind: 'wishling', roams: { from: 1550, to: 1930 } },
+    { kind: 'wishling', roams: { from: 2110, to: 2340 } },
     { kind: 'moth', x: 1180, y: 480 },
     { kind: 'moth', x: 2300, y: 300 },
     { kind: 'moth', x: 3260, y: 470 },
@@ -113,7 +113,7 @@ export const lp79118dAdventure: Adventure = {
       sources: [],
     },
     {
-      name: 'Leapers, crawlers and moths',
+      name: 'Leapers, wishlings and moths',
       tag: 'imagined',
       text: 'We made up all of them. The leapers here like their lava with a bit of ash on top.',
       sources: [],

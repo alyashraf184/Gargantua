@@ -151,8 +151,8 @@ describe('listening to Lima', () => {
   it('is safe: neither the cold nor a creature hurts meanwhile', () => {
     for (const isLimaTalking of [false, true]) {
       const { run, put, play, kinds } = startAdventure('trappist-1e');
-      const crawler = run.creatures.find(({ kind }) => kind === 'crawler')!;
-      put(crawler.x);
+      const wishling = run.creatures.find(({ kind }) => kind === 'wishling')!;
+      put(wishling.x);
       // The suit has had enough, and somebody hungry is right here.
       run.comfort = 0;
       play(20, {}, () => void (run.isLimaTalking = isLimaTalking));

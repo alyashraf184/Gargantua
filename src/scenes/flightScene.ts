@@ -28,6 +28,7 @@ import {
 import { SoftStart } from '../logic/flight/softStart';
 import { FlightHud } from '../ui/flightHud';
 import { GoalBar } from '../ui/goalBar';
+import { isNewLesson, openLesson } from '../ui/lessonCard';
 import { openPauseMenu } from '../ui/pauseMenu';
 import type { MenuHandle } from '../ui/uiLayer';
 import { WorldLabels } from '../ui/worldLabels';
@@ -41,6 +42,9 @@ type Moment =
   | 'crashed'
   /** The planet is right ahead. */
   | 'arrived';
+
+/** The picture comes first, and then the words. */
+const FIRST_LESSON_MS = 1100;
 
 /** The way from the star map to a planet, through everything that floats out there. */
 export class FlightScene extends BaseScene {
@@ -130,6 +134,20 @@ export class FlightScene extends BaseScene {
     this.reveal();
     // Somebody may have gone to another window while the rocks were being painted.
     if (!document.hasFocus()) pauseWhenAway();
+    if (isNewLesson(this.app, 'flight')) this.time.delayedCall(FIRST_LESSON_MS, () => this.explain());
+  }
+
+  /** The very first flight. Nothing moves until you know how to steer. */
+  private explain(): void {
+    if (this.pauseMenu?.isOpen || this.card || this.app.curtain.isBusy) return;
+    const { x, y } = this.picture.ship;
+    this.sounds.rest(this.run);
+    this.app.keys.releaseAll();
+    this.scene.pause();
+    this.pauseMenu = openLesson(this.app, 'flight', { x, y, radius: 80 }, undefined, () => {
+      this.softStart.begin();
+      this.scene.resume();
+    });
   }
 
   override update(_time: number, delta: number): void {

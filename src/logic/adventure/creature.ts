@@ -42,3 +42,20 @@ export interface Creature {
   /** Back to where it lives. */
   reset(): void;
 }
+
+/** What a creature does while it is after you. */
+const HUNTING: ReadonlySet<string> = new Set([
+  'toddling',
+  'swelling',
+  'bursting',
+  'warning',
+  'leaping',
+  'aiming',
+  'diving',
+  'sliding',
+  'curling',
+  'rolling',
+  'lunging',
+]);
+
+export const isHunting = ({ mood }: Creature): boolean => HUNTING.has(mood);

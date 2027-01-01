@@ -30,11 +30,12 @@ interface FarRole {
 const HORIZONS: Readonly<Record<Planet['terrain'], { air: string; share: number; roles: readonly FarRole[] }>> = {
   twilight: {
     air: '#c06a5e',
-    share: 0.56,
+    share: 0.68,
     roles: [
-      { who: 'crawler', ridge: 1, at: 0.24, size: 1.05, habit: 'leaps' },
-      { who: 'crawler', ridge: 2, at: 0.5, size: 1.35, habit: 'leaps' },
-      { who: 'crawler', ridge: 1, at: 0.72, size: 0.95, habit: 'leaps' },
+      { who: 'wishling', ridge: 1, at: 0.2, size: 1.45, range: 90, tempo: 0.28 },
+      { who: 'wishling', ridge: 1, at: 0.235, size: 0.8, range: 90, tempo: 0.36 },
+      { who: 'wishling', ridge: 2, at: 0.56, size: 1.5, range: 110, tempo: 0.24 },
+      { who: 'wishling', ridge: 1, at: 0.78, size: 1.3, range: 90, tempo: 0.3 },
     ],
   },
   ice: {

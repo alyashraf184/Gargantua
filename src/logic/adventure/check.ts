@@ -33,6 +33,7 @@ export function findAdventureProblems(
   roofs.forEach((roof) => checkStretch(place, 'a roof', roof));
   winds.forEach((wind) => checkStretch(place, 'a wind', wind));
   creatures.forEach((creature) => checkCreature(place, creature));
+  checkSleepers(place, adventure, planet.targets);
   checkFloes(place, adventure.floes ?? []);
   if (guardian) checkGuardian(place, guardian);
   checkMission(place, mission, guardian !== undefined);
@@ -86,6 +87,21 @@ function checkShard(place: Place, name: string, spot: ShardSpot): void {
 function checkUpdraft({ layout, terrain, say }: Place, { x, width, top }: Updraft): void {
   if (x - width / 2 <= 0 || x + width / 2 >= layout.width) say(`the rising air at x = ${x} is outside the world.`);
   else if (terrain.groundY(x) - top < 200) say(`the rising air at x = ${x} ends too close to the ground.`);
+}
+
+/** Nobody should wake somebody up only because they read a sign or repair a machine. In pixels. */
+const SLEEPS_AWAY_FROM = { machine: 100, target: 60 };
+
+function checkSleepers({ say }: Place, { creatures, mission }: Adventure, targets: Planet['targets']): void {
+  const machines = mission.steps.flatMap((step) => (step.do === 'use' ? [step.at.x] : []));
+  for (const creature of creatures) {
+    if (creature.kind !== 'wishling') continue;
+    const at = creature.sleeps ?? (creature.roams.from + creature.roams.to) / 2;
+    if (at < creature.roams.from || at > creature.roams.to) say(`the wishling at x = ${at} sleeps outside of its own place.`);
+    const isInTheWay = (spots: readonly number[], room: number): boolean => spots.some((x) => Math.abs(x - at) < room);
+    if (isInTheWay(machines, SLEEPS_AWAY_FROM.machine)) say(`the wishling at x = ${at} sleeps in front of a machine.`);
+    if (isInTheWay(targets.map(({ x }) => x), SLEEPS_AWAY_FROM.target)) say(`the wishling at x = ${at} sleeps in front of a discovery.`);
+  }
 }
 
 function checkStorm({ say }: Place, { storm, creatures, mission }: Adventure): void {

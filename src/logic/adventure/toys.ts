@@ -1,38 +1,91 @@
-import { BODY, JET, RIDE, TRAMPOLINE } from '../../config/adventureTuning';
+import { BODY, JET, RIDE, SEED } from '../../config/adventureTuning';
 import { stopAtCeilings, stopAtSides } from '../collisions';
 import type { Terrain } from '../terrain';
 import { throwUp, type Walker, type WalkerBody, type WalkerEvents, type WalkerInput } from '../walker';
-import { Crawler } from './crawler';
 import type { Creature } from './creature';
 import type { AdventureEvent } from './events';
 import { Moth } from './moth';
+import { Wishling } from './wishling';
+
+/** So many flights without touching the ground in between earn a shard. */
+const PRIZE_AT = 2;
 
 /**
- * What you can do with a creature that only sees stars: jump on it! A crawler is a
- * trampoline, and a moth wakes up below you and carries you away. Whoever goes from
- * one to the next without touching the ground makes a chain.
+ * What a pulse is good for, besides being safe. The seeds of a wishling hang in the air, and
+ * whoever catches one floats away with it. And where moths are dizzy, one of them wakes up below
+ * you and carries you. Whoever goes from one to the next without touching the ground wins a prize.
  */
 export class Toys {
-  /** Bounces and rides since the boots last touched the ground. */
+  /** Flights since the boots last touched the ground. */
   chain = 0;
   /** True as soon as somebody has found out how it works. */
   private isKnown = false;
   private moth: Moth | undefined;
   private rideLeft = 0;
+  /** Seconds since a seed was caught, or undefined without one. */
+  private seedAge: number | undefined;
+  /** Seconds until the hands are free for the next one. */
+  private handsBusyFor = 0;
 
   constructor(
     private readonly creatures: readonly Creature[],
     private readonly terrain: Terrain,
     private readonly tell: (event: AdventureEvent) => void,
+    /** Not every moth is strong enough for somebody in a heavy suit. */
+    private readonly hasStrongMoths: boolean,
   ) {}
 
+  /** Somebody else does the flying. */
   get isRiding(): boolean {
     return this.moth !== undefined;
   }
 
+  /** True while the explorer hangs on a seed. */
+  get isFloating(): boolean {
+    return this.seedAge !== undefined;
+  }
+
+  /** How long the seed will still carry, from 1 to 0. */
+  get seedLeft(): number {
+    return this.seedAge === undefined ? 0 : Math.max(0, 1 - this.seedAge / SEED.seconds);
+  }
+
   /** Should an arrow show that this creature is worth a jump? */
   invites(creature: Creature): boolean {
-    return !this.isKnown && creature.stunnedFor > 0;
+    const isToy = creature instanceof Wishling || (this.hasStrongMoths && creature instanceof Moth);
+    return !this.isKnown && isToy && creature.stunnedFor > 0;
+  }
+
+  /** Is there a seed right here that somebody in the air could catch? */
+  hasSeedAt({ x, y }: { x: number; y: number }): boolean {
+    return this.creatures.some((it) => it instanceof Wishling && it.hasSeedsInTheAir && isInSeeds(it, this.terrain, x, y));
+  }
+
+  /**
+   * Hanging on a seed is like falling very slowly. So the usual rules for walls, ground and
+   * platforms go on, and only the speed is different. Call it before the explorer moves.
+   */
+  float(walker: Walker, input: WalkerInput, body: WalkerBody, seconds: number): void {
+    this.handsBusyFor = Math.max(0, this.handsBusyFor - seconds);
+    if (this.seedAge === undefined) return;
+    this.seedAge += seconds;
+    // Another jump lets go of it, with a last small hop.
+    if (input.jump && this.seedAge > SEED.holdsFor) {
+      throwUp(walker, SEED.hopSpeed);
+      this.seedAge = undefined;
+      this.handsBusyFor = SEED.nextAfter;
+      return;
+    }
+    const isOver = this.seedAge >= SEED.seconds || walker.standingOn !== null || this.terrain.carries(walker) || input.dives === true;
+    if (isOver) {
+      this.seedAge = undefined;
+      return;
+    }
+    const isRising = this.seedAge < SEED.risesFor && walker.y > JET.ceiling;
+    const change = SEED.power * seconds;
+    // The walker adds the pull of the planet in every tick. So we take it away here.
+    walker.vy = toward(walker.vy, isRising ? -SEED.up : SEED.sinks, change * 2) - body.gravity * seconds;
+    walker.vx = toward(walker.vx, input.direction === 0 ? walker.facing * SEED.drifts : input.direction * SEED.across, change);
   }
 
   /** The moth does the work, so nobody walks or falls. Call it only during a ride. */
@@ -61,9 +114,13 @@ export class Toys {
     return { jumped: false, landingSpeed: 0 };
   }
 
-  /** Call after every tick of the explorer. In Reality View there are no creatures to play with. */
-  step(walker: Walker, body: WalkerBody, isHonest: boolean): void {
-    if (this.isRiding) {
+  /**
+   * Call after every tick of the explorer. In Reality View there are no creatures to play with.
+   *
+   * @param wantsSeed true in the tick in which the jump key was pressed
+   */
+  step(walker: Walker, wantsSeed: boolean, isHonest: boolean): void {
+    if (this.isRiding || this.isFloating) {
       if (isHonest) this.letGo();
       return;
     }
@@ -71,34 +128,33 @@ export class Toys {
       this.chain = 0;
       return;
     }
-    if (isHonest || walker.vy <= 0) return;
-    const toy = this.creatures.find((it) => it.stunnedFor > 0 && isLandingOn(it, walker));
-    if (toy instanceof Crawler) this.bounce(toy, walker, body);
-    else if (toy instanceof Moth) this.mount(toy, walker);
+    if (isHonest) return;
+    // Nobody is carried away by accident. You have to reach for a seed.
+    if (wantsSeed && walker.coyote === 0 && this.handsBusyFor === 0 && this.hasSeedAt(walker)) {
+      this.seedAge = 0;
+      // From here on, it does not matter whether the key is still held.
+      walker.jumpedFrom = -Infinity;
+      this.link(walker, 'float');
+      return;
+    }
+    if (!this.hasStrongMoths || walker.vy <= 0) return;
+    const moth = this.creatures.find((it): it is Moth => it instanceof Moth && it.stunnedFor > 0 && isLandingOn(it, walker));
+    if (moth) this.mount(moth, walker);
   }
 
-  /** The ride is over, wherever that is. The moth flies home. */
+  /** The flight is over, wherever that is. The moth flies home, and the seed goes on alone. */
   letGo(): void {
     this.moth?.letGo();
     this.moth = undefined;
+    this.seedAge = undefined;
   }
 
   /** The creatures go home by themselves. */
   reset(): void {
     this.moth = undefined;
+    this.seedAge = undefined;
+    this.handsBusyFor = 0;
     this.chain = 0;
-  }
-
-  private bounce(crawler: Crawler, walker: Walker, body: WalkerBody): void {
-    const { lowest, higher, highest, slips, slipsMore, slipsMost } = TRAMPOLINE;
-    const wanted = Math.min(highest, lowest + higher * this.chain);
-    // Nobody is thrown out of the top of the picture.
-    const height = Math.max(BODY.height, Math.min(wanted, walker.y - JET.ceiling));
-    throwUp(walker, Math.sqrt(2 * body.gravity * height));
-    // Like wet soap: it slips away to the other side. So every bounce needs a new aim.
-    const away = walker.x < crawler.middle ? 1 : -1;
-    crawler.bounce(away * Math.min(slipsMost, slips + slipsMore * this.chain));
-    this.link(walker, 'bounce');
   }
 
   private mount(moth: Moth, walker: Walker): void {
@@ -109,22 +165,25 @@ export class Toys {
     this.link(walker, 'ride');
   }
 
-  private link({ x, y }: Walker, what: 'bounce' | 'ride'): void {
+  private link({ x, y }: Walker, what: 'float' | 'ride'): void {
     this.isKnown = true;
     this.chain++;
     this.tell({ kind: 'toy', what, chain: this.chain, x, y });
-    if (this.chain === TRAMPOLINE.prizeAt) this.tell({ kind: 'toy', what: 'prize', chain: this.chain, x, y });
+    if (this.chain === PRIZE_AT) this.tell({ kind: 'toy', what: 'prize', chain: this.chain, x, y });
   }
 }
 
 const toward = (now: number, goal: number, change: number): number =>
   now < goal ? Math.min(goal, now + change) : Math.max(goal, now - change);
 
+/** The seeds rise above a wishling like the water of a slow fountain. */
+function isInSeeds(wishling: Wishling, terrain: Terrain, x: number, y: number): boolean {
+  const above = terrain.groundY(wishling.x) - y;
+  return Math.abs(x - wishling.x) < SEED.reach && above > SEED.lowest && above < SEED.highest;
+}
+
 /** Do the falling boots touch the upper side of this creature? */
 function isLandingOn(creature: Creature, { x, y }: Walker): boolean {
-  const isLong = creature instanceof Crawler;
-  const middle = isLong ? creature.middle : creature.x;
-  const reach = isLong ? TRAMPOLINE.reach : RIDE.reach;
   const depth = y - (creature.y - creature.size * 0.8);
-  return Math.abs(x - middle) <= reach && depth >= 0 && depth <= TRAMPOLINE.depth;
+  return Math.abs(x - creature.x) <= RIDE.reach && depth >= 0 && depth <= BODY.height * 0.55;
 }

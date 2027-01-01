@@ -37,6 +37,25 @@
   }
 }
 
+/* The logbook grows out of the small book in the hands. */
+.window--unfolds {
+  animation: window-unfolds 0.52s var(--glide);
+}
+
+@keyframes window-unfolds {
+  from {
+    opacity: 0;
+    transform: translate(var(--hands-x), var(--hands-y)) scale(0.03, 0.02) rotate(-14deg);
+  }
+  35% {
+    opacity: 1;
+  }
+}
+
+.is-leaving .window--unfolds {
+  transform: translate(var(--hands-x), var(--hands-y)) scale(0.03, 0.02) rotate(-8deg);
+}
+
 /* What is inside comes a moment later, one part after the other. */
 .window > :not(.agate-corner) {
   animation: rise 0.42s var(--glide) backwards;

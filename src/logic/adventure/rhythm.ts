@@ -29,10 +29,18 @@ export class Rhythm {
     this.left = plan.first;
   }
 
-  /** @returns the new stage, at the moment when it changes. */
-  step(seconds: number): Stage | undefined {
+  /** Its time has come, but it lets somebody else finish first. */
+  get isDue(): boolean {
+    return this.stage === 'quiet' && this.left <= 0;
+  }
+
+  /**
+   * @param mayBegin false if the next warning has to wait, because something else is going on
+   * @returns the new stage, at the moment when it changes.
+   */
+  step(seconds: number, mayBegin = true): Stage | undefined {
     this.left -= seconds;
-    if (this.left > 0) return undefined;
+    if (this.left > 0 || (this.stage === 'quiet' && !mayBegin)) return undefined;
     if (this.stage === 'quiet') this.enter('warning', this.times.warningSeconds);
     else if (this.stage === 'warning') this.enter('here', this.times.hereSeconds);
     else this.enter('quiet', this.plan.every);

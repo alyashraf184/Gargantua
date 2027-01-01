@@ -34,15 +34,16 @@ export class MoodSigns {
 
   /**
    * @param y the top of the creature's head
-   * @param jumpAt where somebody should jump on it, if anywhere
+   * @param jumpAt where somebody should jump, if anywhere
+   * @param isWorthIt true if there is something to catch. Dizzy creatures are always worth a jump.
    */
-  update(x: number, y: number, time: number, isWarning: boolean, stunnedFor: number, jumpAt?: number): void {
+  update(x: number, y: number, time: number, isWarning: boolean, stunnedFor: number, jumpAt?: number, isWorthIt = stunnedFor > 0): void {
     const isStill = this.kit.isStill();
     const hop = isStill ? 0 : Math.abs(Math.sin(time * 11)) * 5;
     this.sign.setVisible(isWarning).setPosition(x, y - 26 - hop);
     // It drops down and bounces back up, just like you should.
     const bounce = isStill ? 0 : Math.abs(Math.sin(time * 5)) * 16;
-    this.arrow.setVisible(jumpAt !== undefined && stunnedFor > 0).setPosition(jumpAt ?? x, y - 42 - bounce);
+    this.arrow.setVisible(jumpAt !== undefined && isWorthIt).setPosition(jumpAt ?? x, y - 42 - bounce);
     this.stars.forEach((star, i) => {
       const angle = (isStill ? 0 : time * 4.2) + (i / STARS) * Math.PI * 2;
       star
@@ -51,6 +52,10 @@ export class MoodSigns {
         // They fade in the last half second: it is about to wake up.
         .setAlpha(Math.min(1, stunnedFor * 2));
     });
+  }
+
+  hide(): void {
+    for (const image of [...this.stars, this.sign, this.arrow]) image.setVisible(false);
   }
 }
 

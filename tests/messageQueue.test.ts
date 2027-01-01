@@ -33,6 +33,21 @@ describe('messages', () => {
     expect(shown()).toEqual(['Pretty.']);
   });
 
+  it('keep the world peaceful from the moment of a find until somebody has read about it', () => {
+    const { queue, add, shown } = setUp();
+    expect(queue.isWorthReading).toBe(false);
+    add('find', 'A crystal', { isAnswer: true });
+    // A danger from before may still hold it back. But nothing new may begin.
+    queue.update(0.1, DANGER);
+    expect(shown()).toEqual([]);
+    expect(queue.isWorthReading).toBe(true);
+    queue.update(0.1, QUIET);
+    expect(shown()).toEqual(['A crystal']);
+    expect(queue.isWorthReading).toBe(true);
+    queue.update(4, QUIET);
+    expect(queue.isWorthReading).toBe(false);
+  });
+
   it('let Lima wait until somebody has read about a find, but not if she answers a mission', () => {
     const { queue, add, shown } = setUp();
     add('lima', 'Hello?');

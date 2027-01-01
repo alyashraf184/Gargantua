@@ -49,8 +49,8 @@ export type AdventureEvent =
   /** A geyser gets ready, goes off, or throws the explorer into the air. */
   | { kind: 'geyser'; what: 'bubbles' | 'sprays' | 'throws'; x: number }
   | { kind: 'guardian'; what: GuardianNews; x: number }
-  /** Somebody plays with a dizzy creature. A long chain wins a prize. */
-  | { kind: 'toy'; what: 'bounce' | 'ride' | 'prize'; chain: number; x: number; y: number }
+  /** Somebody catches a seed, or sits on a moth. Two of these in a row win a prize. */
+  | { kind: 'toy'; what: 'float' | 'ride' | 'prize'; chain: number; x: number; y: number }
   /** A shard falls out of the sky, touches the ground, or is caught. */
   | { kind: 'meteor'; what: 'falls' | 'lands' | 'caught'; count: number; x: number; y: number }
   | { kind: 'mission'; news: MissionNews };

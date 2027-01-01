@@ -79,6 +79,7 @@ async function openInChrome(
   // another window steers the robot, too. That has really happened.
   await page.addInitScript(() => Object.defineProperty(navigator, 'getGamepads', { value: () => [] }));
   const crossedWords = await watchWords(page);
+  await page.addInitScript(readLessons, LESSON_MS);
   await prepare(page);
   if (MODE === 'pictures') await takePictures(page, path.resolve('playtest-output/pictures', name));
   await page.goto(url);
@@ -91,6 +92,26 @@ async function openInChrome(
       await stop();
     },
   };
+}
+
+/** So long does the robot need to read one of the short lessons. */
+const LESSON_MS = 900;
+
+/**
+ * The first time with everything, the game stops and explains it. Nobody tells the robot when
+ * that happens. So something in the page reads every lesson for it, and then goes on.
+ *
+ * It runs inside of the page, so it cannot use anything from outside of this function.
+ */
+function readLessons(readMs: number): void {
+  const known = new WeakMap<Element, number>();
+  setInterval(() => {
+    const lesson = document.querySelector('.lesson:not(.is-leaving)');
+    if (!lesson) return;
+    const since = known.get(lesson) ?? performance.now();
+    known.set(lesson, since);
+    if (performance.now() - since > readMs) lesson.querySelector<HTMLElement>('.lesson__go')?.click();
+  }, 100);
 }
 
 /**

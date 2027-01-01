@@ -30,6 +30,12 @@ export async function click(target: Locator): Promise<void> {
   await target.click();
 }
 
+/** The map may have something to explain. That comes a moment after the map itself. */
+export async function waitForLessons(page: Page): Promise<void> {
+  await wait(3.2);
+  await page.locator('.lesson').waitFor({ state: 'detached', timeout: 5000 });
+}
+
 /** Flips the switch for calm mode in the settings, which are open already. */
 export async function flipCalmMode(page: Page): Promise<void> {
   const calmMode = page.getByRole('switch', { name: 'Calm mode' });

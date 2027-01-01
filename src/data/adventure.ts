@@ -28,9 +28,11 @@ export interface ShardSpot extends Spot {
 /** Something alive. Nobody has found life out there, so we made up all of them. */
 export type CreaturePlace =
   | {
-      kind: 'crawler';
+      kind: 'wishling';
       /** It never leaves this stretch of ground. */
       roams: Stretch;
+      /** Where it sleeps, if that is not the middle. Nobody wants to wake it up by reading something. */
+      sleeps?: number;
     }
   | { kind: 'moth'; x: number; y: number }
   /** It strolls on this stretch of flat ground, and slides along it. */
@@ -187,6 +189,9 @@ export type MachineLook =
   | 'wind-meter';
 
 /** Things to find and pick up. */
+/** Work with the wrench, pull a heavy lever or turn something, or read it with the scanner. */
+export type HandsOn = 'repair' | 'pull' | 'read';
+
 export type ItemLook = 'power-cell' | 'mirror' | 'cooling-cell' | 'blade' | 'lamp' | 'foil' | 'bell' | 'horn' | 'cup';
 
 /**
@@ -228,6 +233,8 @@ export type MissionStep = {
       seconds: number;
       /** What the key does here, such as "Hold to repair". */
       hint: string;
+      /** What the hands do with it. They repair it if this is left out. */
+      hands?: HandsOn;
     }
   | { do: 'collect'; look: ItemLook; spots: readonly Spot[]; way?: ItemWay }
   | {
@@ -290,8 +297,8 @@ export interface Adventure {
   mission: Mission;
   shards: readonly ShardSpot[];
   creatures: readonly CreaturePlace[];
-  /** Dizzy creatures can be jumped on here. */
-  hasToys?: true;
+  /** The moths here are so strong that a dizzy one can carry you. */
+  hasStrongMoths?: true;
   /** Imagined platforms. They hold you, but not while Reality View is on. */
   phantoms: readonly Ledge[];
   phantomWalls: readonly PhantomWall[];

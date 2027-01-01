@@ -13,7 +13,7 @@ export const trappist1hAdventure: Adventure = {
         do: 'collect',
         look: 'mirror',
         spots: [{ x: 1015, y: 640 }, { x: 3910, y: 400 }, { x: 5972, y: 800 }],
-        way: { is: 'turned', seconds: 0.7, hint: 'Hold to turn the mirror' },
+        way: { is: 'turned', seconds: 1, hint: 'Hold to turn the mirror' },
         text: 'Turn the 3 mirrors to the star',
         radio:
           'Step on the geyser when it bubbles!',
@@ -22,7 +22,8 @@ export const trappist1hAdventure: Adventure = {
         do: 'use',
         look: 'telescope',
         at: { x: 6720 },
-        seconds: 1.2,
+        hands: 'pull',
+        seconds: 1.6,
         hint: 'Hold to look through it',
         text: 'Look through the telescope',
         radio: 'The telescope is all the way to the right.',

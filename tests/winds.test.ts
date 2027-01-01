@@ -238,6 +238,11 @@ describe('learning by doing', () => {
     leaped: false,
     glided: false,
     steppedIntoDream: false,
+    tookShard: false,
+    tookItem: false,
+    scanned: false,
+    hadTea: false,
+    floated: false,
   };
 
   it('notices the first ride on a gust, but not an ordinary jump', () => {

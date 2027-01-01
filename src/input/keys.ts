@@ -83,6 +83,11 @@ export class Keys {
     return this.fresh.delete(action);
   }
 
+  /** As if somebody had just pressed a key for it. A window may have used the real one. */
+  press(action: Action): void {
+    this.fresh.add(action);
+  }
+
   releaseAll(): void {
     this.held.clear();
     this.fresh.clear();

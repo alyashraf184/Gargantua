@@ -9,7 +9,7 @@ import type { WorldLabel } from '../ui/worldLabels';
 import { canSee, onScreen } from '../view';
 
 const CREATURES: Readonly<Record<CreatureKind, string>> = {
-  crawler: 'Dust crawler',
+  wishling: 'Wishling',
   moth: 'Lamp moth',
   skater: 'Curling skater',
   leaper: 'Lava leaper',

@@ -9,6 +9,7 @@ import type { Scans } from '../logic/progress';
 import { findNearby, targetY, type Nearby } from '../logic/nearby';
 import { heightOf, type Usable } from '../logic/adventure/missionRun';
 import { Beacons } from './beacons';
+import { ScanLight } from './scanLight';
 import { ScanRing } from './scanRing';
 
 const SHIP_ID = 'ship';
@@ -34,6 +35,7 @@ export class Scanning {
   private readonly hold = new HoldToAct<string>(SCAN.emptySeconds);
   private readonly ring: ScanRing;
   private readonly beacons: Beacons;
+  private readonly light: ScanLight;
 
   constructor(
     private readonly kit: ArtKit,
@@ -55,6 +57,7 @@ export class Scanning {
     if (camp) this.views.set(CAMP_ID, { ring: ringInWorld(camp.x, campY - 22, 62) });
 
     this.ring = new ScanRing(kit);
+    this.light = new ScanLight(kit);
     this.beacons = new Beacons(kit, [
       { id: SHIP_ID, x: shipX, y: shipY - 60 },
       ...(camp ? [{ id: CAMP_ID, x: camp.x + CAMP_SIGN.x, y: campY + CAMP_SIGN.y }] : []),
@@ -152,6 +155,10 @@ export class Scanning {
     this.audio.setLoop('scan', isPaused ? 0 : this.progress);
     this.beacons.update(moment, (id) => id !== near && isWanted(id));
     const shown = near === undefined ? undefined : this.spotOf(near, moment);
+    const { nearby } = this;
+    const isReadable = nearby?.kind === 'target' || (nearby?.kind === 'machine' && nearby.machine.hands === 'read');
+    const isReading = isReadable && this.progress > 0 && !isPaused;
+    this.light.update(moment, isReading ? shown : undefined);
     this.ring.update(moment.seconds, moment.time, shown, this.progress);
   }
 

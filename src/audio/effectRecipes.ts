@@ -81,6 +81,28 @@ export const RECIPES: Readonly<Record<Sound, Recipe>> = {
     voice.tone({ frequency: frequency * 2.32, gain: 0.12, envelope: { attack: 0.002, release: 0.04 } });
   },
 
+  /** A wrench on metal: a short knock, and a small ring that fits the music. */
+  tap(begin, { ladder }) {
+    const voice = begin({ dry: 0.85, wet: 0.25 });
+    const note = frequencyOfKey(stepOf(ladder, between(0.25, 0.6)));
+    thump(voice, { frequency: between(170, 200), gain: 0.35 }, 0.07);
+    voice.hiss({ color: 'white', filter: { type: 'bandpass', frequency: between(2300, 2900), q: 3 }, gain: 0.5, envelope: { attack: 0.001, release: 0.03 } });
+    voice.tone({ type: 'triangle', frequency: note * 2, gain: 0.2, envelope: { attack: 0.002, release: 0.14 } });
+    voice.tone({ frequency: note * 5.4 > 7000 ? note * 2.7 : note * 5.4, gain: 0.05, envelope: { attack: 0.001, release: 0.07 } });
+  },
+
+  /** Air escapes softly, and a small door falls shut. */
+  hatch(begin) {
+    const voice = begin({ dry: 0.85, wet: 0.3 });
+    voice.hiss({
+      color: 'pink',
+      filter: { type: 'bandpass', frequency: 1500, q: 0.8, glideTo: 420 },
+      gain: 0.9,
+      envelope: { attack: 0.04, hold: 0.1, release: 0.3 },
+    });
+    thump(voice, { frequency: 104, gain: 0.55, delay: 0.38 }, 0.16);
+  },
+
   /** Two small clicks of an old camera, and the picture is yours. */
   shutter(begin, { ladder }) {
     const voice = begin({ dry: 0.9, wet: 0.15 });

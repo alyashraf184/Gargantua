@@ -17,7 +17,7 @@ import { flightShardsFound, SHARDS_PER_FLIGHT } from '../logic/flight/saved';
 import { layoutSystem, quietSpot, type SystemSpot } from '../logic/starMapLayout';
 import { lightsOn, mapGoal } from '../logic/goal';
 import type { Point } from '../logic/lens';
-import { isOpen, isTripOver } from '../logic/trip';
+import { isOpen, isTripOver, nextStop } from '../logic/trip';
 import { bonusPages } from '../space/bonusPage';
 import { addDeepField, DeepFieldView } from '../space/deepField';
 import { MapMenu, SIGNAL_WIDTH, type MapAdventure } from '../space/mapMenu';
@@ -32,6 +32,7 @@ import { Trail } from '../space/trail';
 import '../styles/star-map.css';
 import '../styles/briefing.css';
 import { GoalBar } from '../ui/goalBar';
+import { isNewLesson, openLesson, spotOf } from '../ui/lessonCard';
 import { openLogbook } from '../ui/logbook';
 import { openSettings } from '../ui/settingsWindow';
 import { openWorkshop } from '../ui/workshop';
@@ -49,6 +50,8 @@ const SKY_FOLLOWS = 0.35;
 const LEAVES = { stretch: 34, from: 0.2, full: 1.1, next: 0.74, speed: 1500 };
 
 /** Pick where to go. Everything here is built from data/planets. */
+/** The map has to be there first, and then somebody explains it. In seconds. */
+const EXPLAINS_AFTER = 2.2;
 
 export class StarMapScene extends BaseScene {
   private view = new DeepFieldView();
@@ -194,6 +197,19 @@ export class StarMapScene extends BaseScene {
     this.update(0, 0);
     // Whoever comes back sees the planet again first, and then everything around it.
     this.reveal(cameFrom ? this.eye.toScreen(home) : undefined);
+    this.time.delayedCall(EXPLAINS_AFTER * 1000, () => this.explain(placeOf(nextStop(PLANETS, save, this.isCalm))));
+  }
+
+  /** The first time here, and the first time that there is enough for something new. */
+  private explain(next: { x: number; y: number; size: number } | undefined): void {
+    const { app, map } = this;
+    if (app.curtain.isBusy || app.ui.openMenus > 1 || this.leavingFor !== undefined) return;
+    const isNew = lightsOn(PLANETS, app.save, this.isCalm).size === 0;
+    if (isNew && next && isNewLesson(app, 'map')) {
+      openLesson(app, 'map', { ...this.eye.toScreen(next), radius: next.size * this.eye.closeness * 2.1 });
+    } else if (!this.isCalm && this.adventure.purse().canBuild && isNewLesson(app, 'workshop')) {
+      openLesson(app, 'workshop', spotOf(map.workshopButton));
+    }
   }
 
   override update(_time: number, delta: number): void {

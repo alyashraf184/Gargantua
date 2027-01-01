@@ -3,11 +3,13 @@ import { WIND } from '../config/adventureTuning';
 import { ARRIVAL, CAMERA, COMFORT, DISCOVERY, GLIDE, LAST_MOMENT_SECONDS, MOVE, REALITY, SHIP, SWIM, TEA, VIEW } from '../config/tuning';
 import { adventureOf } from '../data/adventures';
 import { PLANETS, planetById } from '../data/planets';
+import { lessonId, LESSONS, type LessonId } from '../data/lessons';
 import { scarfOf } from '../data/scarves';
 import { MESSAGES, messageOf } from '../data/story';
 import type { Hazard, ScanTarget } from '../data/types';
 import { suitWith } from '../art/astronaut';
-import type { ArtKit, Moment, WorldArt } from '../art/kit';
+import type { HandsOn } from '../data/adventure';
+import type { ArtKit, Handling, Moment, WorldArt } from '../art/kit';
 import { Pictures } from '../art/pictures';
 import { CREATE_WORLD } from '../art/worlds';
 import { LightPathArt } from '../art/lightPathArt';
@@ -17,6 +19,7 @@ import { enduranceIn } from '../logic/adventure/gear';
 import { learnFrom } from '../logic/adventure/learning';
 import { placeAt, type Place } from '../logic/comfort';
 import { jumpHeight } from '../logic/gravity';
+import { Teacher, wallAhead } from '../logic/lessons';
 import { moodOf } from '../logic/mood';
 import { isAtStep, targetY } from '../logic/nearby';
 import { countAllFound, countFound, isPlanetComplete } from '../logic/progress';
@@ -29,7 +32,7 @@ import { bonusPages } from '../space/bonusPage';
 import { limaPages } from '../space/limaPage';
 import { CameraRig } from '../surface/cameraRig';
 import { Explorer } from '../surface/explorer';
-import { ExplorerView, type FigureNews } from '../surface/explorerView';
+import { ExplorerView, type Doing, type FigureNews } from '../surface/explorerView';
 import { honestLabels, hushFor } from '../surface/honestLabels';
 import { InnerLife } from '../surface/innerLife';
 import { LimaCall } from '../surface/limaCall';
@@ -47,6 +50,7 @@ import { Suit } from '../surface/suit';
 import { NO_KEYS, TeaTime } from '../surface/teaTime';
 import { Surroundings } from '../surface/surroundings';
 import { DiscoveryBanner } from '../ui/discovery';
+import { openLesson } from '../ui/lessonCard';
 import { openLogbook } from '../ui/logbook';
 import { openPauseMenu, type PauseActions } from '../ui/pauseMenu';
 import { showPlanetTitle } from '../ui/planetTitle';
@@ -54,6 +58,8 @@ import { openScanCard } from '../ui/scanCard';
 import { SurfaceHud } from '../ui/surfaceHud';
 import { hideToast, showToast } from '../ui/toast';
 import type { Pointer } from '../ui/goalArrow';
+import type { MenuHandle } from '../ui/uiLayer';
+import { unfoldFrom } from '../ui/window';
 import { WorldLabels } from '../ui/worldLabels';
 import { onScreen } from '../view';
 import { BaseScene, SCENES } from './baseScene';
@@ -81,7 +87,7 @@ const FEW_SPARKS = 9;
 
 /** What the ship says after it had to bring you back. */
 const WHAT_HAPPENED: Readonly<Record<Harm, string>> = {
-  crawler: 'That crawler was quick.',
+  wishling: 'That was a very prickly hug.',
   moth: 'The moth really loved your light.',
   skater: 'That skater had a lot of speed.',
   leaper: 'That one jumped higher than you thought.',
@@ -120,7 +126,18 @@ const NOTHING_YET: Readonly<Practice> = {
   leaped: false,
   glided: false,
   steppedIntoDream: false,
+  tookShard: false,
+  tookItem: false,
+  scanned: false,
+  hadTea: false,
+  floated: false,
 };
+/** Below this level of the suit, somebody explains what the new bar means. */
+const UNEASY_BELOW = 0.72;
+/** What the key of a lesson does in the game. */
+const LESSON_KEYS: Readonly<Partial<Record<LessonId, 'reality' | 'pulse'>>> = Object.fromEntries(
+  Object.entries(LESSONS).flatMap(([id, lesson]) => ('press' in lesson ? [[id, lesson.press.key === 'R' ? 'reality' : 'pulse']] : [])),
+);
 /** The edges of the picture begin to glow below this level of the suit. */
 const GLOWS_BELOW = 0.6;
 /** With one heart left, they glow a little all the time. */
@@ -170,6 +187,8 @@ export class SurfaceScene extends BaseScene {
   private practice: Practice = NOTHING_YET;
   private pacer = new PromptPacer();
   private discovery!: DiscoveryBanner;
+  /** Explains every new thing once. */
+  private teacher!: Teacher;
   /** Everything that wants to say something waits here for its turn. */
   private messages = new MessageQueue();
   /** The newest find, for the key that opens its card. */
@@ -185,6 +204,10 @@ export class SurfaceScene extends BaseScene {
   private sinceSwitch = Infinity;
   /** The key was pressed again before the picture was ready for it. */
   private wantsSwitch = false;
+  /** A window was open in the last frame. */
+  /** The logbook is open, and the explorer holds it, too. */
+  private isBookOpen = false;
+  private wasWaiting = false;
 
   constructor() {
     super(SCENES.surface);
@@ -214,6 +237,11 @@ export class SurfaceScene extends BaseScene {
       this.practice = { ...NOTHING_YET };
       this.pacer = new PromptPacer();
     }
+    // Some things are remembered for longer than one evening.
+    this.practice.scanned ||= save.scans.size > 0;
+    this.practice.tookShard ||= save.shards.size > 0;
+    this.practice.hadTea ||= [...save.steps].some((step) => step.endsWith('/tea'));
+    this.teacher = new Teacher((id) => save.steps.has(lessonId(id)));
     // Somebody who only changed a setting has seen the arrival already.
     const isArriving = startX === undefined;
     this.messages = new MessageQueue();
@@ -223,6 +251,7 @@ export class SurfaceScene extends BaseScene {
     this.hasWarnedAboutSaving = false;
     this.sinceSwitch = Infinity;
     this.wantsSwitch = false;
+    this.wasWaiting = false;
 
     this.world = CREATE_WORLD[planet.terrain](this.kit);
     this.surroundings = new Surroundings(this.kit, audio);
@@ -264,7 +293,11 @@ export class SurfaceScene extends BaseScene {
     this.sky =
       grandSky &&
       new SkyWatch(this.kit, grandSky, this.world, this.rig, this.app, this.quest?.run, (text) => this.inner.think(text), isArriving);
-    if (isArriving && !isStill()) this.rig.arriveFrom(ARRIVAL.height, ARRIVAL.seconds);
+    if (isArriving && !isStill()) {
+      this.rig.arriveFrom(ARRIVAL.height, ARRIVAL.seconds);
+      this.figure.climbOut(planet.layout.shipX, ARRIVAL.seconds - ARRIVAL.hatchBefore);
+      this.time.delayedCall((ARRIVAL.seconds - ARRIVAL.hatchBefore) * 1000, () => audio.play('hatch'));
+    }
 
     this.tellMusic();
     audio.setAmbience(planet.terrain);
@@ -304,12 +337,54 @@ export class SurfaceScene extends BaseScene {
     const seconds = this.secondsOf(delta);
     const isWaiting = this.app.ui.isMenuOpen || this.isAway;
     if (!isWaiting) this.followCalmMode();
+    // Whoever has just read something first has to find themselves again.
+    if (this.wasWaiting && !isWaiting) this.quest?.run.resume();
+    this.wasWaiting = isWaiting;
     this.inner.update(seconds, isWaiting || this.tea.isOn || this.isBusy());
     this.hideBoxes();
     this.hintAtPhotos();
     const did = isWaiting ? undefined : this.play(seconds);
+    if (isWaiting && !this.isAway) this.figure.wait(seconds, this.isBookOpen);
+    if (!isWaiting) this.teach(seconds);
     this.tellMusic();
-    this.draw(seconds, did === 'step', isWaiting);
+    this.draw(seconds, did, isWaiting);
+  }
+
+  /** Is there something here that nobody has explained yet? Then the world stands still for a moment. */
+  private teach(seconds: number): void {
+    const { quest, explorer, messages, practice, rig } = this;
+    if (this.isAway || this.isListening || this.app.ui.isMenuOpen) return;
+    const isBusy = messages.isShowing || this.titleSeconds > 0 || this.tea.isOn || this.scanning.progress > 0;
+    const mayDisturb = practice.walked && !isBusy && !(this.sky?.isHushed ?? false);
+    const { kind } = this.kit.planet.hazard;
+    const isUneasy = this.suit.place === 'harsh' && this.suit.level < UNEASY_BELOW;
+    const lesson = this.teacher.next(
+      seconds,
+      {
+        walker: explorer.walker,
+        terrain: this.kit.terrain,
+        run: quest?.run,
+        isHonest: this.kit.stage.isRealityOn,
+        isSwimming: explorer.isSwimming,
+        isFlying: explorer.isFlying,
+        weather: isUneasy ? kind : undefined,
+        shimmers: this.lightHere === 'shimmers',
+        hasBeenHurt: quest?.wasHurt ?? false,
+        isTired: quest?.isTired ?? false,
+        hasWokenStone: quest?.hasWokenStone ?? false,
+      },
+      mayDisturb,
+    );
+    if (!lesson) return;
+    const { at = { x: explorer.walker.x, y: explorer.walker.y - 24 }, radius = 90 } = lesson;
+    const { scrollX, scrollY, wide: back } = rig;
+    const spot = onScreen({ scrollX, scrollY, back }, at.x, at.y);
+    const inPicture = {
+      x: Phaser.Math.Clamp(spot.x, 90, VIEW.width - 90),
+      y: Phaser.Math.Clamp(spot.y, 90, VIEW.height - 90),
+      radius: radius / (1 + back),
+    };
+    openLesson(this.app, lesson.id, inPicture, () => this.app.keys.press(LESSON_KEYS[lesson.id] ?? 'skip'));
   }
 
   /** While somebody sits and looks, or while a planet crosses the star, the picture belongs to the sky. */
@@ -379,15 +454,21 @@ export class SurfaceScene extends BaseScene {
     const { walker } = explorer;
 
     const { tea } = this;
+    if (quest) {
+      quest.run.isTimeStill = this.isBusyWithHands;
+      quest.run.isReading = this.messages.isWorthReading;
+    }
     // While you sit, the world goes on. Only your hands are busy.
     const news = explorer.update(seconds, tea.isOn ? NO_KEYS : keys, this.kit.stage.isRealityOn);
     const did = this.figure.update(seconds, news, {
-      isScanning: scanning.progress > 0,
+      isScanning: scanning.progress > 0 && (this.handling ?? 'read') === 'read',
+      ...this.busyHands,
       rest: this.inner.calm,
       tea: tea.isOn ? tea.calm : 0,
       gust: this.gustOnExplorer(),
-      isBlinking: quest?.run.vitals.isSafe,
-      isRiding: quest?.run.toys?.isRiding || explorer.isGliding,
+      isBlinking: quest?.run.vitals.isShaken,
+      isRiding: quest?.run.toys.isRiding || explorer.isGliding,
+      isHanging: quest?.run.toys.isFloating,
     });
     if (news.hasBoarded) {
       audio.play('gate', { strength: 0.7 });
@@ -415,6 +496,10 @@ export class SurfaceScene extends BaseScene {
     practice.jumped ||= news.jumped;
     practice.dived ||= (explorer.isSwimming || explorer.isFlying) && keys.isDown('down');
     practice.leaped ||= news.jumped && news.splash > 0;
+    practice.hadTea ||= tea.isOn;
+    practice.floated ||= quest?.run.toys.isFloating ?? false;
+    practice.tookShard ||= quest?.hasTaken === 'shard';
+    practice.tookItem ||= quest?.hasTaken === 'item';
     // Under a sky like that, nobody thinks about tea.
     const isBusy = quest?.isAlarmed || quest?.run.isEscaping || this.sky?.isOn || quest?.isTalking;
     // While there is something new to scan, a thought would only wait, and then be lost.
@@ -427,14 +512,16 @@ export class SurfaceScene extends BaseScene {
 
     this.sky?.update(seconds, this.below);
     const danger = quest?.react(seconds, walker);
-    if (danger?.hasPulsed) this.app.pad.rumble(0.35, 0.14);
+    if (danger?.hasPulsed) {
+      this.app.pad.rumble(0.35, 0.14);
+      this.figure.gestureWith('send');
+    } else if (danger?.touched) this.figure.gestureWith(danger.touched);
     if (danger?.isHurt) {
       this.app.pad.rumble(1, 0.28);
       scanning.interrupt();
       this.figure.flinch();
     }
     if (danger?.hasPulsed && quest) this.fright = { x: walker.x, y: walker.y, reach: quest.run.gear.pulse.reach + PULSE_FRIGHT };
-    if (danger?.isBouncing) this.figure.bounce();
     if (danger?.sky) this.sky?.answer(danger.sky);
     if (danger?.isWon) {
       this.figure.cheer();
@@ -477,6 +564,34 @@ export class SurfaceScene extends BaseScene {
     return did;
   }
 
+  /** What the hands do with a machine or a mirror right now. Anything else is read with the scanner. */
+  private get handling(): HandsOn | undefined {
+    const { nearby, progress } = this.scanning;
+    return progress > 0 && nearby?.kind === 'machine' ? (nearby.machine.hands ?? 'repair') : undefined;
+  }
+
+  /** The same for the figure. */
+  private get busyHands(): Partial<Doing> {
+    const { nearby, progress } = this.scanning;
+    if (progress === 0) return {};
+    const looksAt = nearby?.kind === 'machine' ? nearby.machine.at.x : nearby?.kind === 'target' ? nearby.target.x : undefined;
+    return { isWorking: this.handling === 'repair', isPushing: this.handling === 'pull', looksAt };
+  }
+
+  /** And for everything that is drawn around them. */
+  private handsFor(did: FigureNews): Handling | undefined {
+    const { nearby, progress } = this.scanning;
+    if (!this.isBusyWithHands) return undefined;
+    const item = nearby?.kind === 'machine' ? nearby.machine.item : undefined;
+    return { does: this.handling ?? 'read', progress, item, hasHit: did === 'tap' };
+  }
+
+  /** You read something, or you repair something. The world holds its breath for that long. */
+  private get isBusyWithHands(): boolean {
+    const { nearby, progress } = this.scanning;
+    return progress > 0 && nearby !== undefined && nearby.kind !== 'ship' && nearby.kind !== 'camp';
+  }
+
   /** What the sky has to know before it begins something big. */
   private get below(): Below {
     const { quest, explorer, practice, messages, kit } = this;
@@ -494,7 +609,7 @@ export class SurfaceScene extends BaseScene {
 
   /** What the suit feels where the explorer is right now. While Lima talks, nobody freezes. */
   private get placeHere(): Place {
-    if (this.isListening || this.tea.isOn) return 'safe';
+    if (this.isListening || this.tea.isOn || this.isBusyWithHands) return 'safe';
     const { x, y } = this.explorer.walker;
     const { quest, kit } = this;
     return quest ? quest.run.placeAt(x, y) : placeAt(kit.planet.layout, x, y, kit.stage.isRealityOn);
@@ -506,7 +621,7 @@ export class SurfaceScene extends BaseScene {
   }
 
   /** Everything that moves by itself, also while a window is open. */
-  private draw(seconds: number, stepped: boolean, isWaiting: boolean): void {
+  private draw(seconds: number, did: FigureNews, isWaiting: boolean): void {
     const { rig, scanning, explorer, gust } = this;
     const { planet, stage } = this.kit;
     const { drawX: x, drawY: y, walker } = explorer;
@@ -517,7 +632,7 @@ export class SurfaceScene extends BaseScene {
     // Up close, the name tags of Reality View would not fit the picture.
     rig.setCalm(Math.max(this.inner.calm, this.tea.calm * TEA.closer) * (1 - stage.realityAmount));
     // Whoever is up in the air for longer has to see where to land.
-    const isPlaying = (this.quest?.run.toys?.chain ?? 0) > 0;
+    const isPlaying = (this.quest?.run.toys.chain ?? 0) > 0;
     const isUpThere = explorer.isSwimming || explorer.isFlying || explorer.isGliding || isPlaying;
     const below = isUpThere ? CAMERA.belowSwimmer : 0;
     rig.follow({ x, y: y + below }, Math.abs(walker.vx) > 20 ? walker.facing : 0, walker.vy, seconds);
@@ -532,7 +647,8 @@ export class SurfaceScene extends BaseScene {
       dusk: this.sky?.dusk ?? 0,
       along: scrollX / (planet.layout.width - VIEW.width),
       gust,
-      explorer: { x, y, stepped, vx: isWaiting ? 0 : walker.vx, vy: isWaiting ? 0 : walker.vy, facing: walker.facing, isAtTea: this.tea.isOn },
+      explorer: { x, y, stepped: did === 'step', vx: isWaiting ? 0 : walker.vx, vy: isWaiting ? 0 : walker.vy, facing: this.figure.facing, isAtTea: this.tea.isOn },
+      hands: isWaiting ? undefined : this.handsFor(did),
       fright: this.fright,
       isTense: this.quest?.run.guardian?.isAwake === true,
     };
@@ -688,8 +804,20 @@ export class SurfaceScene extends BaseScene {
       isEscaping: this.quest?.run.isEscaping,
       weather: this.weather,
       isOnDream: this.quest?.isOnDream(this.explorer.walker),
+      wall: this.wallHere,
+      treasure: this.quest?.treasureAt(x, y),
+      seeds: this.quest?.seedsAt(this.explorer.walker),
       light: this.lightHere,
     };
+  }
+
+  /** A dream wall right in front of you, in the direction in which you look. */
+  private get wallHere(): Situation['wall'] {
+    const { walker } = this.explorer;
+    const wall = this.quest && wallAhead(this.quest.run, walker, this.kit.terrain);
+    if (!wall) return undefined;
+    const isAhead = this.kit.stage.isRealityOn || (wall.side === walker.facing);
+    return isAhead ? (walker.facing === 1 ? 'right' : 'left') : undefined;
   }
 
   /** Is there something about the golden paths that helps right here? */
@@ -704,14 +832,16 @@ export class SurfaceScene extends BaseScene {
     const { save, audio } = this.app;
     const { planet } = this.kit;
     const isNew = !save.scans.has(target.id);
+    this.practice.scanned = true;
     if (isNew) save.addScan(target.id);
     audio.play('scan-done');
+    if (isNew) this.figure.gestureWith('read');
 
     const found = countFound(planet, save.scans);
     const total = planet.targets.length;
     this.hud.setScans(found, total);
     if (!isNew) {
-      openScanCard(this.app, target, { found, total, isNew, onClose: () => {} });
+      this.openBook((onClose) => openScanCard(this.app, target, { found, total, isNew, onClose }));
       return;
     }
     // The game goes on. Everything else about this find waits in the logbook.
@@ -767,7 +897,7 @@ export class SurfaceScene extends BaseScene {
     const found = countFound(planet, this.app.save.scans);
     this.app.save.unread.delete(target.id);
     this.hud.markNews();
-    openScanCard(this.app, target, { found, total: planet.targets.length, isNew: false, onClose: () => {} });
+    this.openBook((onClose) => openScanCard(this.app, target, { found, total: planet.targets.length, isNew: false, onClose }));
   }
 
   /** Discoveries, stones, steps and quiet moments all change what the music does. */
@@ -789,10 +919,12 @@ export class SurfaceScene extends BaseScene {
     if (settings.values.reducedMotion) return this.flyHome();
     this.isLeaving = true;
     this.scanning.letGo();
-    this.figure.hide();
-    this.ship.liftOff();
-    audio.setLoop('thruster', 1);
-    this.time.delayedCall(SHIP.leaveSeconds * 1000, () => this.flyHome());
+    audio.play('hatch');
+    this.figure.climbIn(this.kit.planet.layout.shipX, () => {
+      this.ship.liftOff();
+      audio.setLoop('thruster', 1);
+      this.time.delayedCall(SHIP.leaveSeconds * 1000, () => this.flyHome());
+    });
   }
 
   /** The Enter key: it goes on from line to line, and at the very end it flies home. */
@@ -815,6 +947,7 @@ export class SurfaceScene extends BaseScene {
     if (this.app.curtain.isBusy) return;
     const { layout, hazard } = this.kit.planet;
     this.app.audio.play('back-to-ship');
+    this.figure.fall();
     await this.wakeUpAt(
       () => layout.shipX,
       `${WORN_OUT[hazard.kind]}, so the ship picked you up. Your scans are safe.`,
@@ -848,13 +981,13 @@ export class SurfaceScene extends BaseScene {
     await curtain.close();
     this.explorer.returnTo(place());
     this.sky?.interrupt();
-    this.figure.standUp();
     this.figure.resetScarf();
     this.rig.jumpTo(this.explorer.walker);
     this.suit.refill();
     keys.releaseAll();
     this.isReturning = false;
     this.notify(message);
+    this.figure.getUp();
     await curtain.open();
   }
 
@@ -887,6 +1020,7 @@ export class SurfaceScene extends BaseScene {
       quest?.run.leaveReality();
     }
     this.sinceSwitch = 0;
+    this.figure.gestureWith('visor');
     stage.toggleReality();
     this.practice.usedReality = true;
     this.hud.setReality(stage.isRealityOn);
@@ -896,11 +1030,19 @@ export class SurfaceScene extends BaseScene {
 
   private showLogbook(): void {
     if (this.isAway) return;
-    openLogbook(this.app, {
-      planetId: this.kit.planet.id,
-      extraPages: [...limaPages(this.app.save, this.isCalm), ...bonusPages(this.app.save)],
-      onClose: () => this.hud.markNews(),
+    const extraPages = [...limaPages(this.app.save, this.isCalm), ...bonusPages(this.app.save)];
+    this.openBook((onClose) => openLogbook(this.app, { planetId: this.kit.planet.id, extraPages, onClose }));
+  }
+
+  /** The explorer takes out the small book, and it unfolds into the window that you read. */
+  private openBook(open: (onClose: () => void) => MenuHandle): void {
+    this.isBookOpen = true;
+    const { element } = open(() => {
+      this.isBookOpen = false;
+      this.figure.closeBook();
+      this.hud.markNews();
     });
+    unfoldFrom(element, this.hero);
   }
 
   /** What the small boxes do not show all the time. */

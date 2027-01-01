@@ -1,3 +1,4 @@
+import { VIEW } from '../config/tuning';
 import '../styles/window.css';
 import { agateCorner } from './agate';
 import { el, type Child } from './dom';
@@ -6,6 +7,17 @@ interface WindowOptions {
   /** Read out loud by screen readers when the window opens. */
   label: string;
   className: string;
+}
+
+/**
+ * The window grows out of something small on the screen, like the book in the
+ * hands of the explorer. When it closes, it goes back there.
+ */
+export function unfoldFrom(sheet: HTMLElement, { x, y }: { x: number; y: number }): void {
+  const panel = sheet.querySelector<HTMLElement>('.window');
+  panel?.classList.add('window--unfolds');
+  panel?.style.setProperty('--hands-x', `${Math.round(x - VIEW.width / 2)}px`);
+  panel?.style.setProperty('--hands-y', `${Math.round(y - VIEW.height / 2)}px`);
 }
 
 /**

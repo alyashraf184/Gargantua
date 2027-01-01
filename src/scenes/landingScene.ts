@@ -17,6 +17,7 @@ import { Descent } from '../logic/descent';
 import { relativeGravity } from '../logic/gravity';
 import { landingId, wasLandedOn } from '../logic/flight/saved';
 import { isUnderControl, landingAdvice, startHeight, type LandingFault, type Touchdown } from '../logic/lander';
+import { isNewLesson, openLesson } from '../ui/lessonCard';
 import { openPauseMenu } from '../ui/pauseMenu';
 import type { MenuHandle } from '../ui/uiLayer';
 import { BaseScene, SCENES } from './baseScene';
@@ -32,6 +33,9 @@ type Stage =
   | 'lifting'
   /** Safely down. Next stop: the surface. */
   | 'down';
+
+/** The picture comes first, and then the words. */
+const FIRST_LESSON_MS = 1100;
 
 export class LandingScene extends BaseScene {
   /** Remembers which controls you know, for as long as the game is open. */
@@ -94,6 +98,17 @@ export class LandingScene extends BaseScene {
     this.reveal();
     // Somebody may have gone to another window while the land was being painted.
     if (!document.hasFocus()) pauseWhenAway();
+    if (isNewLesson(this.app, 'landing')) this.time.delayedCall(FIRST_LESSON_MS, () => this.teach());
+  }
+
+  /** The very first landing. The ship hangs in the sky until you know how to steer. */
+  private teach(): void {
+    if (this.pauseMenu?.isOpen || this.card || this.cockpit.isAutopilot || this.app.curtain.isBusy) return;
+    const { x, y } = this.world.shipOnScreen;
+    this.sounds.engineOff();
+    this.app.keys.releaseAll();
+    this.scene.pause();
+    this.pauseMenu = openLesson(this.app, 'landing', { x, y, radius: 95 }, undefined, () => this.scene.resume());
   }
 
   override update(_time: number, delta: number): void {

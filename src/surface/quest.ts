@@ -1,7 +1,7 @@
 import type { ArtKit, Moment, WorldArt } from '../art/kit';
 import type { AdventureSound } from '../audio/gameAudio';
 import { VIEW } from '../config/tuning';
-import { BODY, METEORS } from '../config/adventureTuning';
+import { BODY, METEORS, SEED } from '../config/adventureTuning';
 import type { Adventure, ChasePlan, CreatureKind, ItemLook, MachineLook, MissionStep } from '../data/adventure';
 import { campOf } from '../data/camps';
 import { PLANETS } from '../data/planets';
@@ -10,7 +10,7 @@ import { AdventureRun } from '../logic/adventure/adventureRun';
 import type { Creature, CreatureNews } from '../logic/adventure/creature';
 import type { AdventureEvent, GuardianNews, Harm } from '../logic/adventure/events';
 import { gearOf } from '../logic/adventure/gear';
-import type { MissionNews } from '../logic/adventure/missionRun';
+import { heightOf, type MissionNews } from '../logic/adventure/missionRun';
 import { isInDanger, perilAt } from '../logic/adventure/peril';
 import { medalsOf, namesFor } from '../logic/adventure/medals';
 import { chainShardId, itemId, meteorShardId, meteorShardsFound, missionProgress, shardId, shardsFound, stepId } from '../logic/adventure/saved';
@@ -38,8 +38,6 @@ import { QuestArt } from './questArt';
 const FIRST_RADIO_SECONDS = 3.4;
 const RADIO_SECONDS = 0.9;
 const MELTED = 'All melted! Get new ones, and run.';
-/** Said once, when the first stone of the whole journey wakes up. */
-const ABOUT_STONES = 'If you need help, I will bring you back to this stone.';
 /** The dangerous music goes on for a moment after the danger is gone. */
 const ALARM_SECONDS = 2.5;
 /** Nobody hears what happens farther away than this. */
@@ -50,14 +48,18 @@ const CHASE_STEPS = 12;
 const SIGNS = { machine: 175, item: 95, guardian: 230, ship: 160 };
 /** This close to a bell, it helps to know that you have to jump. */
 const BELL_IS_NEAR = 130;
+/** And this close to something that you can take. */
+const TREASURE_IS_NEAR = 150;
 /** How much the ground trembles when the volcano wakes up, and again when it erupts. */
 const ERUPTION_SHAKES = 0.4;
 /** The roar of a volcano, compared with that of a wall right behind you. */
 const ERUPTION_ROARS = 0.3;
 /** After this many links, a chain does not sound any higher. */
-const HIGHEST_LINK = 8;
+const HIGHEST_LINK = 4;
 const PRIZE_SPARKS = 18;
 const METEOR_SPARKS = 12;
+/** A machine that wakes up throws its crystals from up here. */
+const MACHINE_SPARKS_ABOVE = 34;
 /** A falling shard is only a whisper, compared with a moth that dives past you. */
 const METEOR_LOUDNESS = 0.4;
 /** The jetpack is a small engine, much quieter than the one of the ship. */
@@ -88,7 +90,7 @@ const GOAL_WORDS: Readonly<Record<MachineLook | ItemLook, string>> = {
 
 /** Not everybody warns you. The jellies just float around. */
 const WARNINGS: Readonly<Partial<Record<CreatureKind, AdventureSound>>> = {
-  crawler: 'crawler-warning',
+  wishling: 'wishling-warning',
   moth: 'moth-warning',
   skater: 'skater-warning',
   leaper: 'leaper-warning',
@@ -118,8 +120,6 @@ const GUARDIAN_NEWS: Readonly<Record<GuardianNews, { sound: AdventureSound; shak
 /** What the scene has to deal with itself. */
 export interface QuestNews {
   isHurt: boolean;
-  /** The boots have just landed on something soft. */
-  isBouncing: boolean;
   /** What the sky does now, because of something that happened down here. */
   sky: ShowKind | undefined;
   /** The mission was finished in this very moment. */
@@ -128,6 +128,8 @@ export interface QuestNews {
   shaking: number;
   /** A pulse was sent in this very moment. */
   hasPulsed: boolean;
+  /** The hands have just taken something, or they touch a stone that wakes up. */
+  touched?: 'grab' | 'reach';
   isEnergyEmpty: boolean;
   /** No hearts left, and why. */
   down: Harm | undefined;
@@ -158,8 +160,10 @@ export class Quest {
   isAtTea = false;
   /** How often something hurt on this visit. */
   private hits = 0;
-  private knowsStones: boolean;
-  private hasWokenStone = false;
+  /** What has happened on this visit that may need an explanation. */
+  hasWokenStone = false;
+  isTired = false;
+  hasTaken: 'shard' | 'item' | undefined;
   /** Seconds since the mission began. It stands still while a window is open. */
   private playedFor = 0;
   /** Only a mission from its first step to its last can win a medal. */
@@ -185,7 +189,6 @@ export class Quest {
     const taken = shardsFound(planet, adventure, save.shards);
     const { stones } = planet.layout;
     const progress = isAgain ? { stepsDone: 0, items: [] } : missionProgress(planet, adventure, save.steps);
-    this.knowsStones = save.stones.size > 0;
     this.isInOneGo = progress.stepsDone === 0 && progress.items.length === 0;
     this.run = new AdventureRun(adventure, planet.layout, terrain, {
       taken,
@@ -202,6 +205,27 @@ export class Quest {
     hud.setShards(run.taken.size, adventure.shards.length);
     const radio = run.mission.step?.radio;
     if (radio) this.radio = { text: radio, in: FIRST_RADIO_SECONDS };
+  }
+
+  get wasHurt(): boolean {
+    return this.hits > 0;
+  }
+
+  /** Something to pick up, right next to somebody at this place. */
+  treasureAt(x: number, y: number): 'shard' | 'item' | undefined {
+    const { mission, taken } = this.run;
+    const isNear = (it: { x: number; y: number }): boolean => Math.abs(it.x - x) < TREASURE_IS_NEAR && Math.abs(it.y - y) < TREASURE_IS_NEAR;
+    if (!mission.way && mission.wanted.some(({ index }) => isNear(mission.placeOf(index)))) return 'item';
+    const { terrain } = this.kit;
+    return this.adventure.shards.some((it, i) => !taken.has(i) && isNear({ x: it.x, y: heightOf(it, terrain) })) ? 'shard' : undefined;
+  }
+
+  /** Are there seeds in the air that somebody at this place could catch? */
+  seedsAt({ x, y, standingOn }: Walker): 'below' | 'here' | undefined {
+    const { toys, creatures } = this.run;
+    if (toys.isFloating) return undefined;
+    if (standingOn === null) return toys.hasSeedAt({ x, y }) ? 'here' : undefined;
+    return creatures.some((it) => it.kind === 'wishling' && it.stunnedFor > 1 && Math.abs(it.x - x) < SEED.reach) ? 'below' : undefined;
   }
 
   /** True while something is after the player, and for a moment longer. */
@@ -221,7 +245,7 @@ export class Quest {
 
   /** Call after every step of the explorer, to react to what happened. */
   react(seconds: number, walker: Walker): QuestNews {
-    const news: QuestNews = { isHurt: false, isBouncing: false, sky: undefined, isWon: false, shaking: 0, hasPulsed: false, isEnergyEmpty: false, down: undefined };
+    const news: QuestNews = { isHurt: false, sky: undefined, isWon: false, shaking: 0, hasPulsed: false, isEnergyEmpty: false, down: undefined };
     this.shardRow.step(seconds);
     if (!this.run.mission.isDone) this.playedFor += seconds;
     this.facing = walker.facing;
@@ -359,9 +383,11 @@ export class Quest {
         news.hasPulsed = true;
         audio.play('pulse');
         if (event.stunned > 0) audio.play('stun');
+        if (this.run.creatures.some((it) => it.kind === 'wishling' && it.stunnedFor > 0 && it.since < 0.05)) audio.play('seeds', { strength: 0.3 });
         this.art.pulse.send(walker.x, walker.y - BODY.height / 2);
         break;
       case 'too-tired':
+        this.isTired = true;
         audio.play('too-tired');
         this.hud.refuse();
         break;
@@ -369,12 +395,15 @@ export class Quest {
         news.isEnergyEmpty = true;
         break;
       case 'shard':
+        this.hasTaken = 'shard';
+        news.touched ??= 'grab';
         save.addShard(shardId(planet.id, event.index));
         this.takeShard(event.index);
         break;
       case 'checkpoint':
-        // The stone sings. Only the very first one needs an explanation.
+        // The stone sings. Only the very first one needs an explanation. See logic/lessons.ts.
         this.hasWokenStone = true;
+        news.touched = 'reach';
         break;
       case 'creature':
         this.hearCreature(event.what, event.creature, walker.x);
@@ -424,20 +453,22 @@ export class Quest {
         break;
       case 'toy':
         this.play(event.what, event.chain, event);
-        news.isBouncing ||= event.what === 'bounce';
         break;
       case 'meteor':
         this.hearMeteor(event.what, event.count, event, walker.x);
         break;
       case 'mission':
         this.goOn(event.news, news);
-        if (event.news.kind === 'item') this.sparkle(event.news, 9);
+        if (event.news.kind === 'item') {
+          news.touched ??= 'grab';
+          this.sparkle(event.news, 9);
+        }
         break;
     }
   }
 
   /** Fun with dizzy creatures. You can hear how long the chain is, so nothing has to count it on the screen. */
-  private play(what: 'bounce' | 'ride' | 'prize', chain: number, { x, y }: { x: number; y: number }): void {
+  private play(what: 'float' | 'ride' | 'prize', chain: number, { x, y }: { x: number; y: number }): void {
     const { audio, save } = this.app;
     if (what === 'prize') {
       const name = chainShardId(this.kit.planet.id);
@@ -448,9 +479,9 @@ export class Quest {
       this.sparkle({ x, y }, PRIZE_SPARKS);
       return;
     }
-    audio.play('bounce', { strength: Math.min(1, (chain - 1) / (HIGHEST_LINK - 1)) });
-    if (what === 'ride') audio.play('lift');
-    this.world.puffs.burst(x, y, 0.5);
+    audio.play('lift');
+    if (what === 'float') audio.play('seeds', { strength: Math.min(1, (chain - 1) / (HIGHEST_LINK - 1)) });
+    else this.world.puffs.burst(x, y, 0.5);
   }
 
   /** Every shard that was caught out of the sky sounds one step higher, so the player plays a little melody. */
@@ -498,9 +529,12 @@ export class Quest {
     const warning = WARNINGS[creature.kind];
     const spot = this.heardFrom(creature.x, x);
     if (what === 'warns' && warning) audio.play(warning, spot);
-    if (what === 'strikes') audio.play('swoosh', spot);
+    if (what === 'strikes') audio.play(creature.kind === 'wishling' ? 'wishling-burst' : 'swoosh', spot);
     if (what === 'lands') audio.play('impact', { strength: 0.15, ...spot });
-    if (creature.kind === 'crawler' && what !== 'warns') puffs.burst(creature.x, ground, 0.8);
+    if (creature.kind === 'wishling') {
+      if (what === 'notices') audio.play('wishling-wakes', spot);
+      if (what === 'notices' || what === 'hides') puffs.burst(creature.x, ground, 0.25);
+    }
     if (creature.kind === 'moth' && what === 'lands') puffs.burst(creature.x, ground, 0.4);
   }
 
@@ -510,6 +544,7 @@ export class Quest {
     const { mission } = this.run;
     if (news.kind === 'late') return;
     if (news.kind === 'item') {
+      this.hasTaken = 'item';
       audio.play('item');
       // Whatever melts is gone when you leave.
       if (!this.isAgain && mission.way?.is !== 'melting') save.finishStep(itemId(planet.id, mission.done, news.index));
@@ -540,6 +575,8 @@ export class Quest {
       return;
     }
     const last = mission.mission.steps[mission.done - 1];
+    if (last.do === 'collect') quest.touched ??= 'grab';
+    if (last.do === 'use') this.sparkle({ x: last.at.x, y: heightOf(last.at, this.kit.terrain) - MACHINE_SPARKS_ABOVE }, PRIZE_SPARKS);
     if (last.do === 'use' && last.look === 'lighthouse') audio.play('lighthouse');
     // Before an escape or a guardian, the message is about the danger. It cannot wait.
     const isUrgent = next.do === 'reach' || next.do === 'calm';
@@ -618,11 +655,6 @@ export class Quest {
   }
 
   private sendRadio(seconds: number): void {
-    // Whatever belongs to the mission is more important, so the stones wait for a quiet moment.
-    if (!this.radio && this.hasWokenStone && !this.knowsStones && this.messages.isEmpty) {
-      this.radio = { text: ABOUT_STONES, in: RADIO_SECONDS };
-      this.knowsStones = true;
-    }
     const { radio } = this;
     if (!radio) return;
     radio.in -= seconds;

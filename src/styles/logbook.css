@@ -161,3 +161,7 @@
 .logbook__keys kbd {
   margin-right: 0.35em;
 }
+
+.logbook__waits {
+  margin-left: auto;
+}

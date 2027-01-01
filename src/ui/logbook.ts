@@ -174,6 +174,8 @@ export function openLogbook(app: Services, options: LogbookOptions): MenuHandle 
       keyHint(['←', '→'], 'turn the page'),
       keyHint(['↑', '↓'], 'read on'),
       keyHint(['Tab'], 'open things'),
+      // Nobody should read in a hurry.
+      el('span', { className: 'logbook__waits', text: 'The world waits while you read.' }),
     ),
   );
 

@@ -6,6 +6,8 @@ export class Vitals {
   energy: number;
   /** Seconds left in which nothing can hurt. */
   private safeFor = 0;
+  /** The same, but only after a hit. */
+  private shakenFor = 0;
   /** Seconds until the energy starts to come back. */
   private breakFor = 0;
   /** How long the explorer has been resting. */
@@ -23,9 +25,14 @@ export class Vitals {
     return this.hearts === 0;
   }
 
-  /** True right after a hit, while the figure blinks. */
+  /** True right after a hit, and for a moment after a window was closed. */
   get isSafe(): boolean {
     return this.safeFor > 0;
+  }
+
+  /** True only after a hit. Whoever has just read something is safe too, but nothing has happened to them. */
+  get isShaken(): boolean {
+    return this.shakenFor > 0;
   }
 
   /** @returns true if it really cost a heart. */
@@ -33,6 +40,7 @@ export class Vitals {
     if (this.isSafe || this.isDown) return false;
     this.hearts--;
     this.safeFor = HEARTS.safeSeconds;
+    this.shakenFor = HEARTS.safeSeconds;
     return true;
   }
 
@@ -64,6 +72,7 @@ export class Vitals {
   /** @param isAtRest true next to the ship or an awake stone. */
   step(seconds: number, isAtRest: boolean): void {
     this.safeFor = Math.max(0, this.safeFor - seconds);
+    this.shakenFor = Math.max(0, this.shakenFor - seconds);
     this.breakFor = Math.max(0, this.breakFor - seconds);
     this.heal(seconds, isAtRest);
     if (!isAtRest && this.breakFor > 0) return;
@@ -89,6 +98,7 @@ export class Vitals {
     this.hearts = this.mostHearts;
     this.energy = this.mostEnergy;
     this.safeFor = 0;
+    this.shakenFor = 0;
     this.breakFor = 0;
   }
 }

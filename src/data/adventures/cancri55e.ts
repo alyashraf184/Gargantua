@@ -26,7 +26,7 @@ export const cancri55eAdventure: Adventure = {
         do: 'use',
         look: 'pump',
         at: { x: 3790 },
-        seconds: 1.2,
+        seconds: 2.4,
         hint: 'Hold to cool it down',
         text: 'Bring the cooling cells to the pump',
         radio: 'The pump stands on the right shore, so be quick!',
@@ -64,7 +64,7 @@ export const cancri55eAdventure: Adventure = {
     { kind: 'leaper', pool: 3 },
     { kind: 'moth', x: 2480, y: 270 },
     { kind: 'moth', x: 5000, y: 430 },
-    { kind: 'crawler', roams: { from: 5890, to: 6130 } },
+    { kind: 'wishling', roams: { from: 5890, to: 6130 }, sleeps: 6070 },
   ],
   phantoms: [
     { x: 2300, y: 500, width: 70 },

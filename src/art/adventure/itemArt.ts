@@ -1,16 +1,17 @@
 import type Phaser from 'phaser';
 import type { ItemLook, MissionStep } from '../../data/adventure';
-import { clamp01 } from '../../logic/ease';
+import { clamp01, ramp } from '../../logic/ease';
 import { heightOf, type MissionRun } from '../../logic/adventure/missionRun';
 import type { Point } from '../field';
 import { createGlow } from '../glow';
 import { DEPTH, glowDepth, type ArtKit, type Living, type Moment } from '../kit';
 import { METAL, rod } from '../props';
+import { BACKPACK } from './backpack';
 import { Figure } from './figure';
 import { addBell, addBlade, addCoolingCell, addCup, addFoil, addHorn, addLamp, addMirror, addPowerCell } from './items';
 import { LAMP } from './machines';
 
-const ITEMS: Readonly<Record<ItemLook, { add: (kit: ArtKit) => Figure; glow: number }>> = {
+export const ITEMS: Readonly<Record<ItemLook, { add: (kit: ArtKit) => Figure; glow: number }>> = {
   'power-cell': { add: addPowerCell, glow: LAMP },
   mirror: { add: addMirror, glow: 0xffd27a },
   'cooling-cell': { add: addCoolingCell, glow: 0x9be4ff },
@@ -33,6 +34,10 @@ const MELTS_SOON = 15;
 const LOOKS_AWAY = 1.1;
 /** Seconds between two points of the trail, so that it is as long on a fast screen as on a slow one. */
 const TRAIL_STEP = 0.016;
+/** What you find flies into the backpack: first a small jump, and then quickly in. */
+const PACKS = { seconds: 0.62, jump: 26, waits: 0.3, fadesSeconds: 0.25 };
+/** So far you can turn a mirror before it finds the light on its own. */
+const TURNED_BY_HAND = 0.8;
 /** The light from a mirror goes far beyond the picture. */
 const BEAM = { length: 2400, color: 0xffe6a8 };
 
@@ -49,6 +54,12 @@ interface Item {
   beam: Phaser.GameObjects.Rectangle[];
   /** Seconds since somebody turned it or rang it. */
   since: number;
+  /** How far a mirror is turned to the light, from 0 to 1. Undefined before the first picture. */
+  turned: number | undefined;
+  /** Where it floated in the last picture, if it did. */
+  last: Point | undefined;
+  /** Seconds since somebody took it. */
+  packedFor: number;
 }
 
 /** All things to find in one step of a mission. */
@@ -72,6 +83,9 @@ export class ItemArt implements Living {
       glow: stage.addPainted(createGlow(scene, glow).setDisplaySize(130, 130), glowDepth(kit, DEPTH.targets + 1)),
       beam: way?.is === 'turned' ? addBeam(kit) : [],
       since: Infinity,
+      turned: undefined,
+      last: undefined,
+      packedFor: Infinity,
     }));
   }
 
@@ -82,7 +96,9 @@ export class ItemArt implements Living {
       const isFound = run.done > number || (isNow && run.collected.has(item.index));
       const { x, y } = run.placeOf(item.index, step);
       if (this.staysThere) this.drawStanding(item, x, y, isFound, moment);
-      else this.drawFloating(item, x, y, isNow && !isFound && this.isWanted(item.index), moment);
+      else if (!this.drawPacking(item, isFound, moment)) {
+        this.drawFloating(item, x, y, isNow && !isFound && this.isWanted(item.index), moment);
+      }
     }
   }
 
@@ -96,8 +112,32 @@ export class ItemArt implements Living {
     return this.run.wanted.some((it) => it.index === index);
   }
 
-  private drawStanding({ index, figure, post, glow, beam }: Item, x: number, y: number, isFound: boolean, { seconds, time }: Moment): void {
-    const item = this.items[index];
+  /** Somebody has just taken it. @returns true while it is on its way into the backpack */
+  private drawPacking(item: Item, isFound: boolean, { seconds, explorer }: Moment): boolean {
+    const { figure, glow, last } = item;
+    if (isFound && last) {
+      if (item.packedFor === Infinity) item.packedFor = 0;
+      item.packedFor += seconds;
+    } else item.packedFor = Infinity;
+    const isStill = this.kit.isStill();
+    const t = item.packedFor / (isStill ? PACKS.fadesSeconds : PACKS.seconds);
+    if (!last || !isFound || t >= 1) {
+      if (isFound) item.last = undefined;
+      return false;
+    }
+    const way = isStill ? 0 : ramp(t, PACKS.waits, 1) ** 1.4;
+    const { x, y, facing = 1 } = explorer;
+    const pack = { x: x - facing * BACKPACK.x, y: y - BACKPACK.y };
+    const jump = isStill ? 0 : PACKS.jump * ramp(t, 0, PACKS.waits);
+    const spot = { x: last.x + (pack.x - last.x) * way, y: (last.y - jump) + (pack.y - last.y + jump) * way };
+    const size = (1 + 0.25 * ramp(t, 0, PACKS.waits)) * (1 - 0.78 * way);
+    figure.place({ ...spot, turn: way * 3 * facing, scaleX: size, scaleY: size, alpha: isStill ? 1 - t : 1 });
+    glow.setVisible(true).setPosition(spot.x, spot.y).setAlpha(0.75 * (1 - way * 0.6));
+    return true;
+  }
+
+  private drawStanding(item: Item, x: number, y: number, isFound: boolean, { seconds, time, hands }: Moment): void {
+    const { index, figure, post, glow, beam } = item;
     // Only something that happens now swings. What was done on an earlier visit hangs still.
     if (isFound && item.since === Infinity) item.since = this.run.time > 0.5 ? 0 : 99;
     item.since += seconds;
@@ -108,8 +148,13 @@ export class ItemArt implements Living {
     const height = isBell ? way.height + HELMET : 62;
     post?.place({ x, y });
     const swings = isBell && isFound && !isStill ? Math.sin(since * 9) * 0.5 * Math.exp(-since * 0.7) : 0;
-    const turned = isFound ? clamp01(isStill ? 1 : since / 0.5) : 0;
-    const turn = isBell ? swings : LOOKS_AWAY * (1 - turned) - 0.35 * turned;
+    const isInHands = hands?.does === 'pull' && hands.item === index && this.run.step === this.step;
+    const wish = isFound ? 1 : isInHands ? hands.progress * TURNED_BY_HAND : 0;
+    item.turned ??= wish;
+    item.turned += (wish - item.turned) * (isStill ? 1 : 1 - Math.exp(-11 * seconds));
+    // The light only comes once it is turned all the way.
+    const turned = isFound ? clamp01((item.turned - TURNED_BY_HAND) / (1 - TURNED_BY_HAND)) : 0;
+    const turn = isBell ? swings : LOOKS_AWAY * (1 - item.turned) - 0.35 * item.turned;
     figure.place({ x, y: y - height, turn });
     const breath = isStill ? 0.3 : 0.26 + 0.08 * Math.sin(time * 2 + index);
     glow.setVisible(true).setPosition(x, y - height).setAlpha(isFound ? 0.75 : breath);
@@ -119,11 +164,13 @@ export class ItemArt implements Living {
     }
   }
 
-  private drawFloating({ index, figure, glow }: Item, x: number, y: number, isThere: boolean, { time, explorer }: Moment): void {
+  private drawFloating(item: Item, x: number, y: number, isThere: boolean, { time, explorer }: Moment): void {
+    const { index, figure, glow } = item;
     const { way } = this.step;
     const { meltsIn = Infinity } = this.run;
     const seen =
       way?.is === 'hidden' ? clamp01((way.seenFrom - Math.hypot(x - explorer.x, y - explorer.y)) / 50) : 1;
+    item.last = isThere ? { x, y: y - FLOATS } : undefined;
     if (!isThere || seen === 0) {
       glow.setVisible(false);
       figure.hide();
