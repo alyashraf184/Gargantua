@@ -5,7 +5,7 @@ import type { Point } from '../logic/lens';
 import { countFound } from '../logic/progress';
 import type { PlanetSpot, SystemSpot } from '../logic/starMapLayout';
 import { lightsOn } from '../logic/goal';
-import { isStopDone, nextStop, progressText, type Travels } from '../logic/trip';
+import { isOpen, isStopDone, nextStop, progressText, type Travels } from '../logic/trip';
 import { button, el, placeIn } from '../ui/dom';
 import { LimaLights } from '../ui/limaLights';
 import { progressRing } from '../ui/progressRing';
@@ -13,10 +13,12 @@ import { shardIcon } from '../ui/shardIcon';
 import { picture, svg } from '../ui/svg';
 import { briefing, type PlanetAdventure } from './briefing';
 import { airColorOf } from './marble';
-import { planetCard, secretCard, signalCard } from './planetCard';
+import { lockedCard, planetCard, secretCard, signalCard } from './planetCard';
 
 /** A small star with four points, for a planet whose machine works again. */
 const STAR = 'M0-9Q1.4-1.4 9 0Q1.4 1.4 0 9Q-1.4 1.4-9 0Q-1.4-1.4 0-9Z';
+/** A small padlock, for a planet that comes later. */
+const LOCK = 'M-5-1V-4A5 5 0 0 1 5-4V-1H6.5V8H-6.5V-1ZM-2.6-1H2.6V-4A2.6 2.6 0 0 0-2.6-4Z';
 /** How wide the nine lights are on the map. The same number is in star-map.css. */
 export const SIGNAL_WIDTH = 132;
 /** Half the width of the place that you can press. */
@@ -131,6 +133,11 @@ export class MapMenu {
     this.element.classList.add('star-map--leaves');
   }
 
+  /** For a lesson about it. */
+  get workshopButton(): HTMLElement {
+    return this.workshop;
+  }
+
   /** Is the card small right now? Then there is room for a big planet next to it. */
   get isCardSmall(): boolean {
     return this.card.classList.contains('star-map__card--short');
@@ -157,7 +164,26 @@ export class MapMenu {
     this.card.querySelector<HTMLElement>('[data-travel]')?.focus();
   }
 
+  /** Is it this planet's turn already? */
+  private isOpenNow(planet: Planet): boolean {
+    return isOpen(PLANETS, planet, this.travels, this.adventure === undefined);
+  }
+
+  /** Not yet! The card says what comes first, and leads there. */
+  private showLocked(planet: Planet): void {
+    const next = this.suggested ?? PLANETS[0];
+    const onNext = (): void => {
+      const place = [...this.places.children].find((it) => (it as HTMLElement).dataset['planet'] === next.id);
+      (place as HTMLElement | undefined)?.focus();
+      this.focusTravel();
+    };
+    this.card.style.setProperty('--planet', airColorOf(planet).join(' '));
+    this.card.classList.add('star-map__card--short');
+    this.card.replaceChildren(lockedCard(planet, next, onNext));
+  }
+
   private showCard(planet: Planet): void {
+    if (!this.isOpenNow(planet)) return this.showLocked(planet);
     const onTravel = (): void => this.actions.onTravel(planet);
     const onAgain = (): void => this.actions.onAgain(planet);
     const onMore = (): void => {
@@ -247,16 +273,19 @@ export class MapMenu {
   private planetButton({ planet, size, x, y }: PlanetSpot): HTMLButtonElement {
     const found = countFound(planet, this.travels.scans);
     const total = planet.targets.length;
+    const isLocked = !this.isOpenNow(planet);
     const place = placeButton(
       { x, y },
       size,
       planet === this.suggested &&
         el('span', { className: 'spot__next', text: 'Next stop' }),
-      progressRing(found, total),
+      isLocked ? picture('-10 -10 20 20', 'spot__lock', svg('path', { d: LOCK })) : progressRing(found, total),
       isStopDone(planet, this.travels, this.adventure === undefined) && picture('-10 -10 20 20', 'spot__done', svg('path', { d: STAR })),
       el('span', { className: 'spot__name', text: planet.name }),
-      el('span', { className: 'hidden-text', text: `. ${found} of ${total} scanned.` }),
+      el('span', { className: 'hidden-text', text: isLocked ? '. Not open yet.' : `. ${found} of ${total} scanned.` }),
     );
+    place.dataset['planet'] = planet.id;
+    place.classList.toggle('spot--locked', isLocked);
     place.addEventListener('pointerenter', () => this.actions.onPoint(planet));
     place.addEventListener('pointerleave', () => this.actions.onPoint(undefined));
     this.wire(place, () => {

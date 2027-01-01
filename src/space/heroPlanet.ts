@@ -23,6 +23,8 @@ export class HeroPlanet {
     private readonly camera: MapCamera,
     private readonly depth: number,
     private readonly isStill: () => boolean,
+    /** Nobody can go there yet, so it is only a dark shape. */
+    private readonly isLocked: (planet: Planet) => boolean = () => false,
   ) {}
 
   /** @param planet undefined if there is nothing to show */
@@ -31,6 +33,7 @@ export class HeroPlanet {
     if (!planet || this.marbles.has(planet.id)) return;
     const marble = new Marble(this.scene, planet, PLACE, RADIUS);
     marble.shader.setDepth(this.depth);
+    marble.dark = this.isLocked(planet) ? 1 : 0;
     // Always lit from the upper right, where most of the map is.
     marble.lightFrom({ x: PLACE.x + 260, y: PLACE.y - 190 });
     this.marbles.set(planet.id, { marble, up: 0 });

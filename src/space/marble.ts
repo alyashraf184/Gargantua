@@ -143,6 +143,8 @@ export class Marble {
   spin = 0.03;
   /** 0 is invisible. */
   fade = 1;
+  /** 1 is only a dark shape. */
+  dark = 0;
   private turned = 0;
   private radius = 1;
 
@@ -161,6 +163,7 @@ export class Marble {
           set('uFine', ramp(dots / sharpnessOf(scene), 30, 90));
           set('uSun', [this.sun.x, this.sun.y]);
           set('uFade', this.fade);
+          set('uDark', this.dark);
         },
       },
       place.x,

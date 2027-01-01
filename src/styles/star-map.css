@@ -171,6 +171,33 @@
   transform: scale(1.08);
 }
 
+/* Its time has not come yet. The planet below is only a shadow. */
+.spot__lock {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  fill: rgba(248, 236, 222, 0.62);
+  fill-rule: evenodd;
+  filter: drop-shadow(0 0 5px var(--night));
+  transition: fill 0.25s ease;
+}
+
+.spot--locked:hover .spot__lock,
+.spot--locked[aria-pressed='true'] .spot__lock {
+  fill: var(--ink);
+}
+
+.spot--locked .spot__name {
+  opacity: 0.5;
+}
+
+.spot--locked[aria-pressed='true']::before {
+  border-color: var(--line);
+}
+
 /* Her machine works again here. */
 .spot__done {
   position: absolute;

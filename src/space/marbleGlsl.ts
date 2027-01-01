@@ -21,6 +21,7 @@ uniform float uSeamGlow;    // above 0 the seams shine by themselves, like lava
 uniform vec3 uAir;
 uniform vec2 uSun;          // which way the star is
 uniform float uFade;
+uniform float uDark;        // 1 is only a shadow of itself, for a planet that nobody can visit yet
 
 ${NOISE_2D}
 ${NOISE_3D}
@@ -100,7 +101,8 @@ void main()
     lit += uAir * pow(1.0 - z, 3.0) * (0.05 + 0.75 * day);
 
     lit += (dice(gl_FragCoord.xy) - 0.5) * 0.025;
-    color = mix(color, lit, edge);
+    lit = mix(lit, vec3(dot(lit, vec3(0.34, 0.5, 0.16))) * vec3(0.17, 0.16, 0.22) + uAir * pow(1.0 - z, 4.0) * 0.06, uDark);
+    color = mix(color * (1.0 - 0.8 * uDark), lit, edge);
   }
 
   gl_FragColor = vec4(color, edge) * uFade;

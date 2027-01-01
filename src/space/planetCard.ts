@@ -108,3 +108,26 @@ export function secretCard(wasSeen: boolean, onTravel: () => void): HTMLElement 
     travel,
   );
 }
+
+/** For a planet whose time has not come yet. */
+export function lockedCard(planet: Planet, next: Planet, onNext: () => void): HTMLElement {
+  const go = button(`Show ${next.name}`, onNext, 'button button--main');
+  go.dataset['travel'] = '';
+  return el(
+    'div',
+    { className: 'briefing briefing--short briefing--locked' },
+    el(
+      'div',
+      { className: 'briefing__place' },
+      el('h2', { className: 'heading', text: planet.name }),
+      el('p', { className: 'planet-card__nickname', text: 'not yet' }),
+    ),
+    el(
+      'div',
+      { className: 'briefing__line' },
+      el('p', { text: 'Lima flew here later' }),
+      el('p', { className: 'briefing__hint', text: `First comes ${next.name}. Her message there tells you more.` }),
+    ),
+    el('div', { className: 'briefing__buttons' }, go),
+  );
+}

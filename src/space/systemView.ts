@@ -23,6 +23,8 @@ const ARRIVES = { star: 0.45, orbit: 0.75, every: 0.07, planet: 0.42 };
 const RUNNER = { tail: 16, chosenTail: 34 };
 /** How much bigger a planet gets when you point at it, and when it is picked. */
 const SWELLS = { pointed: 1.13, chosen: 1.08 };
+/** The light on the path needs about this long to the next planet. Then the planet lights up. In seconds. */
+const WAKES = { after: 2.4, seconds: 1.1 };
 /** How fast they turn, in radians per second. */
 const SPINS = { resting: 0.05, chosen: 0.24, pointed: 0.9 };
 
@@ -58,6 +60,8 @@ export class SystemView {
     private readonly home?: string,
     /** The planets where a lamp is on, by their id. */
     lit: ReadonlySet<string> = new Set(),
+    /** The planets that nobody can visit yet, and the one that has just opened. */
+    private readonly story: { locked: ReadonlySet<string>; opens?: string } = { locked: new Set() },
   ) {
     const { orbits, stars, planets } = MAP_DEPTHS;
     this.lines = scene.add.graphics().setDepth(orbits);
@@ -165,8 +169,16 @@ export class SystemView {
     this.star.setDisplaySize(width * share, width * share);
   }
 
+  /** Locked planets are dark. And when the light of Lima reaches a new one, it wakes up. */
+  private darknessOf(id: string): number {
+    const { locked, opens } = this.story;
+    if (id === opens && !this.isStill) return 1 - ramp(this.elapsed, WAKES.after, WAKES.after + WAKES.seconds);
+    return locked.has(id) ? 1 : 0;
+  }
+
   private turnPlanet(it: Shown, index: number, seconds: number): void {
     const { spot, marble } = it;
+    marble.dark = this.darknessOf(spot.planet.id);
     const [isChosen, isPointed] = [spot.planet.id === this.chosen, spot.planet.id === this.pointed];
     if (this.isStill) {
       it.swell = 1;

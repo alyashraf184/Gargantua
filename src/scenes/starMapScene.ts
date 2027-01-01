@@ -17,7 +17,7 @@ import { flightShardsFound, SHARDS_PER_FLIGHT } from '../logic/flight/saved';
 import { layoutSystem, quietSpot, type SystemSpot } from '../logic/starMapLayout';
 import { lightsOn, mapGoal } from '../logic/goal';
 import type { Point } from '../logic/lens';
-import { isTripOver } from '../logic/trip';
+import { isOpen, isTripOver } from '../logic/trip';
 import { bonusPages } from '../space/bonusPage';
 import { addDeepField, DeepFieldView } from '../space/deepField';
 import { MapMenu, SIGNAL_WIDTH, type MapAdventure } from '../space/mapMenu';
@@ -49,6 +49,7 @@ const SKY_FOLLOWS = 0.35;
 const LEAVES = { stretch: 34, from: 0.2, full: 1.1, next: 0.74, speed: 1500 };
 
 /** Pick where to go. Everything here is built from data/planets. */
+
 export class StarMapScene extends BaseScene {
   private view = new DeepFieldView();
   private sky!: Phaser.GameObjects.Shader;
@@ -93,13 +94,15 @@ export class StarMapScene extends BaseScene {
     const isOver = save.endingOpen || isTripOver(PLANETS, save);
     this.trail = this.addTrail(systems, spot, cameFrom);
     const lit = new Set(PLANETS.map(({ id }) => id).filter((id) => save.steps.has(teaId(id))));
-    this.systems = systems.map((system) => new SystemView(this, system, cameFrom, lit));
+    const locked = new Set(PLANETS.filter((it) => !isOpen(PLANETS, it, save, this.isCalm)).map(({ id }) => id));
+    const opens = this.justOpened(cameFrom);
+    this.systems = systems.map((system) => new SystemView(this, system, cameFrom, lit, { locked, ...(opens && { opens }) }));
     const places = systems.flatMap(({ planets }) => planets);
     const placeOf = (planet: Planet | undefined): (typeof places)[number] | undefined =>
       places.find((it) => it.planet === planet);
     this.wishes = new ShootingStars(this, { x: 60, y: 30, width: 1160, height: 380 }, [7, 17], isStill, MAP_DEPTHS.wishes);
     this.comet = new SkyComet(this, 34, isStill, MAP_DEPTHS.wishes);
-    this.hero = new HeroPlanet(this, this.eye, MAP_DEPTHS.card, isStill);
+    this.hero = new HeroPlanet(this, this.eye, MAP_DEPTHS.card, isStill, ({ id }) => locked.has(id));
     // It starts where we have just been. After that, it follows the planet you pick.
     const home = placeOf(cameFrom ? planetById(cameFrom) : undefined) ?? placeOf(PLANETS[0]) ?? places[0];
     this.ship = new MapShip(this, home, { behind: MAP_DEPTHS.behind, front: MAP_DEPTHS.front }, isStill);
@@ -115,7 +118,8 @@ export class StarMapScene extends BaseScene {
         for (const system of this.systems) system.choose(planet?.id);
         const place = placeOf(planet);
         this.eye.leanTo(place ?? spot);
-        if (!place) return;
+        // The ship does not know the way to a planet that Lima has not talked about yet.
+        if (!place || locked.has(place.planet.id)) return;
         this.ship.flyTo(place);
         // The very first card opens by itself. Only a choice of yours makes a sound.
         if (isNew) audio.play('orbit', { year: place.yearDays, side: (place.x / VIEW.width) * 2 - 1 });
@@ -238,6 +242,17 @@ export class StarMapScene extends BaseScene {
     audio.setLoop('thruster', 0.7);
     audio.play('swoosh', { strength: 1 });
     this.time.delayedCall(LEAVES.next * 1000, () => this.goTo(key, data));
+  }
+
+  /** The planet that has just opened, because the one before it was finished a moment ago. */
+  private justOpened(cameFrom: string | undefined): string | undefined {
+    const { save } = this.app;
+    const index = MESSAGES.findIndex(({ planetId }) => planetId === cameFrom);
+    const next = MESSAGES[index + 1];
+    if (index === -1 || !next) return undefined;
+    const planet = planetById(next.planetId);
+    const isFresh = !planet.targets.some(({ id }) => save.scans.has(id));
+    return isFresh && isOpen(PLANETS, planet, save, this.isCalm) ? planet.id : undefined;
   }
 
   /** The way of Lima, up to the next stop. */

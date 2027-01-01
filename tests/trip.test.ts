@@ -4,7 +4,7 @@ import { PLANETS } from '../src/data/planets';
 import { bestTime, medalsOf, namesFor } from '../src/logic/adventure/medals';
 import { isMissionDone, missionProgress, itemId, shardId, stepId } from '../src/logic/adventure/saved';
 import { flightMedalId, flightShardId, SHARDS_PER_FLIGHT } from '../src/logic/flight/saved';
-import { countStopsDone, isTripOver, nextStop } from '../src/logic/trip';
+import { countStopsDone, isOpen, isTripOver, nextStop } from '../src/logic/trip';
 
 const stops = [...PLANETS].sort((a, b) => a.visitOrder - b.visitOrder);
 const missionOf = (id: string): string[] => adventureOf(id)!.mission.steps.map((_, index) => stepId(id, index));
@@ -28,6 +28,30 @@ describe('the whole trip', () => {
     const steps = new Set(stops.flatMap(({ id }) => missionOf(id)));
     expect(nextStop(PLANETS, { scans: scansOf([first]), steps }, false)).toBe(second);
     expect(nextStop(PLANETS, { scans: scansOf(PLANETS), steps }, false)).toBeUndefined();
+  });
+
+  it('opens one planet after the other, in the order of the story', () => {
+    const none = new Set<string>();
+    const openAfter = (missions: number): string[] => {
+      const steps = new Set(stops.slice(0, missions).flatMap(({ id }) => missionOf(id)));
+      return stops.filter((it) => isOpen(PLANETS, it, { scans: none, steps }, false)).map(({ id }) => id);
+    };
+    for (let missions = 0; missions <= stops.length; missions++) {
+      expect(openAfter(missions)).toEqual(stops.slice(0, missions + 1).map(({ id }) => id));
+    }
+    // Discoveries alone do not open anything, except in calm mode.
+    const calm = { scans: scansOf([first]), steps: none };
+    expect(isOpen(PLANETS, second, calm, false)).toBe(false);
+    expect(isOpen(PLANETS, second, calm, true)).toBe(true);
+  });
+
+  it('never closes a planet where somebody has been already', () => {
+    const last = stops.at(-1)!;
+    const none = new Set<string>();
+    expect(isOpen(PLANETS, last, { scans: new Set([last.targets[0]!.id]), steps: none }, false)).toBe(true);
+    expect(isOpen(PLANETS, last, { scans: none, steps: new Set([missionOf(last.id)[0]!]) }, false)).toBe(true);
+    // A name that only begins in the same way is another planet.
+    expect(isOpen(PLANETS, second, { scans: none, steps: new Set(missionOf(first.id).slice(0, 2)) }, false)).toBe(false);
   });
 
   it('is over after all missions, or after all discoveries', () => {
