@@ -8,6 +8,7 @@ import { courseOf } from '../src/flight/courseOf';
 import { gearOf } from '../src/logic/adventure/gear';
 import { gapOnTheWay, rockAt, type Course } from '../src/logic/flight/course';
 import { FlightRun, type FlightKeys } from '../src/logic/flight/flightRun';
+import { brakeFor, leadAt, paceAt } from '../src/logic/flight/pace';
 import { SHARDS_PER_FLIGHT } from '../src/logic/flight/saved';
 import { Pilot } from './pilot';
 import { fixed } from './playground';
@@ -68,6 +69,26 @@ describe.each(FLIGHTS)('the way: $name', ({ plan, course }) => {
       expect(burned).toBeCloseTo(FLIGHT_FLARE.hereSeconds, 1);
     }
     expect(run.vitals.hearts).toBe(HULL.plates);
+  });
+
+  it('gives a flare just as much shade to somebody who was fast', () => {
+    const run = new FlightRun(course);
+    for (const { at } of course.flares) {
+      run.restart();
+      run.distance = at;
+      for (const part of [run.rocks, run.comets, run.jellies, run.flares]) part.reset(at);
+      run.ship.x = 640;
+      run.speed = course.speed * paceAt(640);
+      for (let t = 0; t < FLIGHT_FLARE.warningSeconds + FLIGHT_FLARE.hereSeconds; t += TICK) {
+        // Everybody can see the giants, and flies behind the one that is closest.
+        const giants = run.rocks.near.filter(({ plan: { size } }) => size === 'giant').map(({ y }) => y);
+        const free = course.wayAt(run.distance + run.ship.x);
+        run.ship.y = giants.sort((a, b) => Math.abs(a - free) - Math.abs(b - free))[0] ?? free;
+        run.vitals.protect(9);
+        run.tick(NO_KEYS, TICK);
+        if (run.flares.stage === 'here') expect(run.isInShade(false), `at ${Math.round(run.distance)}`).toBe(true);
+      }
+    }
   });
 
   it('is closed from top to bottom only where a tool opens it', () => {
@@ -141,6 +162,13 @@ describe.each(FLIGHTS)('a robot pilot: $name', ({ plan }) => {
     expect(pilot.seconds).toBeLessThan(75);
   });
 
+  it('gets there sooner if it flies farther to the right, and that is not much harder', () => {
+    const calm = new Pilot(plan, { reaction: 0.2 }).fly();
+    const quick = new Pilot(plan, { reaction: 0.2, place: 520 }).fly();
+    expect(quick.seconds).toBeLessThan(calm.seconds * 0.9);
+    expect(quick.downs).toBeLessThanOrEqual(1);
+  });
+
   it('is sometimes a daydreamer, and gets there with a few bumps', () => {
     for (const seed of [1, 2, 3]) {
       const dreams = { share: 0.7, random: fixed(seed) };
@@ -173,9 +201,44 @@ function fly(parts: readonly FlightPart[], built: readonly string[] = []) {
   return { course, run, events, play, goTo };
 }
 
+describe('the pace', () => {
+  const { room, startX, pace, flareSpeed } = FLIGHT;
+
+  it('goes up all the way to the right, and is the usual one where the flight begins', () => {
+    expect(paceAt(startX)).toBe(1);
+    expect(paceAt(room.left)).toBe(pace.slowest);
+    expect(paceAt(room.right)).toBe(pace.fastest);
+    for (let x = room.left; x < room.right; x += 10) expect(paceAt(x + 10)).toBeGreaterThan(paceAt(x));
+  });
+
+  it('is really felt after a moment', () => {
+    const { run, play, course } = fly([{ kind: 'rocks', length: 9000, density: 0, sizes: ['small'] }]);
+    play(3.5, { across: 1 });
+    expect(run.speed).toBeGreaterThan(course.speed * 1.75);
+    play(3.5, { across: -1 });
+    expect(run.speed).toBeLessThan(course.speed * 0.9);
+  });
+
+  it('moves the view ahead, so that fast ships see enough', () => {
+    expect(leadAt(pace.slowest)).toBe(0);
+    expect(leadAt(1)).toBe(0);
+    const secondsToSee = (at: number): number => (1280 + leadAt(at) - (at === 1 ? startX : room.right)) / (FLIGHT.cruiseSpeed * at);
+    expect(secondsToSee(pace.fastest)).toBeGreaterThan(1);
+    // The ship itself never gets close to the right edge.
+    expect(room.right - leadAt(pace.fastest)).toBeLessThan(700);
+  });
+
+  it('needs the same way to brake, however fast it was', () => {
+    const wayFrom = (speed: number): number => (speed - flareSpeed) / brakeFor(speed, FLIGHT.cruiseSpeed);
+    const usual = wayFrom(FLIGHT.cruiseSpeed);
+    for (const at of [1, 1.3, 1.6, pace.fastest]) expect(wayFrom(FLIGHT.cruiseSpeed * at)).toBeCloseTo(usual);
+  });
+});
+
 describe('the ship', () => {
   it('follows the keys, glides to a stop, and stays inside of the picture', () => {
-    const { run, play } = fly([]);
+    const { run, play } = fly([{ kind: 'rocks', length: 9000, density: 0, sizes: ['small'] }]);
+    run.vitals.protect(99);
     play(0.5, { upDown: -1 });
     expect(run.ship.y).toBeLessThan(260);
     expect(run.ship.vy).toBeCloseTo(-FLIGHT.steerSpeed, -2);
@@ -317,7 +380,7 @@ describe('a flare on the way', () => {
     play(FLIGHT_FLARE.hereSeconds + 0.3);
     expect(events).toEqual(['flare warning', 'flare here', 'hurt flare', 'flare quiet']);
     play(2, { isHonest: true });
-    expect(run.speed).toBeCloseTo(course.speed, -1);
+    expect(run.speed / (course.speed * paceAt(run.ship.x))).toBeCloseTo(1, 1);
   });
 });
 

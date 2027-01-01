@@ -24,7 +24,7 @@ export const LESSONS = {
   },
   flight: {
     title: 'You are the pilot',
-    text: 'Steer around the rocks, and collect what shines. After a crash, you go on from the last ring.',
+    text: 'Steer around the rocks. Fly to the right to go faster. After a crash, you go on from the last ring.',
     keys: ['W', 'S', 'A', 'D'],
   },
   landing: {

@@ -44,13 +44,15 @@ type Moment =
   /** The planet is right ahead. */
   | 'arrived';
 
+/** Compared with the usual speed. */
+const FEELS_FAST = 1.3;
 /** The picture comes first, and then the words. */
 const FIRST_LESSON_MS = 1100;
 
 /** The way from the star map to a planet, through everything that floats out there. */
 export class FlightScene extends BaseScene {
   /** Kept for as long as the game is open, so nothing is taught twice. */
-  private readonly practice: PilotPractice = { steered: false, usedPulse: false, usedReality: false };
+  private readonly practice: PilotPractice = { steered: false, sped: false, usedPulse: false, usedReality: false };
 
   private planet!: Planet;
   private plan!: FlightPlan;
@@ -171,6 +173,7 @@ export class FlightScene extends BaseScene {
     for (let ticks = clock.advance(seconds); ticks > 0; ticks--) run.tick(this.wishes(), clock.tick);
     // A rock can push the ship, too. That does not count.
     practice.steered ||= this.wantsUpOrDown && Math.abs(run.ship.vy) > FLIGHT.steerSpeed / 2;
+    practice.sped ||= run.speed > run.course.speed * FEELS_FAST;
     for (const event of run.takeEvents()) this.react(event);
     if (this.moment === 'flying') this.sounds.fly(seconds, run);
   }
@@ -340,7 +343,9 @@ export class FlightScene extends BaseScene {
   }
 
   private land(): void {
-    this.goTo(SCENES.landing, { planetId: this.planet.id });
+    // The picture closes around the small ship in front of the planet, if it is there already.
+    const around = this.moment === 'arrived' ? { ...this.picture.ship } : undefined;
+    this.goTo(SCENES.landing, { planetId: this.planet.id }, around);
   }
 
   /** Somebody who has flown here before may go straight to the landing. */

@@ -10,6 +10,7 @@ import { floatingStone } from '../art/stones';
 import type { Planet } from '../data/types';
 import type { StreamPlan } from '../logic/flight/course';
 import type { FlightEvent, FlightRun } from '../logic/flight/flightRun';
+import { GLIDES_ON } from '../logic/flight/approach';
 import type { Point } from '../logic/lens';
 import { Stage } from '../surface/stage';
 import { aim } from '../view';
@@ -26,8 +27,8 @@ import { SpaceSky } from './spaceSky';
 const STONE = { width: 96, height: 310, lean: 18, lowest: 512 };
 /** How far a hit shakes the picture, in pixels, and how quickly that ends. */
 const SHAKE = { hit: 13, crash: 22, friction: 6.5, speed: 44 };
-/** After a crash, the world glides on for a moment instead of standing still at once. After an arrival, much longer. */
-const GLIDE = { crash: 3.2, arrival: 0.7 };
+/** After a crash, the world glides on for a moment instead of standing still at once. */
+const CRASH_FRICTION = 3.2;
 /** The arrows of a stream begin and end outside of the picture. They fly faster than the ship is pushed. */
 const STREAM = { top: -50, bottom: 770, hurry: 2.3 };
 
@@ -132,29 +133,33 @@ export class FlightPicture {
     this.time += seconds;
     const isOver = vitals.isDown || run.hasArrived;
     this.overFor = isOver ? this.overFor + seconds : 0;
-    const friction = vitals.isDown ? GLIDE.crash : GLIDE.arrival;
+    // After the arrival it always glides just as far, so the planet always ends up in the same place.
+    const friction = vitals.isDown ? CRASH_FRICTION : speed / GLIDES_ON;
     const keeps = Math.exp(-friction * this.overFor);
     const ahead = isOver ? 0 : lead;
     const distance = run.distance + speed * (ahead + (1 - keeps) / friction);
-    this.scrollX = distance;
+    this.scrollX = distance + run.lead;
+    const { scrollX } = this;
 
     this.shaking *= Math.exp(-SHAKE.friction * seconds);
     const isShaking = this.shaking > 0.2 && !kit.isStill();
     const [shakeX, shakeY] = isShaking
       ? [Math.sin(this.time * SHAKE.speed) * 0.6, Math.cos(this.time * SHAKE.speed * 1.27)]
       : [0, 0];
-    for (const camera of stage.cameras) aim(camera, distance + shakeX * this.shaking, shakeY * this.shaking);
+    for (const camera of stage.cameras) aim(camera, scrollX + shakeX * this.shaking, shakeY * this.shaking);
 
-    this.sky.update(distance, course.length, Math.min(1, (speed / course.speed) * keeps));
-    this.rocks.update(distance, ahead);
-    this.jellies.update(run.jellies.swimming, run.ship, distance, speed, ahead);
-    this.comets.update(run.comets.flying, distance, ahead, this.time);
-    this.ship = this.shipArt.update(run, distance, ahead, seconds, this.time);
+    this.sky.update(seconds, distance, course.length, speed * keeps, (speed / course.speed) * keeps);
+    this.rocks.update(distance, scrollX, ahead);
+    // In front of the planet, nobody is in the way any more.
+    const [swimming, flying] = run.hasArrived ? [[], []] : [run.jellies.swimming, run.comets.flying];
+    this.jellies.update(swimming, run.ship, distance, speed, ahead);
+    this.comets.update(flying, distance, scrollX, ahead, this.time);
+    this.ship = this.shipArt.update(run, distance, scrollX, ahead, seconds, this.time);
     const moment = {
       seconds,
       time: this.time,
-      scrollX: distance,
-      explorer: { x: distance + this.ship.x, y: this.ship.y, stepped: false },
+      scrollX,
+      explorer: { x: scrollX + this.ship.x, y: this.ship.y, stepped: false },
     };
     this.stones.update(moment);
     this.streams.update(moment);
@@ -162,7 +167,7 @@ export class FlightPicture {
     this.dust.update(seconds);
     this.pulse.moveTo(moment.explorer.x, this.ship.y);
     this.pulse.update(moment);
-    this.shade.update(seconds, this.time, distance);
+    this.shade.update(seconds, this.time, scrollX);
     stage.update(seconds, this.ship);
   }
 }

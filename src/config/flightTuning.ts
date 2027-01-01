@@ -10,6 +10,10 @@ export const FLIGHT = {
   ticksPerSecond: 120,
   /** How fast the ship travels at a pace of 1. The whole picture moves past it at this speed. */
   cruiseSpeed: 330,
+  /** How fast it can get compared with that: at the left edge of its room, and at the right edge. */
+  pace: { slowest: 0.78, fastest: 1.9 },
+  /** At full speed, the view is this far ahead of the ship, so that there is still time to steer. */
+  looksAhead: 250,
   /** It brakes while a flare comes closer, so that there is time to hide. */
   flareSpeed: 120,
   /** How quickly the speed changes. More is quicker. */
@@ -100,7 +104,7 @@ export const FLIGHT_MOMENTS = {
   /** After this many crashes, the autopilot offers to take over. */
   crashesBeforeOffer: 2,
   /** The planet right ahead stays on the screen for this long. */
-  arrivalSeconds: 5,
+  arrivalSeconds: 6.6,
   /** Nobody can skip the first part of that moment by accident. */
   savorSeconds: 2,
 } as const;
