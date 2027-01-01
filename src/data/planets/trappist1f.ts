@@ -81,6 +81,7 @@ export const trappist1f: Planet = {
     ],
   },
   thoughts: [
+    { from: 1205, to: 1385, text: 'All these candles. Did anybody sing for her?' },
     { from: 1500, to: 1750, below: 900, text: 'It is so quiet. I can hear my own bubbles.' },
     { from: 2000, to: 2400, above: 810, text: 'An ocean with a lid, like soup.' },
     { from: 3250, to: 3600, below: 1500, text: 'Down here, up is just an idea.' },

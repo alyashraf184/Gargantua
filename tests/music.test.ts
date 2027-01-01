@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ladderIn, PLAIN_LADDER, stepOf } from '../src/audio/music/ladder';
 import { PIECES } from '../src/audio/music/musicPlayer';
+import { TEA_MUSIC, together } from '../src/audio/music/pieces/tea';
 import { readHarmony, readTune, type Chord } from '../src/audio/music/notation';
 import { replyKeysOf, replyTo, type Cue, type Occasion } from '../src/audio/music/replies';
 import { clockOf } from '../src/audio/music/tempo';
@@ -10,6 +11,7 @@ import { renderStruck, STRUCK } from '../src/audio/workshop/struck';
 import { renderHall } from '../src/audio/workshop/hall';
 import { keyOf } from '../src/audio/noteMath';
 import { PLANETS } from '../src/data/planets';
+import { SONG } from '../src/data/song';
 
 /** Always the same "random" numbers, so a test never fails by bad luck. */
 function fakeRandom(seed: number): () => number {
@@ -20,7 +22,9 @@ function fakeRandom(seed: number): () => number {
   };
 }
 
-const NAMES = ['theme', 'flight', 'twilight', 'twilight truth', 'ice', 'storm', 'deep', 'bare', 'lava', 'floes', 'ash', 'blue', 'approach'];
+const NAMES = ['theme', 'flight', 'twilight', 'twilight truth', 'ice', 'storm', 'deep', 'bare', 'lava', 'floes', 'ash', 'blue', 'approach', 'together', ...Object.keys(TEA_MUSIC).map((place) => `tea on ${place}`)];
+/** They do not belong to the discoveries of a planet. */
+const FOR_EVERYBODY = ['theme', 'flight', 'approach', 'together', ...NAMES.filter((name) => name.startsWith('tea'))];
 
 /** Every part of every section of every piece. */
 const allParts: { name: string; piece: Piece; section: Section; part: Part }[] = PIECES.flatMap(
@@ -111,11 +115,56 @@ describe('the pieces', () => {
   });
 
   it('gives every planet something new for every single discovery', () => {
-    const onPlanets = PIECES.filter((_, i) => !['theme', 'flight', 'approach'].includes(NAMES[i]));
+    const onPlanets = PIECES.filter((_, i) => !FOR_EVERYBODY.includes(NAMES[i]!));
     expect(onPlanets).toHaveLength(PLANETS.length + SECOND_VERSIONS.length);
     for (const { sections } of onPlanets) {
       const steps = new Set(sections.flatMap(({ parts }) => parts.map(({ from }) => from ?? 0)));
       expect([...steps].sort()).toEqual([0, 0.2, 0.4, 0.6, 0.8, 1]);
+    }
+  });
+});
+
+describe('the song of Lima', () => {
+  const pieceOf = (planetId: string): Piece => TEA_MUSIC[PLANETS.find(({ id }) => id === planetId)!.terrain];
+  /** Every tune of a section, without the chords below it. */
+  const tunesOf = (section: Section, piece: Piece) =>
+    section.parts.flatMap((part) => (part.play === 'tune' || part.play === 'solo' ? [{ on: part.on as string, notes: planPart(part, section, piece) }] : []));
+
+  it('begins with the nine notes of the nine lights, on every planet', () => {
+    const nine = SONG.map(({ note }) => keyOf(note) % 12);
+    for (const { id } of PLANETS) {
+      const piece = pieceOf(id);
+      const [lead] = tunesOf(piece.sections[0]!, piece);
+      expect(lead!.notes.slice(0, 9).map(({ key }) => key % 12), id).toEqual(nine);
+    }
+  });
+
+  it('has another player on every planet', () => {
+    const players = PLANETS.map(({ id }) => JSON.stringify(pieceOf(id).sections[0]!.parts[3]));
+    expect(new Set(players).size).toBe(PLANETS.length);
+  });
+
+  it('waits for an answer at the camps, and nobody gives one', () => {
+    for (const { id } of PLANETS) {
+      const piece = pieceOf(id);
+      for (const section of piece.sections.slice(0, 2)) {
+        const tunes = tunesOf(section, piece);
+        expect(tunes).toHaveLength(1);
+        const answer = tunes[0]!.notes.filter(({ beat }) => beat >= 16);
+        // At most the first two notes once more.
+        expect(answer.length).toBeLessThanOrEqual(2);
+      }
+    }
+  });
+
+  it('is answered by somebody else as soon as you sit next to her', () => {
+    for (const section of together.sections.slice(0, 2)) {
+      const tunes = tunesOf(section, together);
+      const hers = tunes.find(({ on }) => on === 'piano')!;
+      const yours = tunes.find(({ on }) => on === 'cello')!;
+      expect(hers.notes.every(({ beat }) => beat < 16)).toBe(true);
+      expect(yours.notes.every(({ beat }) => beat >= 16)).toBe(true);
+      expect(yours.notes.length).toBeGreaterThan(5);
     }
   });
 });

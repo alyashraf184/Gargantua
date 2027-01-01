@@ -13,7 +13,7 @@ export async function sayClosingLine(stage: Stage): Promise<void> {
   const hide = showWords(
     stage,
     'ending-words--closing',
-    el('p', { text: 'We imagined the dark, and Mira, and her tea.' }),
+    el('p', { text: 'We imagined the dark, and Lima, and her tea.' }),
     secondHalf,
   );
   await director.wait(ENDING.closingPauseSeconds);

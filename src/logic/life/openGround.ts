@@ -1,3 +1,4 @@
+import { campOf } from '../../data/camps';
 import type { Planet } from '../../data/types';
 import type { Terrain } from '../terrain';
 
@@ -12,7 +13,7 @@ export interface OpenGround {
 }
 
 /** Room to keep free, to both sides, in pixels. */
-const ROOM = { cliff: 30, ship: 96, target: 58, stone: 34, edge: 60, pool: 26 };
+const ROOM = { cliff: 30, ship: 96, target: 58, camp: 100, stone: 34, edge: 60, pool: 26 };
 /** Steeper than this, nothing stays where it is. In pixels up for every pixel to the side. */
 const STEEPEST = 0.42;
 
@@ -22,7 +23,7 @@ const STEEPEST = 0.42;
  * @param share below 1 for something tiny that may come closer to important things
  */
 export function openGround(
-  { layout, targets }: Pick<Planet, 'layout' | 'targets'>,
+  { id, layout, targets }: Pick<Planet, 'id' | 'layout' | 'targets'>,
   terrain: Terrain,
   busy: readonly number[] = [],
   isWet = false,
@@ -30,6 +31,7 @@ export function openGround(
 ): OpenGround {
   const { cliffs, walls, sea, width } = terrain;
   const isNear = (x: number, places: readonly number[], room: number): boolean => places.some((it) => Math.abs(it - x) < room);
+  const camp = campOf(id);
   const groundY = (x: number): number => terrain.groundY(x);
   const isOpen = (x: number): boolean => {
     if (x < ROOM.edge || x > width - ROOM.edge) return false;
@@ -43,6 +45,8 @@ export function openGround(
     if (walls.some((wall) => x > wall.x - ROOM.cliff && x < wall.x + wall.width + ROOM.cliff)) return false;
     if (layout.pools.some(({ from, to }) => x > from - ROOM.pool && x < to + ROOM.pool)) return false;
     if (isNear(x, layout.stones.map((stone) => stone.x), ROOM.stone * share)) return false;
+    // Nobody has to sit in the grass, and no small animal sits in your tea.
+    if (camp && Math.abs(camp.x - x) < ROOM.camp) return false;
     const important = [...targets.map((target) => target.x), ...busy];
     return !isNear(x, [layout.shipX], ROOM.ship * share) && !isNear(x, important, ROOM.target * share);
   };

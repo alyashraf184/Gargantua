@@ -35,6 +35,8 @@ export interface Pose {
   flinch?: number;
   /** 0 to 1: no strength left. Down on the knees, with a hanging head. */
   faint?: number;
+  /** 0 to 1: one hand holds a cup of tea in front of the helmet. */
+  cup?: number;
   /** Seconds, for breathing and blinking. */
   time: number;
   /** The scarf, from the neck to its tip. Same coordinates as the body. */
@@ -50,6 +52,10 @@ export interface AstronautColors {
   pack: string;
   visor: string;
   visorShine: string;
+  /** The cup of tea. Without a color, it is as teal as the first scarf. */
+  cup?: string;
+  /** A wide sun hat on top of the helmet. */
+  hat?: string;
   scarf: string;
   scarfTip: string;
   lamp: string;
@@ -108,7 +114,7 @@ export function tilted({ x, y }: Point, tilt: number): Point {
 }
 
 export function drawAstronaut(context: CanvasRenderingContext2D, pose: Pose, colors: AstronautColors): void {
-  const { cheer = 0, flinch = 0, faint = 0 } = pose;
+  const { cheer = 0, flinch = 0, faint = 0, cup = 0 } = pose;
   const longer = 1 + HAPPY_ARMS * cheer;
   const lightness = 1 - pose.weight;
   const bounce = -Math.cos(pose.step * 4 * Math.PI) * (0.7 + lightness * 1.3) * pose.pace;
@@ -151,8 +157,11 @@ export function drawAstronaut(context: CanvasRenderingContext2D, pose: Pose, col
       drawHelmet(context, colors, faint * 0.42 - looksUp);
       const angles = armAngles(pose, -swing);
       const raised = { upper: -1.25, lower: -1.7 };
-      const upper = angles.upper + (raised.upper - angles.upper) * pose.scan;
-      const lower = angles.lower + (raised.lower - angles.lower) * pose.scan;
+      // Now and then, whoever drinks tea lifts the cup a little.
+      const sip = Math.max(0, Math.sin(pose.time * 0.9)) ** 6 * 0.16;
+      const upper = mix(mix(angles.upper, raised.upper, pose.scan), HOLDS_CUP.upper - sip, cup);
+      const lower = mix(mix(angles.lower, raised.lower, pose.scan), HOLDS_CUP.lower - sip, cup);
+      if (cup > 0.5) drawTea(context, colors, handOf({ upper, lower }, longer));
       drawArm(context, colors, cheering({ upper, lower }, FRONT_ARM_UP, cheer), colors.suit, pose.scan > 0.3, longer);
     });
   });
@@ -204,6 +213,11 @@ interface ArmAngles {
   upper: number;
   lower: number;
 }
+/** The hand is in front of the chest, so that the straw reaches the helmet. */
+const HOLDS_CUP: ArmAngles = { upper: -0.42, lower: -1.92 };
+
+const mix = (from: number, to: number, share: number): number => from + (to - from) * share;
+
 
 /** Up on both sides of the helmet, so that it does not hide them. */
 const FRONT_ARM_UP: ArmAngles = { upper: -1.75, lower: -2.65 };
@@ -226,15 +240,15 @@ function armAngles(pose: Pose, swing: number): ArmAngles {
   const wide = 0.3 + 0.7 * pose.pace;
   const stroke = { upper: -0.5 - 2.3 * reach * wide, lower: -1.1 - 1.8 * reach * wide };
   // Sitting, the hands lie on the ground behind the back.
-  const mix = (dry: number, sitting: number, swimming: number): number => {
+  const settle = (dry: number, sitting: number, swimming: number): number => {
     const onLand = dry + (sitting - dry) * pose.rest;
     return onLand + (swimming - onLand) * pose.swim;
   };
   // After a hit both arms fly forward, and without strength they just hang down.
   const limp = (angle: number, hanging: number): number => angle + (hanging - angle) * faint - flinch * 0.9;
   return {
-    upper: limp(mix(upper, 0.85, stroke.upper), -0.75),
-    lower: limp(mix(lower, 0.5, stroke.lower), -0.6),
+    upper: limp(settle(upper, 0.85, stroke.upper), -0.75),
+    lower: limp(settle(lower, 0.5, stroke.lower), -0.6),
   };
 }
 
@@ -290,6 +304,30 @@ function drawLeg(
   shape(context, colors, colors.trim);
 }
 
+const SHOULDER: Point = { x: 0.5, y: -14.5 };
+const elbowOf = ({ upper }: ArmAngles, longer: number): Point => ({
+  x: SHOULDER.x - Math.sin(upper) * 7.4 * longer,
+  y: SHOULDER.y + Math.cos(upper) * 7.4 * longer,
+});
+const handOf = (angles: ArmAngles, longer: number): Point => {
+  const elbow = elbowOf(angles, longer);
+  return { x: elbow.x - Math.sin(angles.lower) * 7 * longer, y: elbow.y + Math.cos(angles.lower) * 7 * longer };
+};
+
+/** A cup in the hand, and a straw with a knee that goes up to the visor. */
+function drawTea(context: CanvasRenderingContext2D, colors: AstronautColors, hand: Point): void {
+  const x = hand.x + 3.4;
+  const y = hand.y + 1.5;
+  limb(context, colors, [{ x, y: y - 4 }, { x: x - 1.2, y: y - 9 }, { x: x - 4.4, y: y - 10.6 }], 1.2, colors.suit);
+  context.beginPath();
+  context.moveTo(x - 4, y - 5);
+  context.lineTo(x + 4, y - 5);
+  context.lineTo(x + 3, y + 2.4);
+  context.lineTo(x - 3, y + 2.4);
+  context.closePath();
+  shape(context, colors, colors.cup ?? '#2fae9f');
+}
+
 function drawArm(
   context: CanvasRenderingContext2D,
   colors: AstronautColors,
@@ -298,16 +336,9 @@ function drawArm(
   holdsScanner: boolean,
   longer: number,
 ): void {
-  const shoulder = { x: 0.5, y: -14.5 };
-  const elbow = {
-    x: shoulder.x - Math.sin(angles.upper) * 7.4 * longer,
-    y: shoulder.y + Math.cos(angles.upper) * 7.4 * longer,
-  };
-  const hand = {
-    x: elbow.x - Math.sin(angles.lower) * 7 * longer,
-    y: elbow.y + Math.cos(angles.lower) * 7 * longer,
-  };
-  limb(context, colors, [shoulder, elbow, hand], 5.6, color);
+  const elbow = elbowOf(angles, longer);
+  const hand = handOf(angles, longer);
+  limb(context, colors, [SHOULDER, elbow, hand], 5.6, color);
   if (holdsScanner) {
     context.beginPath();
     context.roundRect(hand.x - 1, hand.y - 6, 5, 9, 1.6);
@@ -411,11 +442,35 @@ function drawHelmet(context: CanvasRenderingContext2D, colors: AstronautColors, 
     context.restore();
     return;
   }
+  if (colors.hat) drawHat(context, colors, colors.hat, x, y);
   // A small reflection makes it look like glass.
   context.beginPath();
   context.ellipse(x + 2, y - 3.6, 3.4, 1.7, -0.5, 0, Math.PI * 2);
   context.fillStyle = 'rgba(255, 255, 255, 0.75)';
   context.fill();
+  context.restore();
+}
+
+/** A sun hat on top of a helmet. It makes no sense, and it looks wonderful. */
+function drawHat(context: CanvasRenderingContext2D, colors: AstronautColors, color: string, x: number, y: number): void {
+  context.save();
+  context.translate(x - 1, y - 10.5);
+  context.rotate(-0.1);
+  context.beginPath();
+  context.ellipse(0, 0, 18.5, 4, 0, 0, Math.PI * 2);
+  shape(context, colors, color);
+  context.beginPath();
+  context.moveTo(-9.6, -0.8);
+  context.bezierCurveTo(-10.5, -14, 10.5, -14, 9.6, -0.8);
+  context.quadraticCurveTo(0, 2.4, -9.6, -0.8);
+  context.closePath();
+  shape(context, colors, color);
+  context.beginPath();
+  context.moveTo(-9.8, -2.6);
+  context.quadraticCurveTo(0, 0.8, 9.8, -2.6);
+  context.lineWidth = 2.8;
+  context.strokeStyle = '#d9694f';
+  context.stroke();
   context.restore();
 }
 

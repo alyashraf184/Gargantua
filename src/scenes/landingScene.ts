@@ -75,7 +75,7 @@ export class LandingScene extends BaseScene {
     this.sounds = new LandingSounds(audio, this.planet, save);
     const goal = new GoalBar(ui, 'landing');
     // The ship begins at the upper edge, so nothing may stand in front of it.
-    goal.set({ ...landingGoal(this.planet), isSoft: true });
+    goal.set({ ...landingGoal(this.planet, save.steps), isSoft: true });
     this.onEnd(() => goal.destroy());
     this.world.draw(this.flyingPose(), 0, Infinity);
 

@@ -88,6 +88,11 @@ export class ShipFromBehind {
     this.image.setPosition(VIEW.width / 2 + x, y).setRotation(0);
   }
 
+  /** 0 hides it, for as long as you are not on board. */
+  show(light: number): void {
+    this.image.setAlpha(light);
+  }
+
   /** A second ship flies next to this one. From 0, still here, to 1, far away. */
   leaveTogether(share: number, light: number): void {
     this.friend ??= this.scene.add.image(0, 0, KEY);

@@ -1,5 +1,5 @@
 /**
- * The song of the nine lights. Mira gave every machine one note of it. So the song has
+ * The song of the nine lights. Lima gave every machine one note of it. So the song has
  * gaps as long as machines are silent, and it is whole only at the very end.
  *
  * It uses four notes that fit the bright worlds and the dark ones: D, E, G and A.

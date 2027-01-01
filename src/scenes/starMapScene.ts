@@ -3,6 +3,7 @@ import { ShootingStars } from '../art/shootingStars';
 import { SkyComet } from '../art/skyComet';
 import { STAR_MAP, VIEW } from '../config/tuning';
 import { adventureOf } from '../data/adventures';
+import { teaId } from '../data/camps';
 import { planetById, PLANETS, SYSTEMS } from '../data/planets';
 import type { Planet } from '../data/types';
 import { MESSAGES } from '../data/story';
@@ -19,10 +20,10 @@ import type { Point } from '../logic/lens';
 import { isTripOver } from '../logic/trip';
 import { bonusPages } from '../space/bonusPage';
 import { addDeepField, DeepFieldView } from '../space/deepField';
-import { MapMenu, type MapAdventure } from '../space/mapMenu';
+import { MapMenu, SIGNAL_WIDTH, type MapAdventure } from '../space/mapMenu';
 import type { PlanetAdventure } from '../space/briefing';
 import { discoverSecret, placeSecret } from '../space/secret';
-import { miraPages } from '../space/miraPage';
+import { limaPages } from '../space/limaPage';
 import { HeroPlanet } from '../space/heroPlanet';
 import { MapCamera } from '../space/mapCamera';
 import { MapShip } from '../space/mapShip';
@@ -91,7 +92,8 @@ export class StarMapScene extends BaseScene {
     this.lens = spot;
     const isOver = save.endingOpen || isTripOver(PLANETS, save);
     this.trail = this.addTrail(systems, spot, cameFrom);
-    this.systems = systems.map((system) => new SystemView(this, system, cameFrom));
+    const lit = new Set(PLANETS.map(({ id }) => id).filter((id) => save.steps.has(teaId(id))));
+    this.systems = systems.map((system) => new SystemView(this, system, cameFrom, lit));
     const places = systems.flatMap(({ planets }) => planets);
     const placeOf = (planet: Planet | undefined): (typeof places)[number] | undefined =>
       places.find((it) => it.planet === planet);
@@ -142,7 +144,7 @@ export class StarMapScene extends BaseScene {
       onLogbook: (planet) => {
         openLogbook(this.app, {
           ...(planet && { planetId: planet.id }),
-          extraPages: [...miraPages(save, this.isCalm), ...bonusPages(save)],
+          extraPages: [...limaPages(save, this.isCalm), ...bonusPages(save)],
           onClose: () => this.map.refresh(),
         });
       },
@@ -238,13 +240,13 @@ export class StarMapScene extends BaseScene {
     this.time.delayedCall(LEAVES.next * 1000, () => this.goTo(key, data));
   }
 
-  /** The way of Mira, up to the next stop. */
+  /** The way of Lima, up to the next stop. */
   private addTrail(systems: readonly SystemSpot[], spot: Point, cameFrom: string | undefined): Trail {
     const on = lightsOn(PLANETS, this.app.save, this.isCalm);
     const firstDark = MESSAGES.findIndex((_, index) => !on.has(index));
     const done = firstDark === -1 ? MESSAGES.length : firstDark;
     const isNew = done > 0 && MESSAGES[done - 1].planetId === cameFrom;
-    return new Trail(this, systems, spot, done, isNew, () => this.isStill);
+    return new Trail(this, systems, spot, SIGNAL_WIDTH, done, isNew, () => this.isStill);
   }
 
   private showWorkshop(): void {

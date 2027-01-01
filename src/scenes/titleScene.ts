@@ -1,9 +1,11 @@
 import { suitWith } from '../art/astronaut';
+import { limaSuit } from '../art/camp/limaSuit';
+import { HAT_ID } from '../data/camps';
 import { PLANETS } from '../data/planets';
 import { scarfOf } from '../data/scarves';
 import { MESSAGES } from '../data/story';
 import { lightsOn } from '../logic/goal';
-import { OPENING_ID } from '../logic/save';
+import { MET_LIMA_ID, OPENING_ID } from '../logic/save';
 import { openTitleMenu } from '../ui/titleMenu';
 import type { MenuHandle } from '../ui/uiLayer';
 import { BaseScene, SCENES, type SceneKey } from './baseScene';
@@ -29,6 +31,7 @@ export class TitleScene extends BaseScene {
       () => settings.values.reducedMotion,
       () => suitWith(scarfOf(settings.values.scarf, save.upgrades)),
       homes,
+      save.steps.has(MET_LIMA_ID) ? limaSuit(save.steps.has(HAT_ID)) : undefined,
     );
     this.menu = openTitleMenu(this.app, {
       onNewGame: () => {

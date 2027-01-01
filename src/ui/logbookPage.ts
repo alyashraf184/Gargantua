@@ -1,5 +1,6 @@
 import type { DangerNote } from '../data/adventure';
 import { adventureOf } from '../data/adventures';
+import { teaId } from '../data/camps';
 import { flightOf } from '../data/flights';
 import { systemOf } from '../data/planets';
 import type { Planet, ScanTarget, Tag } from '../data/types';
@@ -50,6 +51,8 @@ const paragraphs = (texts: readonly string[]): HTMLElement[] => texts.map((text)
 const STAR = 'M0-9Q1.4-1.4 9 0Q1.4 1.4 0 9Q-1.4 1.4-9 0Q-1.4-1.4 0-9Z';
 const NOTE = 'M-3 6V-6L6-8V4M-3 6A3 2.4 0 1 1-6.4 4.2 3 2.4 0 0 1-3 6M6 4A3 2.4 0 1 1 2.6 2.2 3 2.4 0 0 1 6 4';
 
+const CUP = 'M-7-4H4V3Q4 7-1.5 7T-7 3ZM4-2.5Q8.5-2.5 8.5.5T4 3.5V1.6Q6.4 1.8 6.4.5T4-.6ZM-4-9Q-2.6-7.5-4-6M0-9Q1.4-7.5 0-6';
+
 function chip(sign: Node, text: string, isDone = false): HTMLElement {
   return el('li', { className: isDone ? 'chip chip--done' : 'chip' }, sign, text);
 }
@@ -70,6 +73,9 @@ function header(planet: Planet, save: Progress, { globe, isCalm }: PageTools): H
   if (singing > 0) {
     const note = picture('-10 -10 20 20', 'chip__note', svg('path', { d: NOTE }));
     chips.push(chip(note, singing === length ? 'All of its stones sing' : `${singing} of ${length} stones sing`, singing === length));
+  }
+  if (save.steps.has(teaId(planet.id))) {
+    chips.push(chip(picture('-10 -10 20 20', 'chip__note', svg('path', { d: CUP })), 'Tea at her camp', true));
   }
   const stone = agateSlice(STONE[planet.terrain], planet.visitOrder * 1.9);
   globe?.show(planet);

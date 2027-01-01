@@ -1,5 +1,6 @@
 import type { GameAudio, Loop } from '../audio/gameAudio';
-import { SCAN, SHIP } from '../config/tuning';
+import { SCAN, SHIP, TEA } from '../config/tuning';
+import { campOf } from '../data/camps';
 import type { ScanTarget } from '../data/types';
 import { ringInWorld, type ArtKit, type Moment, type ScreenSpot, type TargetView, type WorldArt } from '../art/kit';
 import { DRAW_TARGET } from '../art/targets';
@@ -12,6 +13,10 @@ import { ScanRing } from './scanRing';
 
 const SHIP_ID = 'ship';
 const MACHINE_ID = 'machine';
+const CAMP_ID = 'camp';
+
+/** The sign of a camp floats next to its pole, and not in front of the lamp. */
+const CAMP_SIGN = { x: -18, y: 18 };
 
 /** A machine of the mission, or a thing to turn, that can be used right now. */
 export type Reachable = Nearby | { kind: 'machine'; machine: Usable };
@@ -45,10 +50,14 @@ export class Scanning {
       this.views.set(target.id, DRAW_TARGET[target.look]({ kit, target, x, y, world }));
     }
     this.views.set(SHIP_ID, { ring: ringInWorld(shipX, shipY - 54, 72) });
+    const camp = campOf(planet.id);
+    const campY = camp ? terrain.groundY(camp.x) : 0;
+    if (camp) this.views.set(CAMP_ID, { ring: ringInWorld(camp.x, campY - 22, 62) });
 
     this.ring = new ScanRing(kit);
     this.beacons = new Beacons(kit, [
       { id: SHIP_ID, x: shipX, y: shipY - 60 },
+      ...(camp ? [{ id: CAMP_ID, x: camp.x + CAMP_SIGN.x, y: campY + CAMP_SIGN.y }] : []),
       ...spots.map(({ target, x, y }) => ({ id: target.id, x, y })),
     ]);
   }
@@ -61,6 +70,7 @@ export class Scanning {
   /**
    * @param machine the machine of the mission within reach. It comes first.
    * @param mayBoard false while somebody still has something to say
+   * @param maySit false while something is after the player
    * @returns the thing whose ring has just been filled, if any.
    */
   act(
@@ -70,12 +80,14 @@ export class Scanning {
     machine: Usable | undefined,
     scans: Scans,
     mayBoard = true,
+    maySit = true,
   ): Reachable | undefined {
     const { planet, terrain } = this.kit;
     this.nearby = machine ? { kind: 'machine', machine } : findNearby(planet, terrain, spot.x, spot.y);
     this.hasLeftShip ||= this.nearby?.kind !== 'ship';
     const isWaiting = !this.hasLeftShip || !mayBoard;
     if (isWaiting && this.nearby?.kind === 'ship') this.nearby = undefined;
+    if (!maySit && this.nearby?.kind === 'camp') this.nearby = undefined;
     if (machine) {
       const view = { ring: ringInWorld(machine.at.x, heightOf(machine.at, terrain) - 68, 78) };
       this.views.set(idOf(this.nearby) ?? MACHINE_ID, view);
@@ -83,7 +95,7 @@ export class Scanning {
     const fillSeconds = this.fillSeconds(scans);
     const finished = this.hold.update(seconds, idOf(this.nearby), fillSeconds, isHeld);
     if (finished === undefined) return undefined;
-    if (finished !== SHIP_ID) this.ring.celebrate();
+    if (finished !== SHIP_ID && finished !== CAMP_ID) this.ring.celebrate();
     return this.nearby;
   }
 
@@ -103,6 +115,7 @@ export class Scanning {
     const { nearby } = this;
     if (nearby?.kind === 'machine') return nearby.machine.seconds;
     if (nearby?.kind === 'ship') return SHIP.boardSeconds;
+    if (nearby?.kind === 'camp') return TEA.holdSeconds;
     return nearby && scans.has(nearby.target.id) ? SCAN.readSeconds : SCAN.seconds;
   }
 
@@ -120,7 +133,11 @@ export class Scanning {
    * @param isWanted whether something should have a floating sign above it
    * @param isPaused true while a window is open, so nobody is scanning
    */
-  draw(moment: Moment, isWanted: (id: ScanTarget['id'] | typeof SHIP_ID) => boolean, isPaused: boolean): void {
+  draw(
+    moment: Moment,
+    isWanted: (id: ScanTarget['id'] | typeof SHIP_ID | typeof CAMP_ID) => boolean,
+    isPaused: boolean,
+  ): void {
     const near = idOf(this.nearby);
     for (const target of this.kit.planet.targets) {
       const view = this.views.get(target.id);

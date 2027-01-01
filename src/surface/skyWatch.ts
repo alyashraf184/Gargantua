@@ -158,7 +158,7 @@ export class SkyWatch {
   private wishAt(x: number, isGliding: boolean): Wish {
     const { kind, age } = this.show;
     if (kind === 'crossing' && age < SKY_SHOW.crossing.leaves) {
-      // While Mira talks, her words need room below your feet. When she is done, the view looks up.
+      // While Lima talks, her words need room below your feet. When she is done, the view looks up.
       return { back: WIDE_VIEW.crossing, up: this.run?.mission.isListening ? 0.15 : 1 };
     }
     if (kind === 'shower' && age < SKY_SHOW.shower.stops + 3) return { back: WIDE_VIEW.shower, up: 0.8 };

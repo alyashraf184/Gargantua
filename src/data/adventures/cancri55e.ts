@@ -11,7 +11,7 @@ export const cancri55eAdventure: Adventure = {
     difficulty: 3,
   },
   mission: {
-    title: "Mira's pump",
+    title: "Lima's pump",
     steps: [
       {
         do: 'collect',

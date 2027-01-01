@@ -87,6 +87,7 @@ export const lhs1140b: Planet = {
     { from: 420, to: 600, text: 'My boots feel like bricks. Heavy bricks.' },
     { from: 1240, to: 1390, text: 'All that ice, and then suddenly the sea.' },
     { from: 2790, to: 2920, above: 610, text: 'It is warm up here. I could take a nap.' },
+    { from: 2930, to: 3100, text: 'Lima has practiced a lot. She has also missed a lot.' },
     { from: 4700, to: 5100, text: 'The very middle of everything. It feels calm.' },
     { from: 6510, to: 6640, above: 470, text: 'So many steps, for such short jumps.' },
   ],

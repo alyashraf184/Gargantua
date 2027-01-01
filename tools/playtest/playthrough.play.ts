@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { ENDING } from '../../src/config/tuning';
 import { adventureOf } from '../../src/data/adventures';
 import { FINALE } from '../../src/data/finale';
-import { MEETING, messageOf, OPENING } from '../../src/data/story';
+import { insideTalk, MEETING, messageOf, OPENING, TITLE } from '../../src/data/story';
 import { flightOf } from '../../src/data/flights';
 import { PLANETS } from '../../src/data/planets';
 import type { Planet } from '../../src/data/types';
@@ -54,9 +54,11 @@ it('opens with a fresh title screen', async () => {
 
 it('tells how it all began', async () => {
   for (const line of OPENING) await page.locator('.opening__words', { hasText: line }).waitFor({ timeout: 20_000 });
-  await page.waitForSelector('.opening__title');
   await expectNoSpoiler(page);
+  // The opening ends with the name of the game. That is a title, and nobody says what it means.
+  await page.locator('.opening__title', { hasText: TITLE }).waitFor();
   await waitForScene(page, 'StarMap');
+  await expectNoSpoiler(page);
   await expectGoal(`Fly to ${inOrder[0]!.name}`);
 });
 
@@ -111,7 +113,7 @@ describe.each(inOrder)('$name', (planet) => {
     const report = await robot.finishMission();
     // Her machine works again, so she says where she flew next.
     for (const line of messageOf(planet.id).said) {
-      await page.locator('.mira', { hasText: line }).waitFor({ timeout: 40_000 });
+      await page.locator('.lima', { hasText: line }).waitFor({ timeout: 40_000 });
     }
     note('finished the mission', JSON.stringify(report));
     const sky = await skySeen(page);
@@ -311,7 +313,11 @@ async function flyToTheDark(): Promise<void> {
   expect(seconds).toBeGreaterThan(60);
   expect(seconds).toBeLessThan(90);
 
-  for (const { text } of MEETING) await page.locator('.mira', { hasText: text }).waitFor({ timeout: 30_000 });
+  for (const { text } of [...MEETING, ...insideTalk([])]) await page.locator('.lima--on', { hasText: text }).waitFor({ timeout: 30_000 });
+  // Inside of her ship, nobody asks you to go on. You have to want it.
+  await page.waitForSelector('.ending-words--tea', { timeout: 40_000 });
+  await wait(1);
+  await press('Enter');
   await page.waitForSelector('.ending-scan');
   await page.keyboard.down('KeyE');
   await page.waitForSelector('.final-card', { timeout: 10_000 });

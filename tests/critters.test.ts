@@ -167,3 +167,38 @@ describe('a pebble with legs', () => {
     }
   });
 });
+
+describe('while somebody drinks tea', () => {
+  const guest: Visitor = { x: 500, y: 600, vx: 0, facing: 1, isAtTea: true };
+
+  it('birds land again, even right next to the rug', () => {
+    const flock = new Flock(560, 5, GROUND, dice());
+    live(flock, 2.5, { ...guest, isAtTea: false, vx: 100 });
+    expect(flock.birds.every(({ mood }) => mood === 'flying')).toBe(true);
+    live(flock, 20, guest);
+    expect(flock.birds.every(({ mood }) => mood === 'sitting')).toBe(true);
+  });
+
+  it('whoever lives in a hole looks out of it, as close as it may be', () => {
+    const peeker = new Peeker(560, GROUND, dice());
+    expect(live(peeker, 6, guest)).toEqual([]);
+    expect(peeker.up).toBeGreaterThan(0.95);
+  });
+
+  it('snowballs come closer while you watch, and pebbles come on tiptoe', () => {
+    const shadow = new Shadow(800, GROUND, dice());
+    const runner = new Runner(760, GROUND, dice());
+    live(shadow, 12, guest);
+    live(runner, 12, guest);
+    for (const { x } of [shadow, runner]) {
+      expect(x).toBeLessThan(660);
+      // But nobody sits in your tea.
+      expect(x - guest.x).toBeGreaterThan(50);
+    }
+  });
+
+  it('a pulse still scares everybody', () => {
+    const runner = new Runner(620, GROUND, dice());
+    expect(live(runner, 1, guest, { x: 500, y: 600, reach: 300 })).toContain('squeak');
+  });
+});

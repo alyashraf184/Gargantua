@@ -32,6 +32,8 @@ const FAINT_SINKS = 22;
 /** How somebody can stand on a photo. */
 export const PHOTO_POSES = ['stand', 'cheer', 'sit', 'jump', 'point'] as const;
 export type PhotoPose = (typeof PHOTO_POSES)[number];
+/** A cushion is this thick. */
+const CUSHION_LIFT = 5;
 /** In the air for a photo, for as long as you want. */
 const PHOTO_JUMP = 34;
 
@@ -49,6 +51,8 @@ export interface Doing {
   isBlinking?: boolean;
   /** Somebody else does the flying, so the figure just sits there. */
   isRiding?: boolean;
+  /** 0 is standing next to it, and 1 is sitting on a cushion with a cup of tea. */
+  tea?: number;
 }
 
 /**
@@ -68,6 +72,7 @@ export class ExplorerView {
   /** Seconds since the arms went up. */
   private cheeredFor = Infinity;
   private fainting: Phaser.Tweens.Tween | undefined;
+  private hasTea = false;
   /** How high it jumps for a photo right now. */
   private photoLift = 0;
   /** Seconds since the figure was last painted. */
@@ -110,6 +115,7 @@ export class ExplorerView {
       cheer: 0,
       flinch: 0,
       faint: 0,
+      cup: 0,
       wings: kit.terrain.sky ? WINGS_FOLDED : 0,
       time: 0,
       scarf: [],
@@ -170,8 +176,11 @@ export class ExplorerView {
   }
 
   /** For a photo: it takes this pose and keeps it. In the water and in the air, it goes on floating. */
-  strike(kind: PhotoPose, seconds: number): void {
+  strike(wanted: PhotoPose, seconds: number): void {
     const { pose } = this;
+    // Whoever drinks tea stays on the cushion, until they ask for another pose.
+    const kind = this.hasTea && wanted === 'stand' ? 'sit' : wanted;
+    pose.cup = this.hasTea && kind === 'sit' ? 1 : 0;
     const share = 1 - Math.exp(-11 * seconds);
     const toward = (now: number, goal: number): number => now + (goal - now) * share;
     pose.time += seconds;
@@ -199,7 +208,7 @@ export class ExplorerView {
   }
 
   /** @returns what just happened: a boot touched the ground, or the arms pushed the water back. */
-  update(seconds: number, news: ExplorerNews, { isScanning, rest, gust, isBlinking, isRiding = false }: Doing): FigureNews {
+  update(seconds: number, news: ExplorerNews, { isScanning, rest, gust, isBlinking, isRiding = false, tea = 0 }: Doing): FigureNews {
     const { pose, explorer } = this;
     this.photoLift = 0;
     const { walker, body } = explorer;
@@ -224,7 +233,9 @@ export class ExplorerView {
     this.cheeredFor += seconds;
     const { armsUp, armsDown } = CHEER;
     pose.cheer = smooth(Math.min(this.cheeredFor / armsUp, (CHEER.seconds - this.cheeredFor) / armsDown));
-    pose.rest = toward(pose.rest, isRiding ? 1 : rest, 12);
+    pose.rest = toward(pose.rest, isRiding ? 1 : Math.max(rest, tea), 12);
+    this.hasTea = tea > 0.6;
+    pose.cup = Number(this.hasTea);
     pose.swim = toward(pose.swim, swimming ? 1 : 0, 10);
     if (this.kit.terrain.sky) pose.wings = toward(pose.wings, isFlying ? 1 : WINGS_FOLDED, 9);
     // 0 is up, half of pi is forward, and pi is straight down.
@@ -300,7 +311,7 @@ export class ExplorerView {
     const { swim, pace, time, faint } = this.pose;
     const bob = this.kit.isStill() ? 0 : Math.sin(time * 1.9) * 2.4 * swim * (1 - pace);
     for (const image of this.images) {
-      image.setPosition(drawX, drawY + bob - this.hop - this.photoLift + faint * swim * FAINT_SINKS).setFlipX(walker.facing < 0);
+      image.setPosition(drawX, drawY + bob - this.hop - this.photoLift - this.pose.cup * CUSHION_LIFT + faint * swim * FAINT_SINKS).setFlipX(walker.facing < 0);
       image.setOrigin(
         walker.facing < 0 ? 1 - PICTURE.feetX / PICTURE.width : PICTURE.feetX / PICTURE.width,
         PICTURE.feetY / PICTURE.height,

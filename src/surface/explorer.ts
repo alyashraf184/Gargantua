@@ -80,7 +80,7 @@ export class Explorer {
   }
 
   /** @param isHonest true while Reality View is on */
-  update(seconds: number, keys: Keys, isHonest: boolean): ExplorerNews {
+  update(seconds: number, keys: Pick<Keys, 'steer' | 'takePress' | 'isDown'>, isHonest: boolean): ExplorerNews {
     const { walker, body, terrain, run, rides, clock } = this;
     const news: ExplorerNews = { jumped: false, landingSpeed: 0, splash: 0, hasBoarded: false };
     const fade = Math.exp(-PULL_FADES * seconds);
@@ -117,6 +117,15 @@ export class Explorer {
     this.pull = { x: this.pull.x + before.x - spot.x, y: this.pull.y + before.y - spot.y };
     Object.assign(walker, { x: spot.x, y: spot.y });
     this.before = { x: spot.x, y: spot.y };
+  }
+
+  /** A few soft steps to a seat right here. The picture glides there, and the body is there at once. */
+  sitAt(x: number): void {
+    const { walker } = this;
+    const y = this.terrain.groundY(x);
+    this.pull = { x: this.pull.x + walker.x - x, y: this.pull.y + walker.y - y };
+    Object.assign(walker, { x, y, vx: 0, facing: 1 });
+    this.before = { x, y };
   }
 
   /** Put the explorer somewhere else, standing still. Without a height, that is on the ground. */

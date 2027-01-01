@@ -1,5 +1,5 @@
-/* What Mira says. Wide and warm, in the middle of the lower edge. */
-.mira {
+/* What Lima says. Wide and warm, in the middle of the lower edge. */
+.lima {
   position: absolute;
   bottom: 26px;
   left: 50%;
@@ -17,30 +17,30 @@
   transition: opacity 0.35s ease, transform 0.35s ease;
 }
 
-.mira--on {
+.lima--on {
   opacity: 1;
   transform: translate(-50%, 0);
 }
 
 /* Next to the legend of Reality View. */
-.mira--aside {
+.lima--aside {
   left: 58%;
   width: 640px;
 }
 
-.mira__portrait {
+.lima__portrait {
   flex: none;
   width: 4em;
   height: 4em;
 }
 
-.mira__portrait svg {
+.lima__portrait svg {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-.mira__name {
+.lima__name {
   color: #ffd98a;
   font-size: 0.8em;
   font-weight: 700;
@@ -49,19 +49,19 @@
   text-transform: uppercase;
 }
 
-.mira[data-who='ship'] .mira__name,
-.mira[data-who='you'] .mira__name {
+.lima[data-who='ship'] .lima__name,
+.lima[data-who='you'] .lima__name {
   color: var(--ink-soft);
 }
 
-.mira__words {
+.lima__words {
   font-family: var(--serif);
   font-size: 1.2em;
   line-height: 1.38;
 }
 
 /* Enter goes on. It sits on the edge of the box, so it takes no room from the words. */
-.mira__key {
+.lima__key {
   position: absolute;
   right: 26px;
   bottom: -0.75em;
@@ -70,12 +70,12 @@
 }
 
 /* It takes its room from the beginning, so no word ever jumps to the next line. */
-.mira__unsaid {
+.lima__unsaid {
   visibility: hidden;
 }
 
 /* Her lights in the sky, while she talks. */
-.mira-sky {
+.lima-sky {
   position: absolute;
   z-index: -1; /* in front of the planet, but behind all boxes */
   top: 92px;
@@ -86,12 +86,12 @@
   transition: opacity 1.4s ease;
 }
 
-.mira-sky--on {
+.lima-sky--on {
   opacity: 1;
 }
 
 /* The sky of some planets is bright. So night falls from above while she talks. */
-.mira-sky::before {
+.lima-sky::before {
   position: absolute;
   z-index: -1;
   top: -92px;
@@ -104,6 +104,6 @@
 }
 
 /* They are imagined, so they are not there for somebody who looks closely. */
-.mira-sky--honest {
+.lima-sky--honest {
   opacity: 0;
 }

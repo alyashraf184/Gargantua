@@ -217,7 +217,7 @@ export type MissionStep = {
   text: string;
   /** Said by the ship when the step begins. */
   radio?: string;
-  /** Before this step begins, Mira says this. Until she is done, nothing else happens. */
+  /** Before this step begins, Lima says this. Until she is done, nothing else happens. */
   hears?: readonly string[];
 } & (
   | {

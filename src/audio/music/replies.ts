@@ -30,6 +30,16 @@ export interface ReplyNote {
 const RUN = 0.085;
 /** There are five stones on every planet, and each one has its own note. */
 const VOICES = 5;
+/**
+ * All five stones together sing the song of Lima. She sang to herself out here, and they have
+ * never forgotten it. It is the shape of her song, with the notes of the chord that sounds.
+ * The numbers are notes of the chord, and half beats.
+ */
+const LIMAS_SONG = [
+  { index: 2, beat: 0 }, { index: 3, beat: 1 }, { index: 4, beat: 2 },
+  { index: 5, beat: 4 }, { index: 4, beat: 5 }, { index: 3, beat: 6 },
+  { index: 6, beat: 8 }, { index: 5, beat: 9 }, { index: 3, beat: 10 },
+] as const;
 /** The stones begin with this note of the chord, and climb from there. */
 const LOWEST_VOICE = 1;
 
@@ -92,12 +102,14 @@ export function replyTo(occasion: Occasion, cue: Cue, voice = 0): ReplyNote[] {
         seconds: 1.5,
         force: 0.42 + i * 0.03,
       }));
-      const crown = [4, 5, 6, 7, 6].map((index, i) => ({
-        on: isChorus ? ('bowls' as const) : ('bells' as const),
-        ...at(untilPulse + (i + 2) * pulse, index, isChorus ? 0 : 12),
-        seconds: 5,
-        force: 0.75,
-      }));
+      const crown = isChorus
+        ? LIMAS_SONG.map(({ index, beat }) => ({
+            on: 'bowls' as const,
+            ...at(untilPulse + (beat + 2) * pulse, index),
+            seconds: 5,
+            force: 0.75,
+          }))
+        : [4, 5, 6, 7, 6].map((index, i) => ({ on: 'bells' as const, ...at(untilPulse + (i + 2) * pulse, index, 12), seconds: 5, force: 0.75 }));
       return [
         ...climb,
         ...crown,

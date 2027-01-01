@@ -42,7 +42,7 @@ export class Singers {
     audio.singStone(index, isLast);
     if (isLast) {
       planet.layout.stones.forEach((_, other) => this.world.stones.sing(other));
-      this.think('All of them. They were waiting for each other.');
+      this.think('All five! And they are singing the song of Lima.');
     }
   }
 

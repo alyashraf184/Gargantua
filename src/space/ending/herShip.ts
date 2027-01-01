@@ -17,7 +17,7 @@ const NEAR: Point = { x: VIEW.width / 2 + 46, y: 552 };
 /** From the feet of the ship to its middle. */
 const MIDDLE = 27;
 
-/** The ship of Mira: first only a light, then a ship next to yours, and at last only lines. */
+/** The ship of Lima: first only a light, then a ship next to yours, and at last only lines. */
 export class HerShip {
   private readonly light: Phaser.GameObjects.Image;
   private readonly painted: Ship;
@@ -51,6 +51,11 @@ export class HerShip {
     this.place(between(far.x, NEAR.x, share) + bow, between(far.y, NEAR.y, share), scale);
     this.painted.setAlpha(ramp(share, 0, 0.12)).setFlame(share > 0 && share < 1 ? 0.6 : 0);
     this.light.setPosition(this.painted.x, this.painted.y - MIDDLE).setAlpha(0.9 * (1 - ramp(share, 0.1, 0.6)));
+  }
+
+  /** 0 hides it. Nobody can see a ship from the inside. */
+  show(light: number): void {
+    this.painted.setAlpha(light);
   }
 
   /** Both ships go up and down together. */

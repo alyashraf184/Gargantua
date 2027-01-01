@@ -88,6 +88,7 @@ export const lp79118d: Planet = {
   thoughts: [
     { from: 930, to: 1080, text: 'The ground hums. Or is that my stomach?' },
     { from: 2100, to: 2280, above: 610, text: 'It smells like old eggs. I should not smell anything.' },
+    { from: 2310, to: 2500, above: 610, text: 'A toy volcano, next to a real one. That is so Lima.' },
     { from: 3050, to: 3170, text: 'Warm feet at last. Maybe a bit too warm.' },
     { from: 5560, to: 5700, text: 'So flat. Somebody must have trampled it.' },
     { from: 6640, to: 6900, above: 430, text: 'From up here, the volcano looks almost cozy.' },

@@ -49,6 +49,9 @@ function planetSizeOf({ radiusEarths }: Planet): number {
   return Math.min(largestPlanet, planetBaseSize + planetSizePerEarth * radiusEarths.value);
 }
 
+/** The small letter at the end of its name. */
+const letterOf = ({ name }: Planet): string => name.slice(-1);
+
 /** A rectangle on the map that nothing else should cover. */
 interface Box {
   left: number;
@@ -124,24 +127,24 @@ export function layoutSystem(system: StarSystem, allPlanets: readonly Planet[]):
   };
 
   // Planets you can visit are spread evenly around the star.
+  const place = (planet: Planet, angle: number): PlanetSpot => ({
+    planet,
+    name: planet.name,
+    size: planetSizeOf(planet),
+    angle,
+    yearDays: planet.yearDays.value,
+    ...onOrbit(planet.orbitAu.value, angle),
+  });
   const spread = (ring: readonly Planet[], firstAngle: number): PlanetSpot[] =>
-    ring.map((planet, index): PlanetSpot => {
-      const angle = firstAngle + (index / ring.length) * FULL_TURN;
-      return {
-        planet,
-        name: planet.name,
-        size: planetSizeOf(planet),
-        angle,
-        yearDays: planet.yearDays.value,
-        ...onOrbit(planet.orbitAu.value, angle),
-      };
-    });
+    ring.map((planet, index) => place(planet, firstAngle + (index / ring.length) * FULL_TURN));
 
-  // If a name would cover something, turn all of them, or change places, until there is room.
   const firstAngle = (STAR_MAP.firstPlanetAngle * Math.PI) / 180;
-  let planets = spread(visitable, firstAngle);
-  let room = roomAround(planets, system.map, starSize);
-  for (const ring of rings(visitable)) {
+  const chosen = visitable.map((planet) => system.map.angles?.[letterOf(planet)]);
+  const isChosen = chosen.every((angle) => angle !== undefined);
+  let planets = isChosen ? visitable.map((planet, i) => place(planet, ((chosen[i] ?? 0) * Math.PI) / 180)) : spread(visitable, firstAngle);
+  // If a name would cover something, turn all of them, or change places, until there is room.
+  let room = isChosen ? Infinity : roomAround(planets, system.map, starSize);
+  for (const ring of isChosen ? [] : rings(visitable)) {
     for (let step = 0; step < TURNING_STEPS && room < STAR_MAP.nameGap; step++) {
       const turned = spread(ring, firstAngle + (step / TURNING_STEPS) * FULL_TURN);
       const turnedRoom = roomAround(turned, system.map, starSize);

@@ -315,6 +315,10 @@ export interface StarSystem {
   /**
    * Where it sits on the star map. With `widest`, its orbits are drawn smaller,
    * so that the farthest one adds at most this many pixels.
+   *
+   * `angles` says where on their orbits the planets sit, by their letters: 0 is right,
+   * and it goes clockwise, in degrees. If one of them is missing, the map looks for
+   * good places by itself.
    */
-  map: { x: number; y: number; widest?: number };
+  map: { x: number; y: number; widest?: number; angles?: Readonly<Record<string, number>> };
 }

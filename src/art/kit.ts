@@ -53,6 +53,8 @@ export interface Moment {
     vx?: number;
     vy?: number;
     facing?: -1 | 1;
+    /** True while the explorer sits at one of Lima's camps. */
+    isAtTea?: boolean;
   };
   /** Something big is happening right here. The background steps back, so that nobody gets confused. */
   isTense?: boolean;

@@ -7,7 +7,7 @@ export const lp79118dAdventure: Adventure = {
     difficulty: 4,
   },
   mission: {
-    title: "Mira's big ear",
+    title: "Lima's big ear",
     steps: [
       {
         do: 'collect',
@@ -51,7 +51,7 @@ export const lp79118dAdventure: Adventure = {
     // Up to the organ, and above the ship.
     { x: 120 }, { x: 385, y: 510 }, { x: 495, y: 480, isFlying: true }, { x: 700, y: 610 }, { x: 800, y: 540 },
     // The first chimney.
-    { x: 1320 }, { x: 1660, y: 520, isFlying: true }, { x: 1830, y: 400 }, { x: 1900 },
+    { x: 1414 }, { x: 1660, y: 520, isFlying: true }, { x: 1830, y: 400 }, { x: 1900 },
     // The block of stone, and the creeks.
     { x: 2180 }, { x: 2610 }, { x: 2560, y: 480 }, { x: 3110 }, { x: 3630 },
     // The hill and the flat land.

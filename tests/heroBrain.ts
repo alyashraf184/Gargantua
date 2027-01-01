@@ -139,7 +139,7 @@ export class HeroBrain {
     for (let step = mission.step; step; step = mission.step) {
       // Even if everything goes wrong, time goes on.
       yield* this.press(0);
-      // While Mira talks, there is nothing to do but listen.
+      // While Lima talks, there is nothing to do but listen.
       if (mission.isListening) continue;
       const before = mission.done;
       if (step.do === 'use') {

@@ -133,7 +133,7 @@ export class Wildlife implements Living {
   update({ seconds, time, scrollX, back, explorer, fright }: Moment): void {
     const isStill = this.kit.isStill();
     const { x, y, vx = 0, facing = 1 } = explorer;
-    const visitor: Visitor = { x, y, vx, facing };
+    const visitor: Visitor = { x, y, vx, facing, isAtTea: explorer.isAtTea };
     const room = AWAKE + (VIEW.width / 2) * back;
     for (const { critter, x: placeOf, draw, parts } of this.actors) {
       const at = placeOf();

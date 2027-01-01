@@ -167,6 +167,32 @@ export const REST = {
   zoom: 1.07,
 } as const;
 
+/** Tea at one of the camps that Lima left behind. */
+export const TEA = {
+  /** How close to the middle of the rug you must stand, and how long the key must be held. */
+  reach: 74,
+  holdSeconds: 0.55,
+  /** Nobody can sit down from a ledge above it. */
+  stepsUp: 24,
+  /** The rug is this wide. The cushions lie this far from its middle, yours on the left. */
+  width: 158,
+  seat: 44,
+  /** So close to the middle of a camp, nobody hunts you. */
+  peace: 130,
+  /** How quickly you get comfortable, and how quickly you are back on your feet. Per second. */
+  settleSpeed: 2.6,
+  riseSpeed: 7,
+  /** Nobody gets up again by accident in the first moment. */
+  staysSeconds: 1.1,
+  /** What she forgot floats over to you after this time. */
+  givesAfter: 2.6,
+  givesAfterFirst: 5.6,
+  /** One heart comes back every so many seconds, and the suit gets cozy this quickly. */
+  heartEvery: 0.8,
+  /** The camera comes a little closer. 1 is as close as in a quiet moment. */
+  closer: 1.35,
+} as const;
+
 /** Short thoughts of the explorer at special places. */
 export const THOUGHTS = {
   firstAfterSeconds: 7,
@@ -286,7 +312,7 @@ export const REALITY = {
 
 export const STAR_MAP = {
   /** How wide the orbits are drawn. 1 AU is the distance from the Earth to the Sun. */
-  pixelsPerAu: 3500,
+  pixelsPerAu: 3700,
   /** A system with very wide orbits is drawn smaller, so that it fits in this much space. */
   widestOrbit: 230,
   /** Empty space between a star's edge and where its orbits begin. */
@@ -359,8 +385,17 @@ export const ENDING = {
 
   /** How long the name is alone on the screen. */
   nameSeconds: 5,
-  /** How long the ship of Mira needs to come over to yours. */
+  /** How long the ship of Lima needs to come over to yours. */
   meetSeconds: 3.4,
+  /** Inside of her ship: the way through the door, and the way to your cushion. */
+  enterSeconds: 2.4,
+  sitSeconds: 1.5,
+  /** One of her things finds its place on the shelf every so many seconds. */
+  givesEvery: 0.62,
+  /** Nobody is asked to go on before this long. You may stay as long as you like. */
+  teaSeconds: 12,
+  /** And then the view goes through the window. */
+  leaveCabinSeconds: 4.2,
   /** How long the bent stars take to glide back to their true places. */
   revealSeconds: 7,
   /** How long that last picture is held. Nothing moves. */

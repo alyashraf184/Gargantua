@@ -70,7 +70,7 @@ export const FINALE: Finale = {
   imagined: {
     tag: 'imagined',
     story: [
-      'This one. We made Gargantua up, and Mira, and her tea.',
+      'This one. We made Gargantua up, and Lima, and her tea.',
       'No black hole is known near these planets.',
       'And no ship that we can build could stay where one afternoon lasts forty years.',
     ],

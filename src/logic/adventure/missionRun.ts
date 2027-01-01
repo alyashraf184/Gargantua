@@ -8,7 +8,7 @@ export type MissionNews =
   | { kind: 'item'; index: number; found: number; total: number; x: number; y: number }
   /** A step is done. `next` is undefined after the last one. */
   | { kind: 'step'; next: MissionStep | undefined }
-  /** Mira has said everything she wanted to say, and the step can begin. */
+  /** Lima has said everything she wanted to say, and the step can begin. */
   | { kind: 'heard' }
   /** Everything has melted before it was used. Back to the start of the errand. */
   | { kind: 'melted' }
@@ -45,7 +45,7 @@ export class MissionRun {
   meltsIn: number | undefined;
   /** Seconds since somebody came here. Whatever moves by itself follows this clock. */
   time = 0;
-  /** Seconds until Mira has said everything. */
+  /** Seconds until Lima has said everything. */
   private talksFor = 0;
 
   /**
@@ -59,7 +59,7 @@ export class MissionRun {
     items: Iterable<number> = [],
   ) {
     this.collected = new Set(items);
-    // Whoever comes back later has already heard what Mira says here.
+    // Whoever comes back later has already heard what Lima says here.
     this.startClock();
   }
 
@@ -72,7 +72,7 @@ export class MissionRun {
     return this.step === undefined;
   }
 
-  /** True while Mira talks. Then nobody has to do anything. */
+  /** True while Lima talks. Then nobody has to do anything. */
   get isListening(): boolean {
     return this.talksFor > 0;
   }
@@ -140,7 +140,7 @@ export class MissionRun {
     return item !== undefined && this.way?.is === 'turned' ? this.take(item) : undefined;
   }
 
-  /** Somebody reads faster than Mira talks. */
+  /** Somebody reads faster than Lima talks. */
   hurry(seconds: number): void {
     // A tiny bit is always left, so that the next update can say that she has been heard.
     if (this.isListening) this.talksFor = Math.max(0.001, this.talksFor - seconds);

@@ -1,7 +1,7 @@
-import { MIRA, type Voice } from '../data/story';
+import { LIMA, type Voice } from '../data/story';
 import { beginsWord, LETTERS } from '../logic/talk';
 import type { Services } from '../services';
-import '../styles/miraBox.css';
+import '../styles/limaBox.css';
 import { el } from './dom';
 import type { Obstacle } from './obstacles';
 import { keepNamesTogether } from './planetNames';
@@ -11,7 +11,7 @@ import { picture, svg } from './svg';
 function portrait(): SVGSVGElement {
   return picture(
     '0 0 56 56',
-    'mira__face',
+    'lima__face',
     svg('circle', { cx: 28, cy: 29, r: 20, fill: '#efe3cf', stroke: '#b9a58e', 'stroke-width': 2 }),
     svg('path', { d: 'M9 45c5 7 33 7 38 0l2 6H7z', fill: '#d9694f' }),
     svg('path', { d: 'M13 28c0-9 7-14 15-14s15 5 15 14-6 13-15 13-15-4-15-13z', fill: '#2a1a34' }),
@@ -28,7 +28,7 @@ function portrait(): SVGSVGElement {
 function you(): SVGSVGElement {
   return picture(
     '0 0 56 56',
-    'mira__face',
+    'lima__face',
     svg('circle', { cx: 28, cy: 29, r: 20, fill: '#f4e9d8', stroke: '#c3aeab', 'stroke-width': 2 }),
     svg('path', { d: 'M9 45c5 7 33 7 38 0l2 6H7z', fill: '#e79a4b' }),
     svg('path', { d: 'M13 28c0-9 7-14 15-14s15 5 15 14-6 13-15 13-15-4-15-13z', fill: '#2a1c3b' }),
@@ -36,17 +36,17 @@ function you(): SVGSVGElement {
   );
 }
 
-const NAMES: Readonly<Record<Voice, string>> = { mira: MIRA, you: 'You', ship: 'Ship' };
+const NAMES: Readonly<Record<Voice, string>> = { lima: LIMA, you: 'You', ship: 'Ship' };
 
-/** What Mira says, one line at a time, letter by letter. It sits in the middle of the lower edge. */
-export class MiraBox implements Obstacle {
+/** What Lima says, one line at a time, letter by letter. It sits in the middle of the lower edge. */
+export class LimaBox implements Obstacle {
   readonly element: HTMLElement;
-  private readonly face = el('div', { className: 'mira__portrait' });
-  private readonly name = el('p', { className: 'mira__name' });
+  private readonly face = el('div', { className: 'lima__portrait' });
+  private readonly name = el('p', { className: 'lima__name' });
   /** The whole line, for screen readers. They must not read it letter by letter. */
   private readonly whole = el('p', { className: 'hidden-text', attributes: { role: 'status' } });
   private readonly said = el('span');
-  private readonly unsaid = el('span', { className: 'mira__unsaid' });
+  private readonly unsaid = el('span', { className: 'lima__unsaid' });
   private readonly remove: () => void;
   private line = '';
   /** How many letters of the line can be seen. */
@@ -57,23 +57,23 @@ export class MiraBox implements Obstacle {
     /** The ship looks the same everywhere, so its portrait comes from outside. */
     private readonly ship: () => SVGSVGElement,
   ) {
-    const words = el('p', { className: 'mira__words', attributes: { 'aria-hidden': 'true' } }, this.said, this.unsaid);
-    const key = el('kbd', { className: 'mira__key', text: 'Enter', attributes: { 'aria-hidden': 'true' } });
-    this.element = el('div', { className: 'mira' }, this.face, el('div', { className: 'mira__text' }, this.name, words), key, this.whole);
+    const words = el('p', { className: 'lima__words', attributes: { 'aria-hidden': 'true' } }, this.said, this.unsaid);
+    const key = el('kbd', { className: 'lima__key', text: 'Enter', attributes: { 'aria-hidden': 'true' } });
+    this.element = el('div', { className: 'lima' }, this.face, el('div', { className: 'lima__text' }, this.name, words), key, this.whole);
     this.remove = app.ui.attach(this.element);
   }
 
   isShown(): boolean {
-    return this.element.classList.contains('mira--on');
+    return this.element.classList.contains('lima--on');
   }
 
-  show(line: string, who: Voice = 'mira'): void {
+  show(line: string, who: Voice = 'lima'): void {
     this.line = keepNamesTogether(line);
     this.name.textContent = NAMES[who];
-    this.face.replaceChildren(who === 'mira' ? portrait() : who === 'you' ? you() : this.ship());
+    this.face.replaceChildren(who === 'lima' ? portrait() : who === 'you' ? you() : this.ship());
     this.element.dataset.who = who;
     this.whole.textContent = `${NAMES[who]}: ${line}`;
-    this.element.classList.add('mira--on');
+    this.element.classList.add('lima--on');
     this.write(0);
   }
 
@@ -98,11 +98,11 @@ export class MiraBox implements Obstacle {
 
   /** In Reality View, the legend stands in the lower left corner, and it needs some room. */
   makeRoom(isNeeded: boolean): void {
-    this.element.classList.toggle('mira--aside', isNeeded);
+    this.element.classList.toggle('lima--aside', isNeeded);
   }
 
   hide(): void {
-    this.element.classList.remove('mira--on');
+    this.element.classList.remove('lima--on');
     this.whole.textContent = '';
   }
 

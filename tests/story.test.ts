@@ -2,13 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { adventureOf } from '../src/data/adventures';
 import { PLANETS } from '../src/data/planets';
 import { ALL_NOTES, SONG, songSeconds } from '../src/data/song';
-import { FIRST_WORDS, MEETING, messageOf, MESSAGES, OPENING, QUEST } from '../src/data/story';
+import { CAMPS } from '../src/data/camps';
+import { FIRST_WORDS, insideTalk, MEETING, messageOf, MESSAGES, OPENING, QUEST } from '../src/data/story';
 import { UPGRADES } from '../src/data/upgrades';
 import { stepId } from '../src/logic/adventure/saved';
-import { MET_MIRA_ID } from '../src/logic/save';
-import { calmGoal, flightGoal, GO_BACK, landingGoal, lightsOn, mapGoal } from '../src/logic/goal';
-import { BLINKS_AT, journeyAt, lightsAt, lineAt, OPENING_SECONDS, TITLE_AT } from '../src/logic/opening';
-import { lightPlace } from '../src/ui/miraLights';
+import { MET_LIMA_ID } from '../src/logic/save';
+import { calmGoal, flightGoal, goBack, landingGoal, lightsOn, listen, mapGoal } from '../src/logic/goal';
+import { BLINKS_AT, DARK_AT, glowAt, LIGHTS_AT, lightsAt, lineAt, OPENING_SECONDS, RUSH_FROM, RUSH_TO, TITLE_AT } from '../src/logic/opening';
+import { lightPlace } from '../src/ui/limaLights';
 import { beginsWord, BREATH, LETTERS, lineSeconds, secondsToNext, spokenAt, talkSeconds } from '../src/logic/talk';
 
 const stops = [...PLANETS].sort((a, b) => a.visitOrder - b.visitOrder);
@@ -26,7 +27,7 @@ const saveAfter = (missions: number, changes = {}) => ({
 });
 const everythingBuilt = new Set(UPGRADES.map(({ id }) => id));
 
-describe('what Mira left behind', () => {
+describe('what Lima left behind', () => {
   it('is one message for every planet, in the order of the trip', () => {
     expect(MESSAGES.map(({ planetId }) => planetId)).toEqual(stops.map(({ id }) => id));
     for (const { id } of PLANETS) expect(messageOf(id).planetId).toBe(id);
@@ -53,7 +54,23 @@ describe('what Mira left behind', () => {
     const words = MEETING.map(({ text }) => text).join(' ');
     expect(words).toMatch(/black hole/);
     expect(words).toMatch(/time runs slower/);
-    for (const { text } of MEETING) expect(text.length, text).toBeLessThanOrEqual(92);
+  });
+
+  it('ends at her table, whatever you have found', () => {
+    const things = CAMPS.map(({ keepsake }) => keepsake);
+    for (let count = 0; count <= things.length; count++) {
+      // From the last one on, so that the tea is there as early as possible, and from the first one on.
+      for (const found of [things.slice(0, count), things.slice(things.length - count)]) {
+        const talk = insideTalk(found);
+        expect(talk.at(-1)).toMatchObject({ who: 'lima', then: 'sits-down' });
+        expect(talk.filter(({ then }) => then === 'gives-back')).toHaveLength(Math.min(1, count));
+        for (const { text } of [...MEETING, ...talk]) {
+          expect(text.length, text).toBeLessThanOrEqual(92);
+          expect(text, text).toMatch(/[.!?]$/);
+          expect(text, text).not.toMatch(/undefined/);
+        }
+      }
+    }
   });
 });
 
@@ -81,8 +98,8 @@ describe('the goal', () => {
   it('leads to her last signal at the end, and stays friendly after that', () => {
     expect(mapGoal(PLANETS, saveAfter(9), false).text).toBe('Fly to her last signal');
     expect(mapGoal(PLANETS, saveAfter(0, { endingOpen: true }), false).text).toBe('Fly to her last signal');
-    const steps = new Set([...stepsAfter(9), MET_MIRA_ID]);
-    expect(mapGoal(PLANETS, saveAfter(9, { steps, endingSeen: true, endingOpen: true }), false).about).toBe('You found Mira');
+    const steps = new Set([...stepsAfter(9), MET_LIMA_ID]);
+    expect(mapGoal(PLANETS, saveAfter(9, { steps, endingSeen: true, endingOpen: true }), false).about).toBe('You found Lima');
   });
 
   it('never says that somebody found her who saw the end before there was a story', () => {
@@ -97,13 +114,28 @@ describe('the goal', () => {
     const scans = new Set<string>();
     expect(calmGoal(planet!, { scans, steps: new Set() }).found).toEqual({ count: 0, total: planet!.targets.length });
     for (const { id } of planet!.targets) scans.add(id);
-    expect(calmGoal(planet!, { scans, steps: new Set() })).toMatchObject(GO_BACK);
+    expect(calmGoal(planet!, { scans, steps: new Set() })).toMatchObject(goBack(new Set()));
   });
 
   it('is there on the way, too', () => {
     const [planet] = stops;
-    expect(flightGoal(planet!).text).toBe(`Fly to ${planet!.name}`);
-    expect(landingGoal(planet!).text).toBe(`Land on ${planet!.name}`);
+    expect(flightGoal(planet!, new Set()).text).toBe(`Fly to ${planet!.name}`);
+    expect(landingGoal(planet!, new Set()).text).toBe(`Land on ${planet!.name}`);
+  });
+
+  it('never asks anybody to find her who has found her already', () => {
+    const [planet] = stops;
+    const before = new Set<string>();
+    const after = new Set([MET_LIMA_ID]);
+    const goals = (steps: ReadonlySet<string>) => [
+      flightGoal(planet!, steps),
+      landingGoal(planet!, steps),
+      goBack(steps),
+      listen(steps),
+      calmGoal(planet!, { scans: new Set(), steps }),
+    ];
+    for (const { about } of goals(before)) expect(about).toBe(QUEST);
+    for (const { about } of goals(after)) expect(about).toBe('You found Lima');
   });
 });
 
@@ -143,7 +175,7 @@ describe('the opening', () => {
     }
     expect(seen).toEqual(OPENING);
     for (const [line, shown] of seconds) expect(shown).toBeCloseTo(lineSeconds(line), 0);
-    expect(OPENING_SECONDS).toBeLessThan(35);
+    expect(OPENING_SECONDS).toBeLessThan(38);
   });
 
   it('turns all lights on, all of them off, and the first one on again', () => {
@@ -157,14 +189,29 @@ describe('the opening', () => {
     expect(TITLE_AT).toBeGreaterThan(BLINKS_AT[1]!);
   });
 
-  it('lets her ship fly without a jump', () => {
-    let before = journeyAt(0);
-    for (let age = 0.02; age < OPENING_SECONDS; age += 0.02) {
-      const now = journeyAt(age);
-      expect(now).toBeGreaterThanOrEqual(before);
-      expect(now - before).toBeLessThan(0.1);
-      before = now;
-    }
+  it('is really dark before the first light comes back', () => {
+    expect(BLINKS_AT[0]! - DARK_AT).toBeGreaterThan(1.5);
+    for (const index of ALL_NOTES) expect(glowAt(index, BLINKS_AT[0]! - 0.1), `light ${index}`).toBeLessThan(0.01);
+  });
+
+  it('lets the light blink once, and then stay on', () => {
+    const [once, twice] = BLINKS_AT;
+    expect(glowAt(0, once! + 0.15)).toBeGreaterThan(1);
+    expect(glowAt(0, twice! - 0.05)).toBeLessThan(0.02);
+    for (let age = twice! + 0.2; age < OPENING_SECONDS; age += 0.1) expect(glowAt(0, age)).toBeGreaterThanOrEqual(1);
+  });
+
+  it('says its name only when the camera stands still, and nobody talks', () => {
+    expect(RUSH_FROM).toBeGreaterThan(BLINKS_AT[0]!);
+    expect(RUSH_TO).toBeLessThan(TITLE_AT);
+    expect(lineAt(TITLE_AT - 0.5)).toBeUndefined();
+    expect(OPENING_SECONDS - TITLE_AT).toBeGreaterThan(5);
+  });
+
+  it('turns the lights on in the rhythm of her song', () => {
+    const gaps = (times: readonly number[]): number[] => times.slice(1).map((at, i) => at - times[i]!);
+    const [lights, notes] = [gaps(LIGHTS_AT), gaps(SONG.map(({ at }) => at))];
+    for (const [i, gap] of lights.entries()) expect(gap / notes[i]!).toBeCloseTo(lights[0]! / notes[0]!, 5);
   });
 });
 

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { WIND } from '../config/adventureTuning';
-import { ARRIVAL, CAMERA, COMFORT, DISCOVERY, GLIDE, LAST_MOMENT_SECONDS, MOVE, REALITY, SHIP, SWIM, VIEW } from '../config/tuning';
+import { ARRIVAL, CAMERA, COMFORT, DISCOVERY, GLIDE, LAST_MOMENT_SECONDS, MOVE, REALITY, SHIP, SWIM, TEA, VIEW } from '../config/tuning';
 import { adventureOf } from '../data/adventures';
 import { PLANETS, planetById } from '../data/planets';
 import { scarfOf } from '../data/scarves';
@@ -20,19 +20,19 @@ import { jumpHeight } from '../logic/gravity';
 import { moodOf } from '../logic/mood';
 import { isAtStep, targetY } from '../logic/nearby';
 import { countAllFound, countFound, isPlanetComplete } from '../logic/progress';
-import { calmGoal, lightsOn, LISTEN, type Goal } from '../logic/goal';
+import { calmGoal, lightsOn, listen, type Goal } from '../logic/goal';
 import { MessageQueue } from '../logic/messageQueue';
 import { chooseHint, type Practice, type Situation } from '../logic/prompts';
 import { PromptPacer } from '../logic/promptPacer';
 import { gustAt } from '../logic/wind';
 import { bonusPages } from '../space/bonusPage';
-import { miraPages } from '../space/miraPage';
+import { limaPages } from '../space/limaPage';
 import { CameraRig } from '../surface/cameraRig';
 import { Explorer } from '../surface/explorer';
 import { ExplorerView, type FigureNews } from '../surface/explorerView';
 import { honestLabels, hushFor } from '../surface/honestLabels';
 import { InnerLife } from '../surface/innerLife';
-import { MiraCall } from '../surface/miraCall';
+import { LimaCall } from '../surface/limaCall';
 import { NOWHERE, pointTo } from '../surface/pointing';
 import { ParkedShip } from '../surface/parkedShip';
 import { Quest } from '../surface/quest';
@@ -44,6 +44,7 @@ import { FarView } from '../surface/farView';
 import { PhotoMode } from '../surface/photoMode';
 import { hideRestHint, showRestHint } from '../ui/restHint';
 import { Suit } from '../surface/suit';
+import { NO_KEYS, TeaTime } from '../surface/teaTime';
 import { Surroundings } from '../surface/surroundings';
 import { DiscoveryBanner } from '../ui/discovery';
 import { openLogbook } from '../ui/logbook';
@@ -149,7 +150,8 @@ export class SurfaceScene extends BaseScene {
   private labels!: WorldLabels;
   private inner!: InnerLife;
   private singers!: Singers;
-  private mira!: MiraCall;
+  private tea!: TeaTime;
+  private lima!: LimaCall;
   /** Only on planets whose sky has big moments. */
   private sky: SkyWatch | undefined;
   /** Danger and missions. Undefined in calm mode. */
@@ -235,8 +237,8 @@ export class SurfaceScene extends BaseScene {
     this.hud = new SurfaceHud(this.app, planet, actions, isArriving);
     this.discovery = new DiscoveryBanner(this.app);
     this.hud.setScans(countFound(planet, this.app.save.scans), planet.targets.length);
-    this.mira = new MiraCall(this.app, this.messages);
-    this.quest = adventure && new Quest(this.kit, adventure, this.world, this.hud, this.app, again, this.messages, this.mira);
+    this.lima = new LimaCall(this.app, this.messages);
+    this.quest = adventure && new Quest(this.kit, adventure, this.world, this.hud, this.app, again, this.messages, this.lima);
     this.explorer = new Explorer(planet, this.kit.terrain, this.quest?.run);
     if (startX !== undefined) this.explorer.returnTo(startX, startY);
     const { rides } = this.explorer;
@@ -247,9 +249,16 @@ export class SurfaceScene extends BaseScene {
     const { hazard } = planet;
     const endurance = this.quest && adventure && enduranceIn(adventure, hazard.kind, this.quest.run.gear);
     this.suit = new Suit(hazard, () => audio.play('suit-warning'), endurance);
-    this.labels = new WorldLabels(this.app, [...this.hud.boxes, this.discovery, ...this.mira.boxes, ...(this.quest?.boxes ?? [])]);
+    this.labels = new WorldLabels(this.app, [...this.hud.boxes, this.discovery, ...this.lima.boxes, ...(this.quest?.boxes ?? [])]);
     this.inner = new InnerLife(this.app, planet, this.messages);
     this.singers = new Singers(this.kit, this.world, this.app, (text) => this.inner.think(text));
+    this.tea = new TeaTime(
+      this.kit,
+      this.app,
+      (text) => this.inner.think(text, true),
+      () => this.quest?.run.vitals.mend(),
+      () => this.quest?.sparkle(this.explorer.walker, FEW_SPARKS),
+    );
     const hideTitle = isArriving ? showPlanetTitle(this.app, planet) : undefined;
     const { grandSky } = planet;
     this.sky =
@@ -264,11 +273,13 @@ export class SurfaceScene extends BaseScene {
       audio.setLoop('glide', 0);
       audio.setRealityView(false);
       audio.setUnderWater(false);
+      // Calm mode builds the same planet again, so its music goes on. The tea does not.
+      audio.setTea(false);
       this.quest?.destroy();
       this.hud.destroy();
       this.labels.destroy();
       this.inner.destroy();
-      this.mira.destroy();
+      this.lima.destroy();
       this.discovery.destroy();
       hideRestHint();
       hideTitle?.();
@@ -293,7 +304,7 @@ export class SurfaceScene extends BaseScene {
     const seconds = this.secondsOf(delta);
     const isWaiting = this.app.ui.isMenuOpen || this.isAway;
     if (!isWaiting) this.followCalmMode();
-    this.inner.update(seconds, isWaiting || this.isBusy());
+    this.inner.update(seconds, isWaiting || this.tea.isOn || this.isBusy());
     this.hideBoxes();
     this.hintAtPhotos();
     const did = isWaiting ? undefined : this.play(seconds);
@@ -306,7 +317,7 @@ export class SurfaceScene extends BaseScene {
     const { nearby } = this.scanning;
     // Whoever wants to use something, or needs energy for Reality View, has to see the boxes.
     const isFree = (!nearby || nearby.kind === 'ship') && !this.kit.stage.isRealityOn && !this.app.ui.isMenuOpen;
-    const isQuiet = this.inner.isResting || (isFree && (this.sky?.isHushed ?? false));
+    const isQuiet = this.inner.isResting || this.tea.isOn || (isFree && (this.sky?.isHushed ?? false));
     if (isQuiet === this.isQuiet) return;
     this.isQuiet = isQuiet;
     this.hud.setQuiet(isQuiet);
@@ -314,7 +325,8 @@ export class SurfaceScene extends BaseScene {
 
   /** Only while it is completely quiet, and only once in every break. */
   private hintAtPhotos(): void {
-    const { isResting } = this.inner;
+    // Nobody has ever had a better reason for a photo than two cushions and a red sun.
+    const isResting = this.inner.isResting || this.tea.calm > 0.98;
     if (!isResting) this.hasHinted = false;
     if (!isResting || this.isListening || !this.messages.isEmpty) return hideRestHint();
     if (this.hasHinted || restHints >= REST_HINTS) return;
@@ -366,10 +378,13 @@ export class SurfaceScene extends BaseScene {
     const { explorer, scanning, practice, quest } = this;
     const { walker } = explorer;
 
-    const news = explorer.update(seconds, keys, this.kit.stage.isRealityOn);
+    const { tea } = this;
+    // While you sit, the world goes on. Only your hands are busy.
+    const news = explorer.update(seconds, tea.isOn ? NO_KEYS : keys, this.kit.stage.isRealityOn);
     const did = this.figure.update(seconds, news, {
       isScanning: scanning.progress > 0,
       rest: this.inner.calm,
+      tea: tea.isOn ? tea.calm : 0,
       gust: this.gustOnExplorer(),
       isBlinking: quest?.run.vitals.isSafe,
       isRiding: quest?.run.toys?.isRiding || explorer.isGliding,
@@ -402,7 +417,12 @@ export class SurfaceScene extends BaseScene {
     practice.leaped ||= news.jumped && news.splash > 0;
     // Under a sky like that, nobody thinks about tea.
     const isBusy = quest?.isAlarmed || quest?.run.isEscaping || this.sky?.isOn || quest?.isTalking;
-    if (!isBusy && this.messages.isEmpty) this.inner.wander(seconds, walker);
+    // While there is something new to scan, a thought would only wait, and then be lost.
+    const isCurious = scanning.nearby?.kind === 'target' && !this.app.save.scans.has(scanning.nearby.target.id);
+    if (!isBusy && !tea.isOn && !isCurious && this.messages.isEmpty) this.inner.wander(seconds, walker);
+    tea.update(seconds, keys);
+    if (quest) quest.isAtTea = tea.isOn;
+    if (tea.isOn) this.suit.refill();
     this.singers.listen(walker);
 
     this.sky?.update(seconds, this.below);
@@ -430,7 +450,9 @@ export class SurfaceScene extends BaseScene {
 
     const machine = quest?.run.mission.machineAt(walker.x, walker.y);
     const mayBoard = !this.isListening;
-    const finished = scanning.act(seconds, walker, keys.isDown('scan'), machine, this.app.save.scans, mayBoard);
+    const maySit = !tea.isOn && walker.standingOn !== null && (quest?.maySit ?? !this.isListening);
+    const isHolding = keys.isDown('scan') && !tea.isOn;
+    const finished = scanning.act(seconds, walker, isHolding, machine, this.app.save.scans, mayBoard, maySit);
     const { place, level } = this.suit;
     const isWornOut = this.suit.update(seconds, this.placeHere);
     if (this.kit.planet.hazard.kind === 'air') {
@@ -445,6 +467,7 @@ export class SurfaceScene extends BaseScene {
     if (finished?.kind === 'target') this.finishScan(finished.target);
     else if (finished?.kind === 'machine') quest?.run.useMachine(finished.machine.item);
     else if (finished?.kind === 'ship') this.board();
+    else if (finished?.kind === 'camp') tea.begin(explorer);
     else if (isWornOut && !quest) void this.returnToShip();
     else if (keys.takePress('reality') || this.wantsSwitch) this.askForReality();
     else if (keys.takePress('logbook')) this.readMore();
@@ -464,14 +487,14 @@ export class SurfaceScene extends BaseScene {
     return { walker: explorer.walker, isAlarmed, isQuiet, isGliding: explorer.isGliding };
   }
 
-  /** True while a mission is celebrated, and while Mira talks. */
+  /** True while a mission is celebrated, and while Lima talks. */
   private get isListening(): boolean {
-    return this.quest?.isTalking ?? this.mira.isOn;
+    return this.quest?.isTalking ?? this.lima.isOn;
   }
 
-  /** What the suit feels where the explorer is right now. While Mira talks, nobody freezes. */
+  /** What the suit feels where the explorer is right now. While Lima talks, nobody freezes. */
   private get placeHere(): Place {
-    if (this.isListening) return 'safe';
+    if (this.isListening || this.tea.isOn) return 'safe';
     const { x, y } = this.explorer.walker;
     const { quest, kit } = this;
     return quest ? quest.run.placeAt(x, y) : placeAt(kit.planet.layout, x, y, kit.stage.isRealityOn);
@@ -492,7 +515,7 @@ export class SurfaceScene extends BaseScene {
 
     this.sky?.stepBack(seconds, this.below);
     // Up close, the name tags of Reality View would not fit the picture.
-    rig.setCalm(this.inner.calm * (1 - stage.realityAmount));
+    rig.setCalm(Math.max(this.inner.calm, this.tea.calm * TEA.closer) * (1 - stage.realityAmount));
     // Whoever is up in the air for longer has to see where to land.
     const isPlaying = (this.quest?.run.toys?.chain ?? 0) > 0;
     const isUpThere = explorer.isSwimming || explorer.isFlying || explorer.isGliding || isPlaying;
@@ -509,7 +532,7 @@ export class SurfaceScene extends BaseScene {
       dusk: this.sky?.dusk ?? 0,
       along: scrollX / (planet.layout.width - VIEW.width),
       gust,
-      explorer: { x, y, stepped, vx: isWaiting ? 0 : walker.vx, vy: isWaiting ? 0 : walker.vy, facing: walker.facing },
+      explorer: { x, y, stepped, vx: isWaiting ? 0 : walker.vx, vy: isWaiting ? 0 : walker.vy, facing: walker.facing, isAtTea: this.tea.isOn },
       fright: this.fright,
       isTense: this.quest?.run.guardian?.isAwake === true,
     };
@@ -524,14 +547,15 @@ export class SurfaceScene extends BaseScene {
     this.app.audio.setWind(gust);
     if (this.paths) this.app.audio.setLoop('glide', isWaiting ? 0 : this.glideLevel);
     this.ship.update(seconds, x);
+    this.tea.draw(moment);
     this.quest?.draw(moment, isWaiting);
-    scanning.draw(moment, (id) => (id === 'ship' ? isComplete && !this.isLeaving : !scans.has(id)), isWaiting);
+    scanning.draw(moment, (id) => this.hasSign(id, isComplete), isWaiting);
     const middle = onScreen(moment, x, y - 30);
     this.hero = middle;
     stage.update(seconds, middle);
 
     this.hud.setComfort(this.suit.level, this.suit.place);
-    this.mira.update(isWaiting ? 0 : seconds, stage.isRealityOn);
+    this.lima.update(isWaiting ? 0 : seconds, stage.isRealityOn);
     // The name of the planet comes first. After that, there is always a goal.
     if (this.titleSeconds === 0) this.hud.setGoal(this.goal, this.wayFor(moment));
     this.showFeelings();
@@ -552,6 +576,12 @@ export class SurfaceScene extends BaseScene {
     this.labels.update(place ? hushFor(place.curve.path, labels) : labels, middle, isWaiting ? 0 : seconds);
   }
 
+  /** Signs float above everything that is still new, and above the ship when nothing is. */
+  private hasSign(id: string, isComplete: boolean): boolean {
+    if (id === 'ship') return isComplete && !this.isLeaving;
+    return id === 'camp' ? this.tea.isNew && !this.tea.isOn : !this.app.save.scans.has(id);
+  }
+
   /** The air around somebody who is carried by light, in a few steps. */
   private get glideLevel(): number {
     const speed = Math.abs(this.explorer.rides.place?.speed ?? 0);
@@ -561,7 +591,7 @@ export class SurfaceScene extends BaseScene {
   /** What to do right now. */
   private get goal(): Goal {
     if (this.quest) return this.quest.goalFrom(this.explorer.walker);
-    return this.mira.isOn ? LISTEN : calmGoal(this.kit.planet, this.app.save);
+    return this.lima.isOn ? listen(this.app.save.steps) : calmGoal(this.kit.planet, this.app.save);
   }
 
   /** Where that is. In calm mode, it is the closest thing that nobody has scanned yet. */
@@ -570,7 +600,7 @@ export class SurfaceScene extends BaseScene {
     if (this.quest) return this.quest.wayFor(moment);
     const { planet, terrain } = this.kit;
     const { x } = this.explorer.walker;
-    if (this.mira.isOn) return NOWHERE;
+    if (this.lima.isOn) return NOWHERE;
     const { shipX } = planet.layout;
     const wayTo = (target: ScanTarget): number => Math.abs(target.x - x);
     const next = planet.targets
@@ -591,10 +621,11 @@ export class SurfaceScene extends BaseScene {
       isInDanger: kind === 'danger' || (quest?.isAlarmed ?? false),
       hasHandyHint: kind === 'handy',
       isBigMoment,
-      // While a planet crosses the star, nobody begins to talk. Whoever talks already may finish.
-      isSkyMoment: !messages.isShowing && (this.sky?.isHushed ?? false),
+      // While a planet crosses the star, nobody begins to talk, and nobody disturbs somebody who drinks tea.
+      // Whoever talks already may finish.
+      isSkyMoment: !messages.isShowing && (this.tea.isOn || (this.sky?.isHushed ?? false)),
     });
-    const isHintAllowed = !isAway && !messages.isShowing && (kind === 'danger' || !isBigMoment);
+    const isHintAllowed = !isAway && !this.tea.isOn && !messages.isShowing && (kind === 'danger' || !isBigMoment);
     this.hud.setPrompt(isHintAllowed ? this.pacer.pace(prompt, seconds) : null);
   }
 
@@ -631,6 +662,7 @@ export class SurfaceScene extends BaseScene {
       if (nearby.target !== this.freshFind) near = isKnown ? 'known-target' : 'new-target';
     }
     if (nearby?.kind === 'ship') near = 'ship';
+    if (nearby?.kind === 'camp' && !this.tea.isOn) near = 'camp';
     return {
       totalScans: countAllFound(PLANETS, scans),
       nearby: near,
@@ -697,7 +729,7 @@ export class SurfaceScene extends BaseScene {
     this.quest?.sparkle(this.explorer.walker, FEW_SPARKS);
     if (found === total) {
       this.time.delayedCall(900, () => audio.play('planet-complete'));
-      if (this.isCalm) this.callMira();
+      if (this.isCalm) this.callLima();
     }
     if (!save.isStoring && !this.hasWarnedAboutSaving) {
       this.hasWarnedAboutSaving = true;
@@ -705,12 +737,12 @@ export class SurfaceScene extends BaseScene {
     }
   }
 
-  /** In calm mode nobody repairs anything. So Mira talks as soon as somebody knows her planet as well as she did. */
-  private callMira(): void {
+  /** In calm mode nobody repairs anything. So Lima talks as soon as somebody knows her planet as well as she did. */
+  private callLima(): void {
     const { id } = this.kit.planet;
     const fresh = MESSAGES.findIndex(({ planetId }) => planetId === id);
     const on = new Set([...lightsOn(PLANETS, this.app.save, true), fresh]);
-    this.mira.begin(messageOf(id).said, { on, fresh }, undefined, false);
+    this.lima.begin(messageOf(id).said, { on, fresh }, undefined, false);
   }
 
   /** A message at the top that everybody should see. It may even be shown in danger. */
@@ -765,9 +797,9 @@ export class SurfaceScene extends BaseScene {
 
   /** The Enter key: it goes on from line to line, and at the very end it flies home. */
   private goOn(): void {
-    const { quest, mira } = this;
+    const { quest, lima } = this;
     if (quest?.isTalking) quest.next();
-    else if (mira.isOn) mira.next();
+    else if (lima.isOn) lima.next();
     else if (quest?.run.mission.isDone) this.flyHome();
   }
 
@@ -811,6 +843,7 @@ export class SurfaceScene extends BaseScene {
     this.isReturning = true;
     this.messages.drop('find');
     this.messages.drop('thought');
+    this.tea.end();
     await this.pauseFor(LAST_MOMENT_SECONDS);
     await curtain.close();
     this.explorer.returnTo(place());
@@ -865,7 +898,7 @@ export class SurfaceScene extends BaseScene {
     if (this.isAway) return;
     openLogbook(this.app, {
       planetId: this.kit.planet.id,
-      extraPages: [...miraPages(this.app.save, this.isCalm), ...bonusPages(this.app.save)],
+      extraPages: [...limaPages(this.app.save, this.isCalm), ...bonusPages(this.app.save)],
       onClose: () => this.hud.markNews(),
     });
   }

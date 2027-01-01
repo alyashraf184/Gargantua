@@ -1,7 +1,7 @@
 import {
   BODY, ENERGY, ERUPTION, EXPOSURE, FLARE, GLASS, GUARDIAN, HEARTS, JET, PULSE, SHARDS, SKYFALL,
 } from '../../config/adventureTuning';
-import { COMFORT, STONES } from '../../config/tuning';
+import { COMFORT, SCAN, STONES, TEA } from '../../config/tuning';
 import type { Adventure, CreaturePlace, FlarePlan, PhantomWall, Spot } from '../../data/adventure';
 import type { Layout, Stretch } from '../../data/types';
 import { placeAt, type Place } from '../comfort';
@@ -61,6 +61,8 @@ export interface AdventureOptions {
   items?: Iterable<number>;
   /** What was built in the workshop. */
   gear?: Gear;
+  /** The middle of Lima's camp, if there is one. Nobody hunts there. */
+  campX?: number;
   random?: () => number;
 }
 
@@ -137,8 +139,8 @@ export class AdventureRun {
   readonly rides: LightRides;
   /** True during a big moment of the sky. */
   isSkyBusy = false;
-  /** True while a mission is celebrated, and while Mira talks about it. */
-  isMiraTalking = false;
+  /** True while a mission is celebrated, and while Lima talks about it. */
+  isLimaTalking = false;
   /** Only where dizzy creatures can be jumped on. */
   readonly toys: Toys | undefined;
   /** Numbers of the shards that are gone. */
@@ -163,6 +165,7 @@ export class AdventureRun {
   private readonly roofs: readonly Stretch[];
   private exposedFor = 0;
   private hasPhantoms = true;
+  private readonly campX: number;
 
   constructor(
     readonly adventure: Adventure,
@@ -170,8 +173,9 @@ export class AdventureRun {
     private readonly terrain: Terrain,
     options: AdventureOptions = {},
   ) {
-    const { taken = [], awake = [], stepsDone = 0, items = [], gear = FIRST_GEAR, random = Math.random } = options;
+    const { taken = [], awake = [], stepsDone = 0, items = [], gear = FIRST_GEAR, campX = Infinity, random = Math.random } = options;
     this.gear = gear;
+    this.campX = campX;
     this.vitals = new Vitals(gear.hearts, gear.energy);
     const roofs = [...layout.shelters, ...adventure.roofs];
     this.roofs = roofs;
@@ -227,10 +231,10 @@ export class AdventureRun {
 
   /** True while somebody tells something. Nobody should have to choose between listening and staying alive. */
   get isListening(): boolean {
-    return this.isMiraTalking || this.mission.isListening;
+    return this.isLimaTalking || this.mission.isListening;
   }
 
-  /** The sky shows something, Mira talks, or a golden path carries you. Then nobody hunts, and nothing dangerous begins. */
+  /** The sky shows something, Lima talks, or a golden path carries you. Then nobody hunts, and nothing dangerous begins. */
   get isPeaceful(): boolean {
     return this.isSkyBusy || this.isListening || this.rides.isRiding;
   }
@@ -569,7 +573,8 @@ export class AdventureRun {
   private moveCreatures(walker: Walker, isHonest: boolean, seconds: number): void {
     const { x, y, standingOn } = walker;
     const isAtShip = Math.abs(x - this.layout.shipX) <= COMFORT.shipSafeRadius;
-    const isFair = !isHonest && !isAtShip && !this.isPeaceful && this.wakesFor === 0;
+    const isAtCamp = Math.abs(x - this.campX) <= TEA.peace && isOnFloor(this.terrain, x, y);
+    const isFair = !isHonest && !isAtShip && !isAtCamp && !this.isPeaceful && this.wakesFor === 0;
     const isHidden = isUnderRoof(this.roofs, this.terrain, x, y);
     const prey = { x, y, isOnGround: standingOn !== null };
     for (const creature of this.creatures) {
@@ -654,7 +659,7 @@ export class AdventureRun {
 
   /** @param fromX where it came from. The explorer flies to the other side. */
   private hurt(walker: Walker, by: Harm, fromX?: number): void {
-    // What was already on its way may still arrive while Mira talks, and the cold is always there.
+    // What was already on its way may still arrive while Lima talks, and the cold is always there.
     if (this.isListening || !this.vitals.hurt()) return;
     // Nobody can hold on to a moth, or to a path of light, after a bump like that.
     this.toys?.letGo();
@@ -672,6 +677,9 @@ export function isInReach(shard: Spot, terrain: Terrain, x: number, y: number): 
   const upAndDown = y - BODY.height / 2 - (heightOf(shard, terrain) - SHARDS.height);
   return Math.abs(shard.x - x) <= SHARDS.reach && Math.abs(upAndDown) <= SHARDS.reach;
 }
+
+/** High above a camp, or far below it, nobody thinks about tea. */
+const isOnFloor = (terrain: Terrain, x: number, y: number): boolean => Math.abs(terrain.groundY(x) - y) < SCAN.reachUpAndDown;
 
 /** A round creature against the upright body of the explorer. */
 function touches({ x, y, size }: Creature, walker: Walker): boolean {

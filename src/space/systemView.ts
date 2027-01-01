@@ -1,4 +1,5 @@
 import type Phaser from 'phaser';
+import { createGlow } from '../art/glow';
 import { STAR_MAP } from '../config/tuning';
 import { clamp01, ramp } from '../logic/ease';
 import type { Point } from '../logic/lens';
@@ -14,6 +15,8 @@ const STEPS = 120;
 /** The order of everything on the map, from back to front. */
 export const MAP_DEPTHS = { sky: 0, wishes: 0.3, trail: 0.6, orbits: 1, stars: 1.2, behind: 1.8, planets: 2, front: 2.2, card: 3, veil: 9 };
 
+/** Where the lamp of a camp shines on its planet, compared with the radius of the planet. */
+const LAMP = { color: 0xffd08a, x: -0.3, y: 0.36, size: 26 };
 /** When you arrive, the stars light up, the orbits draw themselves, and the planets appear. In seconds. */
 const ARRIVES = { star: 0.45, orbit: 0.75, every: 0.07, planet: 0.42 };
 /** On every orbit, a small light runs as fast as the real planet, compared with all the others. */
@@ -26,6 +29,8 @@ const SPINS = { resting: 0.05, chosen: 0.24, pointed: 0.9 };
 interface Shown {
   spot: MapSpot & { planet: { id: string } };
   marble: Marble;
+  /** The lamp of Lima's camp, if you have turned it on again. You can see it from space. */
+  lamp: Phaser.GameObjects.Image | undefined;
   /** Its size right now, compared with its usual one, and how fast that changes. */
   swell: number;
   speed: number;
@@ -51,6 +56,8 @@ export class SystemView {
     private readonly spot: SystemSpot,
     /** The planet where we come from. It is there from the first moment on. */
     private readonly home?: string,
+    /** The planets where a lamp is on, by their id. */
+    lit: ReadonlySet<string> = new Set(),
   ) {
     const { orbits, stars, planets } = MAP_DEPTHS;
     this.lines = scene.add.graphics().setDepth(orbits);
@@ -60,7 +67,8 @@ export class SystemView {
     this.shown = spot.planets.map((place) => {
       const marble = new Marble(scene, place.planet, place, place.size).lightFrom(spot);
       marble.shader.setDepth(planets);
-      return { spot: place, marble, swell: 0, speed: 0 };
+      const lamp = lit.has(place.planet.id) ? scene.add.existing(createGlow(scene, LAMP.color)).setDepth(planets + 0.05) : undefined;
+      return { spot: place, marble, lamp, swell: 0, speed: 0 };
     });
   }
 
@@ -180,6 +188,11 @@ export class SystemView {
     }
     marble.shader.setVisible(it.swell > 0.02);
     marble.setRadius(spot.size * it.swell);
+    const twinkle = this.isStill ? 1 : 0.86 + 0.14 * Math.sin(this.elapsed * 1.7 + index * 2.1);
+    it.lamp
+      ?.setPosition(spot.x + LAMP.x * spot.size * it.swell, spot.y + LAMP.y * spot.size * it.swell)
+      .setDisplaySize(LAMP.size, LAMP.size)
+      .setAlpha(clamp01(it.swell) * twinkle);
   }
 }
 

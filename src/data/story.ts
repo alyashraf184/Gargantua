@@ -1,23 +1,26 @@
+import { CAMPS, type Keepsake } from './camps';
 import type { Planet } from './types';
 
 /**
  * The story of the whole game, in one place.
  *
- * Forty years ago, Mira flew out here alone. On nine planets she built nine machines,
+ * Forty years ago, Lima flew out here alone. On nine planets she built nine machines,
  * so that nobody after her would ever be lost. Then she went silent. Every machine
  * that works again plays one message of hers, and lights up one light of nine.
  *
- * All of this is imagined. The planets are real, and so is the reason why Mira has
+ * All of this is imagined. The planets are real, and so is the reason why Lima has
  * only finished one cup of tea: time really runs slower where gravity is stronger.
  *
  * Nothing in here may give away what is waiting at the end. MEETING is the exception.
  */
 
-export const MIRA = 'Mira';
+export const LIMA = 'Lima';
+/** The name of the game. The opening ends with it. */
+export const TITLE = 'Gargantua';
 /** What all of it is for. It is on the screen from the first minute to the last. */
-export const QUEST = 'Find Mira';
+export const QUEST = 'Find Lima';
 
-/** What Mira left behind on one planet. */
+/** What Lima left behind on one planet. */
 export interface Message {
   planetId: Planet['id'];
   /** One thought at a time. Each of them has to fit into two short lines. */
@@ -98,35 +101,65 @@ export const MESSAGES: readonly Message[] = [
 /** The very first time that somebody hears her voice. The sky goes dark for it. */
 export const FIRST_WORDS: readonly string[] = [
   'Hello? Is this thing on? Oh good, it blinks.',
-  'I am Mira. I built this station. If you can hear me, you fixed it. Thank you!',
+  'I am Lima. I built this station. If you can hear me, you fixed it. Thank you!',
   'My antenna knows where I flew next. But first, look up. This is my favorite part.',
 ];
 
 /** What the game tells before it begins: one short sentence at a time. */
 export const OPENING: readonly string[] = [
-  'Forty years ago, Mira flew out here all alone.',
+  'Forty years ago, Lima flew out here all alone.',
   'On nine planets, she built nine machines, so that nobody after her would be lost.',
   'Then she went silent, and her lights went out.',
   'Tonight, one of them blinked.',
 ];
 
-export type Voice = 'mira' | 'you' | 'ship';
+export type Voice = 'lima' | 'you' | 'ship';
 
-/** At the very end. Only here may somebody say what it is. */
-export const MEETING: readonly { who: Voice; text: string }[] = [
-  { who: 'mira', text: 'Oh! A visitor. That was quick.' },
+export interface Line {
+  who: Voice;
+  text: string;
+  /** What happens as soon as this line has been said. */
+  then?: 'gives-back' | 'sits-down';
+}
+
+/** At the very end, from ship to ship. Only here may somebody say what it is. */
+export const MEETING: readonly Line[] = [
+  { who: 'lima', text: 'Oh! A visitor. That was quick.' },
   { who: 'you', text: 'Quick? People have looked for you for forty years.' },
-  { who: 'mira', text: 'Forty years? I only sent that call this afternoon!' },
-  { who: 'mira', text: 'Look, my tea is still warm.' },
+  { who: 'lima', text: 'Forty years? I only sent that call this afternoon!' },
   { who: 'ship', text: 'It is the black hole. This close to it, time runs slower.' },
-  { who: 'mira', text: 'And you came all this way, just to find me?' },
-  { who: 'you', text: 'All the way.' },
-  { who: 'mira', text: 'Then nobody out here is alone any more. Come in, there is tea for two.' },
+  { who: 'lima', text: 'Then you have come a very long way. Come in! My tea is still warm.' },
 ];
 
-/** What Mira left on this planet. */
+/**
+ * And then inside of her ship, next to an empty cushion that you know well.
+ *
+ * @param things what you have found at her camps, in the order of her journey
+ */
+export function insideTalk(things: readonly Keepsake[]): Line[] {
+  const last = things.at(-1);
+  const hasAll = things.length === CAMPS.length;
+  const thanks = hasAll
+    ? 'You sat at every one of my camps! And you brought the tea. I only had enough for one cup.'
+    : last?.id === 'tea'
+      ? 'My tea! I only had enough left for one cup.'
+      : `My ${last?.name}! And I have looked everywhere.`;
+  return [
+    ...(last
+      ? ([
+          { who: 'you', text: things.length === 1 ? 'You forgot something on the way.' : 'You forgot a few things on the way.', then: 'gives-back' },
+          { who: 'lima', text: thanks },
+        ] as const)
+      : []),
+    { who: 'lima', text: 'And you came all this way, just to find me?' },
+    { who: 'you', text: 'All the way.' },
+    { who: 'lima', text: 'Then nobody out here is alone any more. Sit down. There is tea for two.', then: 'sits-down' },
+  ];
+}
+
+/** What Lima left on this planet. */
 export function messageOf(planetId: Planet['id']): Message {
   const message = MESSAGES.find((it) => it.planetId === planetId);
-  if (!message) throw new Error(`Mira has never been on ${planetId}.`);
+  if (!message) throw new Error(`Lima has never been on ${planetId}.`);
   return message;
 }

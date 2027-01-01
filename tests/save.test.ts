@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { adventureOf } from '../src/data/adventures';
 import { PLANETS } from '../src/data/planets';
 import { stepId } from '../src/logic/adventure/saved';
+import { HAT_ID } from '../src/data/camps';
 import { warningBeforeErasing } from '../src/logic/losses';
 import { BROKEN_SAVE_KEY, parseSave, SAVE_KEY, SAVE_VERSION, SaveStore } from '../src/logic/save';
 import type { TextStorage } from '../src/logic/storage';
@@ -300,6 +301,8 @@ describe('the warning before a save is erased', () => {
     expect(warningBeforeErasing(PLANETS, some)).toBe(
       'You will lose 1 of 45 discoveries and 1 shard. There is no way back.',
     );
+    some.finishStep(HAT_ID);
+    expect(warningBeforeErasing(PLANETS, some)).toContain('1 shard and 1 thing that belongs to Lima.');
     expect(warningBeforeErasing(PLANETS, save())).toContain('not much to lose');
   });
 });

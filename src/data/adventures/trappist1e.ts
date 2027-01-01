@@ -8,7 +8,7 @@ export const trappist1eAdventure: Adventure = {
     difficulty: 2,
   },
   mission: {
-    title: "Mira's weather station",
+    title: "Lima's weather station",
     steps: [
       {
         do: 'use',

@@ -125,7 +125,7 @@ describe('the ways to find things', () => {
   });
 });
 
-describe('listening to Mira', () => {
+describe('listening to Lima', () => {
   const words = ['Hello? Is this on?'];
   const listening = (): MissionRun => {
     const run = new MissionRun(
@@ -149,15 +149,15 @@ describe('listening to Mira', () => {
   });
 
   it('is safe: neither the cold nor a creature hurts meanwhile', () => {
-    for (const isMiraTalking of [false, true]) {
+    for (const isLimaTalking of [false, true]) {
       const { run, put, play, kinds } = startAdventure('trappist-1e');
       const crawler = run.creatures.find(({ kind }) => kind === 'crawler')!;
       put(crawler.x);
       // The suit has had enough, and somebody hungry is right here.
       run.comfort = 0;
-      play(20, {}, () => void (run.isMiraTalking = isMiraTalking));
+      play(20, {}, () => void (run.isLimaTalking = isLimaTalking));
       const hits = kinds().filter((kind) => /^(hurt|down)/.test(kind));
-      if (isMiraTalking) expect(hits).toEqual([]);
+      if (isLimaTalking) expect(hits).toEqual([]);
       else expect(hits.length).toBeGreaterThan(2);
     }
   });

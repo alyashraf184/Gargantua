@@ -1,8 +1,8 @@
 /** Who is talking. Only the newest message of each speaker counts. */
-export type Speaker = 'notice' | 'find' | 'mira' | 'radio' | 'thought';
+export type Speaker = 'notice' | 'find' | 'lima' | 'radio' | 'thought';
 
 /** If several messages wait, this one goes first. */
-const ORDER: readonly Speaker[] = ['notice', 'find', 'mira', 'radio', 'thought'];
+const ORDER: readonly Speaker[] = ['notice', 'find', 'lima', 'radio', 'thought'];
 
 /** A short pause between two messages, so that they do not chase each other. */
 export const BREATH_SECONDS = 0.7;

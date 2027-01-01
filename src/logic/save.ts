@@ -17,8 +17,11 @@ const ALL_SCANS_OF_VERSION_1 = 15;
 
 /** The name in the list of steps that says: this player has seen how the story began. */
 export const OPENING_ID = 'opening';
-/** And this one says: they have found Mira. The ending is older than she is, so seeing it is not enough. */
-export const MET_MIRA_ID = 'met-mira';
+/**
+ * And this one says: they have found Lima. The ending is older than she is, so seeing it is not enough.
+ * She had another name once. Nobody ever sees this one, and changing it would make old saves forget her.
+ */
+export const MET_LIMA_ID = 'met-mira';
 
 /** Everything we remember as a list of names. Names are only ever added. */
 const LISTS = [

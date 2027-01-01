@@ -1,5 +1,5 @@
 import { ENDING, VIEW } from '../../config/tuning';
-import { MIRA } from '../../data/story';
+import { LIMA } from '../../data/story';
 import { revealAt } from '../../logic/endingStory';
 import { seenPlaceOf } from '../../logic/lens';
 import { button, el } from '../../ui/dom';
@@ -112,7 +112,7 @@ function starLabels(): {
     className: 'star-labels__note',
     text: 'Real stars. Only their places in this picture are ours.',
   });
-  const her = el('div', { className: 'her-label' }, tagBadge('imagined'), el('strong', { text: MIRA }));
+  const her = el('div', { className: 'her-label' }, tagBadge('imagined'), el('strong', { text: LIMA }));
   const element = el('div', { className: 'star-labels' }, ...labels.map(({ label }) => label), her, note);
 
   return {

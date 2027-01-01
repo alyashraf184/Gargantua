@@ -109,7 +109,7 @@ export class FlightScene extends BaseScene {
       },
     );
     this.goal = new GoalBar(this.app.ui, 'flight');
-    this.goal.set(flightGoal(this.planet));
+    this.goal.set(flightGoal(this.planet, save.steps));
     this.labels = new WorldLabels(this.app, [...this.hud.boxes, this.goal]);
     this.showShards();
 
@@ -305,7 +305,7 @@ export class FlightScene extends BaseScene {
     const hasMedal = earnsFlightMedal(this.hits, shardsTaken.size);
     if (hasMedal) save.finishStep(flightMedalId(this.planet.id));
     this.hud.setQuiet(true);
-    this.goal.set({ ...landingGoal(this.planet), isSoft: true });
+    this.goal.set({ ...landingGoal(this.planet, save.steps), isSoft: true });
     const words = {
       planetName: this.planet.name,
       praise: praiseFor(this.hits),

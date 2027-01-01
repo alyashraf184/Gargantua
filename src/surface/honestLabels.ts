@@ -1,5 +1,6 @@
 import type { ArtKit, Moment, ScreenSpot, VolcanoArt } from '../art/kit';
 import { VIEW } from '../config/tuning';
+import { campOf } from '../data/camps';
 import type { LightPath, ScanTarget } from '../data/types';
 import type { Terrain } from '../logic/terrain';
 import type { WorldLabel } from '../ui/worldLabels';
@@ -65,6 +66,11 @@ export function honestLabels(
   add({ id: 'you', text: 'You', tag: 'imagined', ...onScreen(moment, explorer.x, explorer.y + 62) });
   const ship = onScreen(moment, shipX, terrain.groundY(shipX));
   if (ship.y > 0) add({ id: 'ship', text: 'Your ship', tag: 'imagined', x: ship.x, y: ship.y - 112 });
+  const camp = campOf(planet.id);
+  if (camp) {
+    const spot = onScreen(moment, camp.x, terrain.groundY(camp.x));
+    if (spot.y > 0) add({ id: 'camp', text: "Lima's camp", tag: 'imagined', x: spot.x, y: spot.y - 106 });
+  }
   const water = findWater(terrain, moment);
   if (water) add({ id: 'ocean', text: 'This ocean', tag: 'theory', ...onScreen(moment, water.x, water.y) });
   if (volcano) add({ id: 'volcano', text: 'A volcano', tag: 'theory', ...volcano.label(moment) });

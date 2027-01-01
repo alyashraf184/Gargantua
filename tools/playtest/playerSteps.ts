@@ -38,7 +38,7 @@ export async function flipCalmMode(page: Page): Promise<void> {
   expect(await calmMode.isChecked()).toBe(!wasOn);
 }
 
-/** Until everything is scanned, only the title may hint at how the game ends. */
+/** Until everything is scanned, only the name of the game may hint at how the game ends. */
 export async function expectNoSpoiler(page: Page): Promise<void> {
   expect(await allText(page)).not.toMatch(/black hole|gargantua/i);
 }

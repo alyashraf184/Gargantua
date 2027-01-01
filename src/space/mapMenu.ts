@@ -7,7 +7,7 @@ import type { PlanetSpot, SystemSpot } from '../logic/starMapLayout';
 import { lightsOn } from '../logic/goal';
 import { isStopDone, nextStop, progressText, type Travels } from '../logic/trip';
 import { button, el, placeIn } from '../ui/dom';
-import { MiraLights } from '../ui/miraLights';
+import { LimaLights } from '../ui/limaLights';
 import { progressRing } from '../ui/progressRing';
 import { shardIcon } from '../ui/shardIcon';
 import { picture, svg } from '../ui/svg';
@@ -17,7 +17,9 @@ import { planetCard, secretCard, signalCard } from './planetCard';
 
 /** A small star with four points, for a planet whose machine works again. */
 const STAR = 'M0-9Q1.4-1.4 9 0Q1.4 1.4 0 9Q-1.4 1.4-9 0Q-1.4-1.4 0-9Z';
-/** Half the width of the nine lights on the map. */
+/** How wide the nine lights are on the map. The same number is in star-map.css. */
+export const SIGNAL_WIDTH = 132;
+/** Half the width of the place that you can press. */
 const SIGNAL_SIZE = 40;
 
 /** What the scene does when something on the map is used. */
@@ -212,7 +214,7 @@ export class MapMenu {
    */
   showSignal({ x, y }: Point, isLost: boolean): void {
     const on = lightsOn(PLANETS, this.travels, this.adventure === undefined);
-    const lights = new MiraLights(on);
+    const lights = new LimaLights(on);
     const name = el('span', { className: 'spot__name', text: 'Her last signal' });
     this.signal = placeButton({ x, y }, SIGNAL_SIZE, lights.element, name);
     this.signal.classList.add('spot--signal');

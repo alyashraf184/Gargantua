@@ -7,7 +7,7 @@ export const lhs1140bAdventure: Adventure = {
     difficulty: 3,
   },
   mission: {
-    title: "Mira's bell tower",
+    title: "Lima's bell tower",
     steps: [
       {
         do: 'collect',

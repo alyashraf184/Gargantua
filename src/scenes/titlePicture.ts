@@ -26,6 +26,8 @@ import { addDeepField, DeepFieldView } from '../space/deepField';
 
 const STAR = { x: 1010, y: 596, radius: 76 };
 const EXPLORER = { x: 262, size: 1.15 };
+/** Whoever has found Lima never sits here alone again. */
+const LIMA = { x: 334, size: 1.15 };
 const SHIP = { x: 118, scale: 0.86 };
 /** Which part of the endless sky is above the hill, and how fast it drifts. */
 const SKY = { x: 2600, y: 2400, drift: 2.4 };
@@ -117,6 +119,7 @@ export class TitlePicture {
   private readonly sky = new DeepFieldView();
   private readonly figure: Phaser.Textures.CanvasTexture;
   private readonly figureImage: Phaser.GameObjects.Image;
+  private readonly lima: { figure: Phaser.Textures.CanvasTexture; image: Phaser.GameObjects.Image; suit: AstronautColors } | undefined;
   private readonly star: Star;
   private readonly glow: Phaser.GameObjects.Image;
   private readonly flare: Phaser.GameObjects.Image;
@@ -140,12 +143,16 @@ export class TitlePicture {
   /** Seconds since the start, once the journey begins. */
   private launchedFor: number | undefined;
 
-  /** @param homes the planets whose friends may come, by their id */
+  /**
+   * @param homes the planets whose friends may come, by their id
+   * @param lima what Lima wears, if somebody has found her
+   */
   constructor(
     private readonly scene: Phaser.Scene,
     private readonly isStill: () => boolean,
     private readonly suit: () => AstronautColors,
     homes: readonly string[],
+    lima?: AstronautColors,
   ) {
     this.pictures = new Pictures(scene);
     Object.assign(this.sky.scroll, { x: SKY.x, y: SKY.y });
@@ -162,6 +169,11 @@ export class TitlePicture {
     const { scale, width, height, feetX, feetY } = FIGURE;
     this.figure = this.pictures.canvas(width * scale, height * scale);
     this.figureImage = scene.add.image(0, 0, this.figure.key).setOrigin(feetX / width, feetY / height).setDepth(DEPTHS.explorer);
+    if (lima) {
+      const figure = this.pictures.canvas(width * scale, height * scale);
+      const image = scene.add.image(0, 0, figure.key).setOrigin(feetX / width, feetY / height).setDepth(DEPTHS.explorer);
+      this.lima = { figure, image, suit: lima };
+    }
     for (const home of homes) {
       for (const { layer, y, ...role } of FRIENDS[home] ?? []) {
         const ground = layer === 'ridge' ? ridgeY(role.x) + 3 : hillY(role.x) + 2;
@@ -185,7 +197,8 @@ export class TitlePicture {
     this.sinceTouch = 0;
     const isAt = (spot: Point, radius: number): boolean => Math.hypot(spot.x - x, spot.y - y) < radius;
     const { figureImage: figure, ship } = this;
-    if (isAt({ x: figure.x, y: figure.y - 26 }, 38)) {
+    const { image: lima } = this.lima ?? {};
+    if (isAt({ x: figure.x, y: figure.y - 26 }, 38) || (lima && isAt({ x: lima.x, y: lima.y - 22 }, 34))) {
       this.cheeredFor = 0;
       return 'explorer';
     }
@@ -233,6 +246,7 @@ export class TitlePicture {
     this.drawStar();
     this.moveShip();
     this.drawExplorer(seconds, isStill);
+    this.drawLima(seconds);
     this.shooting.update(seconds);
     this.moveFriends(seconds);
   }
@@ -368,9 +382,28 @@ export class TitlePicture {
     actor.offset.y += Math.sin(this.elapsed * 0.35) * 26;
   }
 
+  /** She has all the time in the world, and a cup of tea. */
+  private drawLima(seconds: number): void {
+    const { lima, launchedFor, elapsed: time, cheeredFor } = this;
+    if (!lima) return;
+    const { x, y } = this.shift(FOLLOWS.hill);
+    const cheer = clamp01(Math.min((cheeredFor - 0.12) / 0.14, (CHEER_SECONDS - cheeredFor) / 0.3));
+    // At the start of a journey, she waves.
+    const waves = launchedFor === undefined ? cheer : clamp01(launchedFor * 4);
+    const pose: Pose = {
+      step: 0, pace: 0, air: 0, fall: 0, squash: 0, weight: 0.1, scan: 0, rest: 1, swim: 0, tilt: 0, wings: 0,
+      cheer: waves,
+      cup: waves > 0.05 ? 0 : 1,
+      time: time + 1.7,
+      scarf: scarfInWind(time + 1.7, 1, 1),
+    };
+    paintFigure(lima.figure, pose, lima.suit);
+    lima.image.setPosition(LIMA.x + x, hillY(LIMA.x) + 1 + y).setScale(LIMA.size / FIGURE.scale);
+    lima.image.setAlpha(Math.min(1, lima.image.alpha + seconds));
+  }
+
   private drawExplorer(seconds: number, isStill: boolean): void {
-    const { scale, feetX, feetY } = FIGURE;
-    const { context } = this.figure;
+    const { scale } = FIGURE;
     const { launchedFor, cheeredFor, elapsed: time } = this;
     const { x, y } = this.shift(FOLLOWS.hill);
     const boarding = launchedFor === undefined ? 0 : clamp01(launchedFor / LAUNCH.boards);
@@ -394,19 +427,27 @@ export class TitlePicture {
       tilt: 0,
       wings: 0,
       cheer,
+      // With a friend next to you, there is tea, too.
+      cup: this.lima && this.rest > 0.9 ? 1 : 0,
       time,
       scarf: scarfInWind(time, facing, this.rest),
     };
-    this.figure.clear();
-    context.save();
-    context.scale(scale, scale);
-    context.translate(feetX, feetY);
-    drawAstronaut(context, pose, this.suit());
-    context.restore();
-    this.figure.refresh();
+    paintFigure(this.figure, pose, this.suit());
     this.figureImage
       .setVisible(boarding < 1)
       .setPosition(at + x, hillY(at) + 1 + y - hop)
       .setScale((facing * EXPLORER.size) / scale, EXPLORER.size / scale);
   }
+}
+
+function paintFigure(figure: Phaser.Textures.CanvasTexture, pose: Pose, suit: AstronautColors): void {
+  const { scale, feetX, feetY } = FIGURE;
+  const { context } = figure;
+  figure.clear();
+  context.save();
+  context.scale(scale, scale);
+  context.translate(feetX, feetY);
+  drawAstronaut(context, pose, suit);
+  context.restore();
+  figure.refresh();
 }

@@ -1,4 +1,5 @@
 import type { GameAudio } from '../audio/gameAudio';
+import { RealMouse } from '../logic/realMouse';
 import '../styles/feel.css';
 import { el, placeIn } from './dom';
 import { picture, svg } from './svg';
@@ -38,6 +39,7 @@ export class Feel {
   private readonly dust: HTMLElement[] = [];
   private nextDust = 0;
   private dustFrom = { x: 0, y: 0 };
+  private readonly mouse = new RealMouse();
 
   /** @param root the layer with all menus */
   constructor(
@@ -53,20 +55,28 @@ export class Feel {
     layer.append(...this.dust);
     root.after(layer);
 
-    root.addEventListener('pointermove', this.followMouse, { passive: true });
-    root.addEventListener('pointerover', this.enter);
+    // The whole window, because we also have to know where the mouse rests before a menu opens.
+    window.addEventListener('pointermove', this.followMouse, { passive: true });
     root.addEventListener('focusin', this.focus);
     root.addEventListener('pointerdown', this.press);
     // "capture", because menus keep some of these keys for themselves.
     window.addEventListener('keydown', this.keyDown, { capture: true });
     window.addEventListener('keyup', this.keyUp, { capture: true });
-    window.addEventListener('blur', () => this.liftAll());
+    window.addEventListener('blur', () => {
+      this.liftAll();
+      this.mouse.forget();
+    });
   }
 
-  /** Lets the mouse light up whatever is below it. */
+  /** Lets the mouse light up whatever is below it, and choose it. */
   private readonly followMouse = (event: PointerEvent): void => {
     const { target, clientX, clientY } = event;
-    if (!(target instanceof Element)) return;
+    if (!this.mouse.hasMoved(event) || !(target instanceof Element)) return;
+    if (!this.root.contains(target)) {
+      this.lastControl = undefined;
+      return;
+    }
+    if (event.pointerType !== 'touch') this.choose(target);
     let lit = target.closest<HTMLElement>(LIT);
     // A button in a window lights up together with the edge of the window.
     for (let i = 0; lit && i < 2; i++) {
@@ -78,8 +88,7 @@ export class Feel {
     if (this.menuSince() !== undefined && !this.isStill()) this.dropDust(clientX, clientY);
   };
 
-  private readonly enter = ({ target, pointerType }: PointerEvent): void => {
-    if (pointerType === 'touch' || !(target instanceof Element)) return;
+  private choose(target: Element): void {
     const control = target.closest<HTMLElement>(CONTROLS);
     if (!control) {
       this.lastControl = undefined;
@@ -91,7 +100,7 @@ export class Feel {
     // In a list of buttons there is only one that is chosen, whoever moves it: the mouse or the keys.
     if (control.closest('.menu') && control !== document.activeElement) control.focus({ preventScroll: true });
     else this.tick(control);
-  };
+  }
 
   private readonly focus = ({ target }: FocusEvent): void => {
     if (!(target instanceof HTMLElement) || !target.matches(CONTROLS)) return;

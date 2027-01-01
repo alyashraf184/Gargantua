@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, expect, it } from 'vitest';
 import { adventureOf } from '../../src/data/adventures';
 import { PLANETS } from '../../src/data/planets';
 import { SONG } from '../../src/data/song';
-import { MEETING, OPENING } from '../../src/data/story';
+import { insideTalk, MEETING, OPENING } from '../../src/data/story';
 import { stepId } from '../../src/logic/adventure/saved';
 import { OPENING_ID, SAVE_KEY, SAVE_VERSION } from '../../src/logic/save';
 import { startFinishedGame, wait, type Game } from './browser';
@@ -48,7 +48,7 @@ it('begins with the opening, and then shows the map', async () => {
 });
 
 it('gives every light its own place and its own moment in the song', async () => {
-  const lights = await page.locator('.spot--signal .mira-lights__star').evaluateAll((stars) =>
+  const lights = await page.locator('.spot--signal .lima-lights__star').evaluateAll((stars) =>
     stars.map((star) => ({
       at: getComputedStyle(star).getPropertyValue('--at').trim(),
       from: getComputedStyle(star).transformOrigin,
@@ -72,7 +72,11 @@ it('can be played to the credits by somebody who has seen the end before', async
   await onScreen('.goal__text', 'Fly to her last signal');
   await wait(3);
   await page.keyboard.press('Enter');
-  for (const { text } of MEETING) await onScreen('.mira', text);
+  for (const { text } of [...MEETING, ...insideTalk([])]) await onScreen('.lima--on', text);
+  // Inside of her ship, nobody asks you to go on. You have to want it.
+  await onScreen('.ending-words--tea', undefined, 40);
+  await wait(1);
+  await page.keyboard.press('Enter');
   await onScreen('.ending-scan');
   await page.keyboard.down('KeyE');
   await onScreen('.final-card');
@@ -85,7 +89,7 @@ it('can be played to the credits by somebody who has seen the end before', async
   await onScreen('.credits', undefined, 60);
   expect(await textOf(page, '.credits')).toContain('Thank you');
   await click(page.getByRole('button', { name: 'Back to the star map' }));
-  await onScreen('.goal__about', 'You found Mira');
+  await onScreen('.goal__about', 'You found Lima');
 });
 
 it('never shows words on top of other words', () => {

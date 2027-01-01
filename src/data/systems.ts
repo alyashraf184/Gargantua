@@ -1,6 +1,11 @@
 import type { StarSystem } from './types';
 
-/** Every star you can fly to. */
+/**
+ * Every star you can fly to.
+ *
+ * Their places on the map are chosen so that the trip of Lima is one big spiral: first
+ * around TRAPPIST-1, and then around the spot that her last signal comes from.
+ */
 export const SYSTEMS: readonly StarSystem[] = [
   {
     id: 'trappist-1',
@@ -18,7 +23,7 @@ export const SYSTEMS: readonly StarSystem[] = [
       { name: 'g', orbitAu: 0.04683, radiusEarths: 1.129 },
       { name: 'h', orbitAu: 0.06189, radiusEarths: 0.755 },
     ],
-    map: { x: 640, y: 290 },
+    map: { x: 338, y: 306, angles: { e: 330, h: 24, g: 80, f: 170, b: 212 } },
   },
   {
     id: '55-cancri',
@@ -28,7 +33,7 @@ export const SYSTEMS: readonly StarSystem[] = [
     distanceLightYears: { value: 41, source: 'archive55Cancri' },
     planetsSource: 'bourrier2018',
     planets: [{ name: 'e', orbitAu: 0.01544, radiusEarths: 1.875 }],
-    map: { x: 220, y: 215, widest: 30 },
+    map: { x: 706, y: 166, widest: 40, angles: { e: 30 } },
   },
   {
     id: 'lhs-1140',
@@ -41,7 +46,7 @@ export const SYSTEMS: readonly StarSystem[] = [
       { name: 'c', orbitAu: 0.027, radiusEarths: 1.272 },
       { name: 'b', orbitAu: 0.0946, radiusEarths: 1.73 },
     ],
-    map: { x: 1060, y: 215, widest: 40 },
+    map: { x: 1160, y: 172, widest: 40, angles: { b: 158 } },
   },
   {
     id: 'lp-791-18',
@@ -55,7 +60,7 @@ export const SYSTEMS: readonly StarSystem[] = [
       { name: 'd', orbitAu: 0.01992, radiusEarths: 1.032 },
       { name: 'c', orbitAu: 0.02961, radiusEarths: 2.488 },
     ],
-    map: { x: 220, y: 415, widest: 40 },
+    map: { x: 1150, y: 406, widest: 45, angles: { d: 200 } },
   },
   {
     id: 'hd-189733',
@@ -65,6 +70,6 @@ export const SYSTEMS: readonly StarSystem[] = [
     distanceLightYears: { value: 64.5, source: 'archiveHd189733' },
     planetsSource: 'archiveHd189733',
     planets: [{ name: 'b', orbitAu: 0.03126, radiusEarths: 12.666 }],
-    map: { x: 1060, y: 415, widest: 30 },
+    map: { x: 714, y: 414, widest: 30, angles: { b: 342 } },
   },
 ];

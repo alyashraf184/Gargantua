@@ -7,7 +7,7 @@ export const trappist1bAdventure: Adventure = {
     difficulty: 3,
   },
   mission: {
-    title: "Mira's sunshade",
+    title: "Lima's sunshade",
     steps: [
       {
         do: 'collect',

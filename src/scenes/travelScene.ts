@@ -50,7 +50,7 @@ export class TravelScene extends BaseScene {
       { onEscape: skip, onKey: onAnyKey(skip) },
     );
     const goal = new GoalBar(ui);
-    goal.set({ ...flightGoal(planet), isSoft: true });
+    goal.set({ ...flightGoal(planet, this.app.save.steps), isSoft: true });
     this.onEnd(() => {
       goal.destroy();
       menu.close();

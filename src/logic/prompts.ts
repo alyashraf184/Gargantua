@@ -50,7 +50,7 @@ export type Peril =
 export interface Situation {
   /** Scans on all planets together. */
   totalScans: number;
-  nearby: 'new-target' | 'known-target' | 'ship' | 'machine' | undefined;
+  nearby: 'new-target' | 'known-target' | 'ship' | 'machine' | 'camp' | undefined;
   /** What holding the key does to the machine next to you. */
   machineHint?: string;
   /** What else helps with the thing to find next to you, such as a pulse or a jump. */
@@ -151,6 +151,7 @@ function handyPrompt({ nearby, machineHint, errand, isEscaping }: Situation): Pr
   if (errand) return errand;
   if (isEscaping) return null;
   if (nearby === 'new-target') return { keys: ['E'], text: 'Hold to scan' };
+  if (nearby === 'camp') return { keys: ['E'], text: 'Hold to sit down' };
   return nearby === 'ship' ? { keys: ['E'], text: 'Hold to fly back to the star map' } : null;
 }
 

@@ -252,17 +252,17 @@
 }
 
 /* Her nine lights. Nobody can go there before all of them are on. */
-.spot--signal .mira-lights {
+.spot--signal .lima-lights {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 124px;
+  width: 132px;
   transform: translate(-50%, -50%);
   animation: signal 3.2s ease-in-out infinite;
 }
 
 /* So small, thin outlines would be hard to see. */
-.spot--signal .mira-lights__core {
+.spot--signal .lima-lights__core {
   r: 4.4px;
   stroke-width: 2;
 }

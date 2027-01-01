@@ -4,7 +4,7 @@ import type { Planet } from '../data/types';
 export type Ground = Planet['terrain'];
 
 /** Music and background sound of a place. They change with a slow crossfade. */
-export type Ambience = Ground | 'title' | 'space' | 'flight' | 'ending' | 'finale' | 'silence';
+export type Ambience = Ground | 'title' | 'space' | 'flight' | 'ending' | 'reunion' | 'finale' | 'silence';
 
 /** Short sounds that belong to danger, missions and treasure. */
 export type AdventureSound =
@@ -57,9 +57,21 @@ export type AdventureSound =
   | 'mission-step'
   | 'mission-done';
 
+/** The sounds of the opening, before there is any music. */
+export type OpeningSound =
+  | 'deep-hum'
+  | 'ship-passes'
+  /** One of her lights goes on. `notes` says which one. */
+  | 'her-light'
+  /** One of them goes out. The strength says how deep it sounds. */
+  | 'light-out'
+  | 'rush'
+  | 'title-drop';
+
 /** Short sounds, played once. */
 export type Sound =
   | AdventureSound
+  | OpeningSound
   | 'click'
   /** You pass a button. The strength says how high it sounds. */
   | 'hover'
@@ -75,6 +87,10 @@ export type Sound =
   | 'flutter'
   | 'squeak'
   | 'hop'
+  /** A lid, a bit of water, and a small flame: somebody makes tea. */
+  | 'kettle'
+  /** Something finds its place on a shelf. The strength says how high it sounds. */
+  | 'give-back'
   /** Something was built in the workshop. */
   | 'built'
   | 'open'
@@ -96,9 +112,9 @@ export type Sound =
   | 'orbit'
   | 'name-appears'
   /** The song of the nine lights, with the notes that are known so far. */
-  | 'miras-song'
+  | 'limas-song'
   /** One word of hers. You read what she says, and hear only how it sounds. */
-  | 'mira-speaks'
+  | 'lima-speaks'
   /** Only for players without music. Otherwise, the orchestra answers. */
   | 'stone';
 
@@ -171,6 +187,15 @@ export interface GameAudio {
    * @param isChorus true when it is the last one, and all of them answer
    */
   singStone(voice: number, isChorus: boolean): void;
+  /**
+   * Somebody drinks tea at a camp of Lima. The music of the planet waits, and her song plays instead.
+   * @param isTogether true if she sits there, too. Then there are two players.
+   */
+  setTea(on: boolean, isTogether?: boolean): void;
+
+  /** Somebody talks. The music steps back a little, so that every word can be heard. */
+  setHush(on: boolean): void;
+
   /** How strongly the wind blows, from 0 to 1. Call as often as you like. */
   setWind(gust: number): void;
   play(sound: Sound, options?: SoundOptions): void;

@@ -75,6 +75,9 @@ async function openInChrome(
     if (message.type() === 'error' || message.type() === 'warning') complaints.push(message.text());
   });
   page.on('pageerror', (error) => complaints.push(String(error.stack)));
+  // A browser shares a real controller with every window. Without this, somebody who plays in
+  // another window steers the robot, too. That has really happened.
+  await page.addInitScript(() => Object.defineProperty(navigator, 'getGamepads', { value: () => [] }));
   const crossedWords = await watchWords(page);
   await prepare(page);
   if (MODE === 'pictures') await takePictures(page, path.resolve('playtest-output/pictures', name));

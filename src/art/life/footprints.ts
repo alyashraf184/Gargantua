@@ -4,7 +4,7 @@ import { css, rgb } from '../color';
 import { DEPTH, type ArtKit, type Living, type Moment } from '../kit';
 
 /** The dark of the print, and the edge that catches the light. No entry means that the ground is too hard. */
-const SOILS: Readonly<Partial<Record<Planet['terrain'], { dark: string; light: string }>>> = {
+export const SOILS: Readonly<Partial<Record<Planet['terrain'], { dark: string; light: string }>>> = {
   twilight: { dark: '#3a1826', light: '#ffc890' },
   ice: { dark: '#4a63a0', light: '#ffffff' },
   storm: { dark: '#174a48', light: '#eafff4' },

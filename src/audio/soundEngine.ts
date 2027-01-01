@@ -77,6 +77,14 @@ export class SoundEngine {
     this.music.setMood(mood);
   }
 
+  setTea(on: boolean, isTogether: boolean): void {
+    this.music.setTea(on, isTogether);
+  }
+
+  setHush(on: boolean): void {
+    this.mixer.setHush(on);
+  }
+
   setWind(gust: number): void {
     this.ambience.setWind(gust);
   }

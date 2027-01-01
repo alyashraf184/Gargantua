@@ -7,7 +7,7 @@ export const hd189733bAdventure: Adventure = {
     difficulty: 4,
   },
   mission: {
-    title: "Mira's wind meter",
+    title: "Lima's wind meter",
     steps: [
       {
         do: 'collect',

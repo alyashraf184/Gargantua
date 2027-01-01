@@ -33,13 +33,13 @@ describe('messages', () => {
     expect(shown()).toEqual(['Pretty.']);
   });
 
-  it('let Mira wait until somebody has read about a find, but not if she answers a mission', () => {
+  it('let Lima wait until somebody has read about a find, but not if she answers a mission', () => {
     const { queue, add, shown } = setUp();
-    add('mira', 'Hello?');
+    add('lima', 'Hello?');
     add('find', 'A crystal');
     queue.update(0.1, QUIET);
     expect(shown()).toEqual(['A crystal']);
-    add('mira', 'Hello! You fixed it!', { isUrgent: true });
+    add('lima', 'Hello! You fixed it!', { isUrgent: true });
     queue.update(0.1, QUIET);
     queue.update(0.1, QUIET);
     expect(shown()).toEqual(['Hello! You fixed it!']);
@@ -47,14 +47,14 @@ describe('messages', () => {
 
   it('are over sooner for somebody who reads fast, but only the one that is on the screen', () => {
     const { queue, add, shown } = setUp();
-    add('mira', 'Hello?');
-    queue.hurry('mira', 60);
+    add('lima', 'Hello?');
+    queue.hurry('lima', 60);
     queue.update(0.1, QUIET);
     expect(shown()).toEqual(['Hello?']);
     queue.hurry('radio', 60);
     queue.update(0.1, QUIET);
     expect(shown()).toEqual(['Hello?']);
-    queue.hurry('mira', 60);
+    queue.hurry('lima', 60);
     queue.update(0.1, QUIET);
     expect(shown()).toEqual([]);
   });

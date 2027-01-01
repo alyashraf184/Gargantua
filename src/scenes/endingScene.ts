@@ -7,7 +7,7 @@ import { rollCredits, sayClosingLine } from '../space/ending/goodbye';
 import { inviteLastLook, lookThrough } from '../space/ending/lastLook';
 import { lastScan, showName } from '../space/ending/lastScan';
 import { HerShip } from '../space/ending/herShip';
-import { meetMira } from '../space/ending/meetMira';
+import { meetLima } from '../space/ending/meetLima';
 import { ShipFromBehind } from '../space/ending/shipFromBehind';
 import type { Stage } from '../space/ending/stage';
 import '../styles/ending.css';
@@ -72,7 +72,7 @@ export class EndingScene extends BaseScene {
     await fly(stage);
     const hideName = await showName(stage);
     hideName();
-    await meetMira(stage);
+    await meetLima(stage);
     await lastScan(stage);
     await readFinalCard(stage);
     await inviteLastLook(stage);

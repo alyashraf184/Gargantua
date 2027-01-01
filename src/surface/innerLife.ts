@@ -34,9 +34,11 @@ export class InnerLife {
     return this.rest.isResting;
   }
 
-  think(text: string): void {
+  /** @param isAnswer true if it belongs to something that you are doing right now, so that it cannot wait */
+  think(text: string, isAnswer = false): void {
     this.messages.add({
       from: 'thought',
+      isAnswer,
       seconds: THOUGHTS.showSeconds + text.length * THOUGHTS.showSecondsPerLetter,
       patience: THOUGHTS.patience,
       show: () => this.line.show(text),

@@ -1,36 +1,50 @@
-import type { Point } from '../art/field';
-import { createShip, type Ship } from '../art/ship';
-import { QUEST } from '../data/story';
-import { clamp01, ramp } from '../logic/ease';
-import { BLINKS_AT, journeyAt, lightsAt, lineAt, OPENING_SECONDS, SONG_BEGINS, TITLE_AT } from '../logic/opening';
+import { TITLE } from '../data/story';
+import { between, ramp } from '../logic/ease';
+import type { Sound } from '../audio/gameAudio';
+import { BLINKS_AT, DARK_AT, goesOutAt, LIGHTS_AT, lineAt, OPENING_SECONDS, RUSH_FROM, RUSH_TO, TITLE_AT } from '../logic/opening';
 import { OPENING_ID } from '../logic/save';
-import { addDeepField, DeepFieldView } from '../space/deepField';
+import { cameraAt, stillDark, sunAt, type Look } from '../logic/voyage';
+import { PassingShip } from '../space/opening/passingShip';
+import { SpeedDust } from '../space/opening/speedDust';
+import { Thread } from '../space/opening/thread';
+import { TitleDrop } from '../space/opening/titleDrop';
+import { VoyageView } from '../space/opening/voyageView';
 import '../styles/opening.css';
 import { onAnyKey } from '../ui/anyKey';
-import { el } from '../ui/dom';
-import { lettering } from '../ui/lettering';
-import { lightPlace, MiraLights } from '../ui/miraLights';
+import { el, placeIn } from '../ui/dom';
+import { VIEW } from '../config/tuning';
 import { BaseScene, SCENES } from './baseScene';
 
-/** Where the nine lights stand in the picture. */
-const LIGHTS = { left: 380, top: 66, width: 520 };
-const SKY = { x: -2300, y: 1500, drift: 5 };
-/** With less motion, her ship stays here, in the middle of her lights. */
-const WAITS: Point = { x: 594, y: 400 };
-/** Mira is far away, so her ship is small. */
-const SHIP = { scale: 0.42, arrivesFrom: { x: -430, y: 250 }, leavesTo: { x: 330, y: -210 } };
+/** You can look around a little with the mouse. In radians, and how quickly your head follows. */
+const LOOKS = { right: 0.034, down: 0.02, speed: 2.4 };
+/** Nobody floats completely still. In radians, and in seconds for one turn. */
+const FLOATS = { right: 0.0028, down: 0.0021, seconds: [11, 7.3] } as const;
+/** When the big sounds start, in seconds. The rush ends exactly when the camera stands still. */
+const HEARD = { hum: 0.05, ship: 0.3, rush: 2.3, music: 1.8 };
+/** Whoever skips the opening does not want to hear the rest of it on the map. */
+const SOUNDS: readonly Sound[] = ['deep-hum', 'ship-passes', 'her-light', 'light-out', 'rush'];
+/** How many stars you can see. Next to a bright star, a camera sees hardly any. */
+const STARS = { inTheLight: 0.3, far: 1, inTheDark: 0.62, atSunrise: 0.34 };
+/** So quickly does the camera get used to the sunrise. In seconds. */
+const FLASH = 0.5;
+/** How long the picture needs to come out of the black at the beginning. */
+const OPENS = 2.6;
 
-/** What happened before the game begins. Any key goes on. */
+/** What happened before the game begins: one long look, without a cut. Any key goes on. */
 export class OpeningScene extends BaseScene {
   private age = 0;
   private isOver = false;
-  private readonly sky = new DeepFieldView();
-  private ship!: Ship;
-  private nine!: MiraLights;
+  private voyage!: VoyageView;
+  private thread!: Thread;
+  private dust!: SpeedDust;
+  private ship!: PassingShip;
+  private title!: TitleDrop;
   private words!: HTMLElement;
   private root!: HTMLElement;
   private said: string | undefined;
   private isStill = false;
+  private readonly wanted: Look = { right: 0, down: 0 };
+  private readonly look: Look = { right: 0, down: 0 };
 
   constructor() {
     super(SCENES.opening);
@@ -42,14 +56,15 @@ export class OpeningScene extends BaseScene {
     this.isOver = false;
     this.said = undefined;
     this.isStill = settings.values.reducedMotion;
-    audio.setAmbience('space');
-    Object.assign(this.sky.scroll, { x: SKY.x, y: SKY.y });
-    this.sky.twinkle = this.isStill ? 0 : 1;
-    addDeepField(this, this.sky);
-    this.ship = createShip(this, { style: 'painted', calm: () => this.isStill }).setScale(SHIP.scale).setLegs(0).setPilot(true);
+    for (const look of [this.wanted, this.look]) Object.assign(look, { right: 0, down: 0 });
+    // No music yet. It begins with the name of the game.
+    audio.setAmbience('silence', 2);
 
-    this.nine = new MiraLights(new Set(), 'opening__lights');
-    Object.assign(this.nine.element.style, { left: `${LIGHTS.left}px`, top: `${LIGHTS.top}px`, width: `${LIGHTS.width}px` });
+    this.voyage = new VoyageView(this);
+    this.dust = new SpeedDust(this);
+    this.thread = new Thread(this);
+    this.ship = new PassingShip(this);
+    this.title = new TitleDrop(this, TITLE);
     this.words = el('p', { className: 'opening__words', attributes: { role: 'status' } });
     const goOn = (): void => {
       this.isOver = true;
@@ -57,18 +72,24 @@ export class OpeningScene extends BaseScene {
     this.root = el(
       'section',
       { className: 'opening', attributes: { 'aria-label': 'How it began' }, onClick: goOn },
-      this.nine.element,
       this.words,
       el('p', { className: 'opening__hint', text: 'Press any key or click to skip' }),
     );
+    this.root.addEventListener('pointermove', (event) => {
+      const { x, y } = placeIn(this.root, event);
+      this.wanted.right = ((x / VIEW.width) * 2 - 1) * LOOKS.right;
+      this.wanted.down = ((y / VIEW.height) * 2 - 1) * LOOKS.down;
+    });
     const menu = ui.openMenu(this.root, { onEscape: goOn, onKey: onAnyKey(goOn), settleMs: 500 });
     // Whoever has seen how it began does not have to see it again.
     save.finishStep(OPENING_ID);
     this.onEnd(() => {
       menu.close();
-      audio.hush('miras-song');
+      for (const sound of SOUNDS) audio.hush(sound);
+      this.ship.dispose();
+      this.title.dispose();
     });
-    this.moveShip();
+    this.showPicture(0);
     this.reveal();
   }
 
@@ -79,17 +100,19 @@ export class OpeningScene extends BaseScene {
     const { age, app } = this;
     const { audio } = app;
     const isNow = (moment: number): boolean => before < moment && age >= moment;
-    if (!this.isStill) this.sky.scroll.x += SKY.drift * seconds;
-    this.nine.set(lightsAt(age));
-    this.moveShip();
+    this.turnHead(seconds);
+    this.showPicture(seconds);
     this.say(lineAt(age));
-    if (isNow(SONG_BEGINS)) audio.play('miras-song');
-    for (const moment of BLINKS_AT) {
-      if (!isNow(moment)) continue;
-      audio.play('miras-song', { notes: [0] });
-      this.nine.sing();
-    }
-    if (isNow(TITLE_AT)) this.showQuest();
+    if (isNow(HEARD.hum)) audio.play('deep-hum');
+    if (isNow(HEARD.ship)) audio.play('ship-passes');
+    LIGHTS_AT.forEach((moment, index) => {
+      if (isNow(moment)) audio.play('her-light', { notes: [index] });
+      if (isNow(goesOutAt(index))) audio.play('light-out', { strength: 1 - index / (LIGHTS_AT.length - 1) });
+    });
+    for (const moment of BLINKS_AT) if (isNow(moment)) audio.play('her-light', { notes: [0] });
+    if (isNow(RUSH_TO - HEARD.rush)) audio.play('rush');
+    if (isNow(TITLE_AT)) this.sayTitle();
+    if (isNow(TITLE_AT + HEARD.music)) audio.setAmbience('space', 3);
     if (this.isOver || age >= OPENING_SECONDS) this.goTo(SCENES.starMap);
   }
 
@@ -100,48 +123,54 @@ export class OpeningScene extends BaseScene {
     if (line !== undefined) this.words.textContent = line;
   }
 
-  /** What all of it is for, as big as the name of a planet. */
-  private showQuest(): void {
-    this.app.audio.play('miras-song', { notes: [0, 1, 2] });
-    this.root.classList.add('opening--title');
-    this.root.append(
-      el('div', { className: 'opening__title', attributes: { role: 'status', 'aria-label': QUEST } }, lettering(QUEST, { banded: true, animated: true })),
-    );
+  private turnHead(seconds: number): void {
+    if (this.isStill) return;
+    const share = 1 - Math.exp(-LOOKS.speed * seconds);
+    this.look.right += (this.wanted.right - this.look.right) * share;
+    this.look.down += (this.wanted.down - this.look.down) * share;
   }
 
-  /** She flies from light to light, and then away into the dark. */
-  private moveShip(): void {
-    const at = journeyAt(this.age);
-    const isFlying = !this.isStill;
-    const place = isFlying ? this.placeOnWay(at) : WAITS;
-    const next = this.placeOnWay(at + 0.12);
-    const last = 8;
-    const away = clamp01((at - last) / 5);
-    this.ship
-      .setVisible(at > -1 && away < 1)
-      .setPosition(place.x, place.y + 26)
-      .setScale(SHIP.scale * (isFlying ? 1 - 0.8 * away : 1))
-      .setAlpha(ramp(at, -1, -0.85) * (1 - ramp(away, 0.6, 1)))
-      .setRotation(isFlying ? Math.max(-0.5, Math.min(0.5, (next.x - place.x) * 0.012)) : 0)
-      .setFlame(isFlying ? 0.75 : 0.4);
-  }
-
-  private placeOnWay(at: number): Point {
-    const spots = Array.from({ length: 9 }, (_, index) => {
-      const { x, y } = lightPlace(index, LIGHTS.width);
-      return { x: LIGHTS.left + x, y: LIGHTS.top + y };
+  private showPicture(seconds: number): void {
+    const { age, isStill } = this;
+    const camera = cameraAt(age, isStill);
+    const float = (turn: number, size: number): number => (isStill ? 0 : Math.sin((age / turn) * Math.PI * 2) * size);
+    const look = {
+      right: this.look.right + float(FLOATS.seconds[0], FLOATS.right),
+      down: this.look.down + float(FLOATS.seconds[1], FLOATS.down),
+    };
+    const isMorning = age >= RUSH_FROM;
+    // Her lights go out, and the light of the sun with them. What is left is the night.
+    const night = ramp(age, DARK_AT - 2.6, DARK_AT + 0.4);
+    const sunrise = ramp(age, TITLE_AT - 0.3, TITLE_AT + 0.5);
+    const away = ramp(age, LIGHTS_AT[0] - 2, LIGHTS_AT[2]);
+    // From far away, one star among many is not worth a look. Only her lights are.
+    const faded = between(1, 0.05, ramp(age, LIGHTS_AT[1], LIGHTS_AT[3]));
+    const stars = between(between(between(STARS.inTheLight, STARS.far, away), STARS.inTheDark, night), STARS.atSunrise, sunrise);
+    this.voyage.show({
+      age,
+      camera,
+      look,
+      sun: { ...sunAt(age), light: isMorning ? sunrise : (1 - night) * faded },
+      home: isMorning ? sunrise * 1.5 : between(between(1.5, 0.9, away), 0.05, night),
+      day: between(1, 0.05, night),
+      stars,
+      exposure: 1.3,
+      flash: isStill || age < TITLE_AT ? 0 : Math.exp(-(age - TITLE_AT) / FLASH),
+      black: Math.max(1 - ramp(age, 0, OPENS), isStill ? stillDark(age) : 0),
     });
-    const [first, last] = [spots[0], spots[8]];
-    const { arrivesFrom, leavesTo } = SHIP;
-    if (at < 0) return { x: first.x - arrivesFrom.x * at, y: first.y - arrivesFrom.y * at };
-    if (at >= 8) {
-      const far = Math.min(1, (at - 8) / 5);
-      return { x: last.x + leavesTo.x * far, y: last.y + leavesTo.y * far };
-    }
-    const index = Math.floor(at);
-    // She slows down a little at every light.
-    const share = ramp(at - index, 0, 1);
-    const [from, to] = [spots[index], spots[index + 1]];
-    return { x: from.x + (to.x - from.x) * share, y: from.y + (to.y - from.y) * share };
+    if (!isStill) this.dust.update(seconds, camera, look);
+    this.thread.update(age, camera, look);
+    const { sunAt: sun, shot, sunSeen } = this.voyage;
+    this.ship.update(age, sun, shot.sun.light, isStill);
+    const center = { ...sun, y: sun.y - sun.radius * (1 - sunSeen) };
+    this.title.update(age - TITLE_AT, center, shot.sun.light * between(0.7, 1, sunSeen), isStill);
+  }
+
+  /** The one moment in which the game says its name. */
+  private sayTitle(): void {
+    // The letters are painted, so a screen reader gets them as a word.
+    this.root.classList.add('opening--title');
+    this.app.audio.play('title-drop');
+    this.root.append(el('p', { className: 'opening__title', attributes: { role: 'status' }, text: TITLE }));
   }
 }

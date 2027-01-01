@@ -13,6 +13,8 @@ export interface Visitor {
   /** Pixels per second. */
   vx: number;
   facing: -1 | 1;
+  /** Somebody who drinks tea hurts nobody. So nobody is shy, and some of them even come closer. */
+  isAtTea?: boolean | undefined;
 }
 
 /** Something sudden: a pulse, or a heavy landing. */
@@ -108,7 +110,7 @@ export class Flock implements Critter {
     const isClose = birds.some(
       (bird) =>
         bird.mood === 'sitting' &&
-        ((Math.abs(bird.x - visitor.x) < FLOCK.shy && Math.abs(bird.y - visitor.y) < FLOCK.shyUp) || isScaredBy(bird, fright)),
+        ((!visitor.isAtTea && Math.abs(bird.x - visitor.x) < FLOCK.shy && Math.abs(bird.y - visitor.y) < FLOCK.shyUp) || isScaredBy(bird, fright)),
     );
     let peep: Peep | undefined;
     if (isClose) {
@@ -124,7 +126,8 @@ export class Flock implements Critter {
       peep = 'flutter';
     }
     if (birds.some(({ mood }) => mood === 'flying')) this.flownFor += seconds;
-    const isQuiet = this.flownFor > FLOCK.flies && birds.every(({ seat }) => Math.abs(seat.x - visitor.x) > FLOCK.quiet);
+    const isFree = visitor.isAtTea || birds.every(({ seat }) => Math.abs(seat.x - visitor.x) > FLOCK.quiet);
+    const isQuiet = this.flownFor > FLOCK.flies && isFree;
     for (const bird of birds) this.move(bird, seconds, isQuiet);
     return peep;
   }
@@ -279,7 +282,7 @@ export class Peeker implements Critter {
 
   step(seconds: number, visitor: Visitor, fright?: Fright): Peep | undefined {
     const away = distance(this, visitor);
-    const isScared = away < PEEKER.shy || isScaredBy(this, fright);
+    const isScared = (away < PEEKER.shy && !visitor.isAtTea) || isScaredBy(this, fright);
     const wasOut = this.up > 0.3;
     let peep: Peep | undefined;
     if (isScared) {
@@ -344,10 +347,10 @@ export class Shadow implements Critter {
     }
     const dx = visitor.x - this.x;
     const isWatched = Math.sign(-dx) === visitor.facing && Math.abs(dx) < SHADOW.far;
-    const isScared = Math.abs(dx) < SHADOW.near * 0.6 || isScaredBy(this, fright);
+    const isScared = (Math.abs(dx) < SHADOW.near * 0.6 && !visitor.isAtTea) || isScaredBy(this, fright);
     this.pause -= seconds;
     // Caught! It pretends to be a snowball, unless you come too close.
-    if (isWatched && !isScared) {
+    if (isWatched && !isScared && !visitor.isAtTea) {
       this.mood = 'frozen';
       return undefined;
     }
@@ -373,6 +376,8 @@ export class Shadow implements Critter {
 /* ---- A pebble that turns out to have legs ---- */
 
 const RUNNER = { shy: 92, speed: 150, runs: [130, 240], leash: 380 };
+/** It comes to your tea on tiptoe, from this far away, and stops this close to you. */
+const GUEST = { from: 620, until: 128, speed: 46 };
 
 export class Runner implements Critter {
   x: number;
@@ -402,6 +407,10 @@ export class Runner implements Critter {
   step(seconds: number, visitor: Visitor, fright?: Fright): Peep | undefined {
     let peep: Peep | undefined;
     const dx = this.x - visitor.x;
+    if (visitor.isAtTea && this.left <= 0 && !isScaredBy(this, fright)) {
+      this.visit(-dx, seconds);
+      return undefined;
+    }
     const isScared = (Math.abs(dx) < RUNNER.shy && Math.abs(this.y - visitor.y) < 110) || isScaredBy(this, fright);
     if (isScared && this.left <= 0) {
       const [least, most] = RUNNER.runs;
@@ -423,6 +432,17 @@ export class Runner implements Critter {
     this.left -= way;
     this.stride = (this.stride + seconds * 5.5) % 1;
     return peep;
+  }
+
+  /** @param way how far it is to you. Below zero is to the left. */
+  private visit(way: number, seconds: number): void {
+    const away = Math.abs(way);
+    if (away < GUEST.from) this.stands += (1 - this.stands) * (1 - Math.exp(-6 * seconds));
+    if (away > 4) this.facing = way < 0 ? -1 : 1;
+    if (away < GUEST.until || away > GUEST.from || !this.isFree(this.facing)) return;
+    this.x += this.facing * GUEST.speed * seconds;
+    this.y = this.ground.groundY(this.x);
+    this.stride = (this.stride + seconds * 2.2) % 1;
   }
 
   private isFree(side: -1 | 1): boolean {

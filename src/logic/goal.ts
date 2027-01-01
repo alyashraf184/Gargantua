@@ -5,7 +5,7 @@ import type { Planet } from '../data/types';
 import { UPGRADES } from '../data/upgrades';
 import { shardsLeft, type Belongings } from './adventure/purse';
 import { countFound, isPlanetComplete } from './progress';
-import { MET_MIRA_ID } from './save';
+import { MET_LIMA_ID } from './save';
 import { isStopDone, isTripOver, nextStop, type Travels } from './trip';
 
 /**
@@ -28,8 +28,12 @@ export interface Goal {
   step?: number;
 }
 
-export const GO_BACK: Goal = { about: QUEST, text: 'Go back to the ship' };
-export const LISTEN: Goal = { about: QUEST, text: 'Listen to Mira', isSoft: true };
+/** What the whole trip is for. Nobody has to look for somebody who was found already. */
+export const questOf = (steps: ReadonlySet<string>): string => (steps.has(MET_LIMA_ID) ? FOUND : QUEST);
+const FOUND = 'You found Lima';
+
+export const goBack = (steps: ReadonlySet<string>): Goal => ({ about: questOf(steps), text: 'Go back to the ship' });
+export const listen = (steps: ReadonlySet<string>): Goal => ({ about: questOf(steps), text: 'Listen to Lima', isSoft: true });
 
 /** The lights that are on again, by their number. One for every machine that works, or in calm mode for every planet you know. */
 export function lightsOn(planets: readonly Planet[], travels: Travels, isCalm: boolean): Set<number> {
@@ -47,8 +51,8 @@ export function mapGoal(
   isCalm: boolean,
 ): Goal {
   const next = nextStop(planets, save, isCalm);
-  if (save.steps.has(MET_MIRA_ID)) {
-    return { about: 'You found Mira', text: next ? 'Discover what is left' : 'Fly wherever you like' };
+  if (save.steps.has(MET_LIMA_ID)) {
+    return { about: FOUND, text: next ? 'Discover what is left' : 'Fly wherever you like' };
   }
   const isOver = isTripOver(planets, save);
   // Whoever saw the end before there was a story knows the name of that place. But first come her messages.
@@ -66,12 +70,18 @@ export function mapGoal(
 
 /** What to do on a planet in calm mode, where there are no missions. */
 export function calmGoal(planet: Planet, travels: Travels): Goal {
-  if (isPlanetComplete(planet, travels.scans)) return { ...GO_BACK, step: 1 };
+  if (isPlanetComplete(planet, travels.scans)) return { ...goBack(travels.steps), step: 1 };
   const total = planet.targets.length;
   const found = { count: countFound(planet, travels.scans), total };
-  return { about: QUEST, text: `Make ${total} discoveries here`, found, step: 0 };
+  return { about: questOf(travels.steps), text: `Make ${total} discoveries here`, found, step: 0 };
 }
 
 /** On the way there. */
-export const flightGoal = (planet: Planet): Goal => ({ about: QUEST, text: `Fly to ${planet.name}` });
-export const landingGoal = (planet: Planet): Goal => ({ about: QUEST, text: `Land on ${planet.name}` });
+export const flightGoal = (planet: Planet, steps: ReadonlySet<string>): Goal => ({
+  about: questOf(steps),
+  text: `Fly to ${planet.name}`,
+});
+export const landingGoal = (planet: Planet, steps: ReadonlySet<string>): Goal => ({
+  about: questOf(steps),
+  text: `Land on ${planet.name}`,
+});

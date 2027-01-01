@@ -74,6 +74,7 @@ export const hd189733b: Planet = {
   },
   thoughts: [
     { from: 1060, to: 1210, text: 'No ground. Do not think about it. No ground!' },
+    { from: 1380, to: 1560, above: 740, text: 'She mixed every blue that there is. And then a few more.' },
     { from: 1700, to: 2150, above: 370, text: 'I can fly! Nobody will ever believe me.' },
     { from: 2500, to: 3300, below: 1050, text: 'It glows down there. That cannot be good.' },
     { from: 3440, to: 3620, text: 'So much blue, and not one drop of water.' },

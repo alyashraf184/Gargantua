@@ -5,6 +5,7 @@ import type { Ground, Sound } from './gameAudio';
 import { choir, glass, kalimba, pad, starlight, thump } from './instruments';
 import { between, frequencyOf, frequencyOfKey, pick, pickOther, shiftByCents, type Note } from './noteMath';
 import { stepOf } from './music/ladder';
+import { OPENING_RECIPES } from './openingRecipes';
 import { TUNES } from './tunes';
 import type { Placement, Voice } from './voice';
 
@@ -53,7 +54,7 @@ function around(note: Note, cents = 12): number {
 /** The brightest note of a brushed crystal. Its overtones are many times higher. */
 const HIGHEST_TINKLE = frequencyOf('C7');
 
-/** Mira does not sing high and low. She only uses this many notes of the ladder. */
+/** Lima does not sing high and low. She only uses this many notes of the ladder. */
 const VOICE_NOTES = 5;
 
 /** Remembered, so two scans in a row never sound the same. */
@@ -61,6 +62,7 @@ let lastRun: readonly Note[] | null = null;
 
 export const RECIPES: Readonly<Record<Sound, Recipe>> = {
   ...ADVENTURE_RECIPES,
+  ...OPENING_RECIPES,
 
   click(begin) {
     const voice = begin({ wet: 0.06 });
@@ -403,7 +405,7 @@ export const RECIPES: Readonly<Record<Sound, Recipe>> = {
   },
 
   /** Every light has its own note. A silent light leaves a gap, so everybody hears what is missing. */
-  'miras-song'(begin, { notes }) {
+  'limas-song'(begin, { notes }) {
     const melody = begin({ dry: 0.75, wet: 0.6, echo: 0.35 });
     const far = begin({ dry: 0.2, wet: 0.7 });
     for (const [i, index] of notes.entries()) {
@@ -417,8 +419,34 @@ export const RECIPES: Readonly<Record<Sound, Recipe>> = {
     }
   },
 
+  /** A lid, a bit of water, and a small flame that catches. Then the kettle begins to hum. */
+  kettle(begin, { ladder }) {
+    const close = begin({ dry: 0.85, wet: 0.2 });
+    for (const [delay, frequency, gain] of [[0, 1480, 0.34], [0.03, 2210, 0.16], [0.24, 1180, 0.2]] as const) {
+      close.tone({ frequency, glideTo: frequency * 0.985, gain, envelope: { attack: 0.002, release: 0.16 }, delay });
+    }
+    // Water that runs into metal sounds higher the fuller it gets.
+    for (let i = 0; i < 7; i++) {
+      const pitch = 360 + i * 46 + between(-20, 20);
+      close.tone({ frequency: pitch, glideTo: pitch * 1.35, gain: 0.13, envelope: { attack: 0.008, release: 0.06 }, delay: 0.42 + i * 0.075 });
+    }
+    close.hiss({ color: 'pink', filter: { type: 'bandpass', frequency: 1900, q: 0.7, glideTo: 2600 }, gain: 0.34, envelope: { attack: 0.08, hold: 0.36, release: 0.2 }, delay: 0.4 });
+    close.hiss({ color: 'brown', filter: { type: 'lowpass', frequency: 420, glideTo: 180 }, gain: 1.5, envelope: { attack: 0.03, release: 0.42 }, delay: 1.12 });
+    const far = begin({ dry: 0.3, wet: 0.5 });
+    far.tone({ frequency: frequencyOfKey(stepOf(ladder, 0.2)), gain: 0.1, envelope: { attack: 0.9, hold: 0.5, release: 1.8 }, delay: 1.5 });
+  },
+
+  /** A soft knock on wood, and one glass note that waits for the next one. */
+  'give-back'(begin, { strength, ladder }) {
+    const voice = begin({ dry: 0.75, wet: 0.5, echo: 0.2 });
+    thump(voice, { frequency: 190, gain: 0.35 }, 0.09);
+    const frequency = frequencyOfKey(stepOf(ladder, strength));
+    kalimba(voice, { frequency, gain: 0.5, delay: 0.03 });
+    glass(voice, { frequency, gain: 0.3, delay: 0.03 }, 2.2);
+  },
+
   /** A small, round "oh" for every word she says, on a note that fits the music. */
-  'mira-speaks'(begin, { ladder }) {
+  'lima-speaks'(begin, { ladder }) {
     const voice = begin({ dry: 0.7, wet: 0.35 });
     // The ladder is made for bells, and a voice is an octave lower.
     const frequency = frequencyOfKey(pick(ladder.slice(0, VOICE_NOTES)) - 12);

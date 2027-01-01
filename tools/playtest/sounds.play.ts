@@ -42,9 +42,16 @@ it('can hear every sound of the game, and none of them is distorted', async () =
   expect(wrong).toEqual([]);
 });
 
+it('makes the name of the game the loudest moment of the opening, after real silence', async () => {
+  const title = await measure('title-drop');
+  for (const sound of ['deep-hum', 'ship-passes', 'her-light', 'light-out', 'rush'] as const) {
+    expect((await measure(sound)).loudness, sound).toBeLessThan(title.loudness);
+  }
+});
+
 it('lets the song of the nine lights grow with every light', async () => {
-  const one = await measure('miras-song', { notes: [0] });
-  const all = await measure('miras-song');
+  const one = await measure('limas-song', { notes: [0] });
+  const all = await measure('limas-song');
   expect(all.loudness).toBeGreaterThan(one.loudness);
   // But a quiet beginning must not become a loud end.
   expect(all.loudness - one.loudness).toBeLessThan(8);

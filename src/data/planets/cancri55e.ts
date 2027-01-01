@@ -81,6 +81,7 @@ export const cancri55e: Planet = {
   },
   thoughts: [
     { from: 620, to: 860, text: 'Everything is heavier here. Even this thought.' },
+    { from: 1190, to: 1410, text: 'Her clock still runs. She built things to last.' },
     { from: 2040, to: 2250, text: 'Five more minutes in the shade.' },
     { from: 2760, to: 2920, text: 'It is beautiful. It would also eat my boots.' },
     { from: 3740, to: 3930, above: 345, text: 'Worth every heavy step.' },

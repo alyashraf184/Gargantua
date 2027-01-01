@@ -72,6 +72,7 @@ export const trappist1h: Planet = {
   },
   thoughts: [
     { from: 120, to: 460, text: 'So quiet. I can hear my own heart.' },
+    { from: 770, to: 930, text: 'Footprints. Not mine. Nothing here blows them away.' },
     { from: 1420, to: 1550, text: 'That is far. But I am light today.' },
     { from: 2620, to: 2950, text: 'Please hold. Please hold.' },
     { from: 4350, to: 4650, above: 260, text: 'From up here, my ship looks like a toy.' },

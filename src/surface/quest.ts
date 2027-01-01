@@ -3,6 +3,7 @@ import type { AdventureSound } from '../audio/gameAudio';
 import { VIEW } from '../config/tuning';
 import { BODY, METEORS } from '../config/adventureTuning';
 import type { Adventure, ChasePlan, CreatureKind, ItemLook, MachineLook, MissionStep } from '../data/adventure';
+import { campOf } from '../data/camps';
 import { PLANETS } from '../data/planets';
 import { MESSAGES, messageOf } from '../data/story';
 import { AdventureRun } from '../logic/adventure/adventureRun';
@@ -14,7 +15,7 @@ import { isInDanger, perilAt } from '../logic/adventure/peril';
 import { medalsOf, namesFor } from '../logic/adventure/medals';
 import { chainShardId, itemId, meteorShardId, meteorShardsFound, missionProgress, shardId, shardsFound, stepId } from '../logic/adventure/saved';
 import { ShardRow } from '../logic/adventure/shardRow';
-import { GO_BACK, lightsOn, LISTEN, type Goal } from '../logic/goal';
+import { goBack, lightsOn, listen, type Goal } from '../logic/goal';
 import type { MessageQueue } from '../logic/messageQueue';
 import type { Peril, Prompt } from '../logic/prompts';
 import type { ShowKind } from '../logic/skyShow';
@@ -28,7 +29,7 @@ import type { Pointer } from '../ui/goalArrow';
 import type { SurfaceHud } from '../ui/surfaceHud';
 import { onScreen } from '../view';
 import type { WorldLabel } from '../ui/worldLabels';
-import type { MiraCall } from './miraCall';
+import type { LimaCall } from './limaCall';
 import { nameTags } from './nameTags';
 import { NOWHERE, pointTo } from './pointing';
 import { QuestArt } from './questArt';
@@ -153,6 +154,8 @@ export class Quest {
   private facing: -1 | 1 = 1;
   /** The suit cannot take much more. The scene knows. */
   isUncomfortable = false;
+  /** Somebody drinks tea. The danger has to wait, and it does. */
+  isAtTea = false;
   /** How often something hurt on this visit. */
   private hits = 0;
   private knowsStones: boolean;
@@ -174,7 +177,7 @@ export class Quest {
     /** The mission was finished before, and somebody wants to play it once more. */
     private readonly isAgain: boolean,
     private readonly messages: MessageQueue,
-    private readonly mira: MiraCall,
+    private readonly lima: LimaCall,
   ) {
     this.app = app;
     const { planet, terrain } = kit;
@@ -187,6 +190,7 @@ export class Quest {
     this.run = new AdventureRun(adventure, planet.layout, terrain, {
       taken,
       gear: gearOf(save.upgrades),
+      campX: campOf(planet.id)?.x,
       awake: stones.map((_, index) => index).filter((index) => save.stones.has(stoneId(planet, index))),
       ...progress,
     });
@@ -225,7 +229,7 @@ export class Quest {
     this.alarm = isAlarming ? ALARM_SECONDS : Math.max(0, this.alarm - seconds);
     for (const event of this.run.takeEvents()) this.handle(event, walker, news);
     news.down = this.fallenTo;
-    this.run.isMiraTalking = this.isTalking;
+    this.run.isLimaTalking = this.isTalking || this.isAtTea;
     this.sendRadio(seconds);
     return news;
   }
@@ -265,26 +269,26 @@ export class Quest {
     const { step, left, meltsIn } = mission;
     const { title } = mission.mission;
     if (this.isCelebrating) return { about: title, text: 'Done!', isSoft: true };
-    if (mission.isListening || this.mira.isOn) return LISTEN;
-    if (!step) return { ...GO_BACK, step: mission.done };
+    if (mission.isListening || this.lima.isOn) return listen(this.app.save.steps);
+    if (!step) return { ...goBack(this.app.save.steps), step: mission.done };
     const loudness = mission.loudnessAt(x, y);
     return { about: title, text: step.text, found: this.found, left: left ?? meltsIn, loudness, step: mission.done };
   }
 
-  /** True while Mira talks, or the big words at the end of a mission are on the screen. Nobody flies away then. */
+  /** True while Lima talks, or the big words at the end of a mission are on the screen. Nobody flies away then. */
   get isTalking(): boolean {
-    return this.isCelebrating || this.mira.isOn;
+    return this.isCelebrating || this.lima.isOn;
   }
 
-  /** Somebody wants to go on: the big words go away, or Mira says her next line. */
+  /** Somebody wants to go on: the big words go away, or Lima says her next line. */
   next(): void {
     if (this.hideResult) {
       this.hideResult();
       this.hideResult = undefined;
-      this.callMira();
+      this.callLima();
       return;
     }
-    this.run.mission.hurry(this.mira.next());
+    this.run.mission.hurry(this.lima.next());
   }
 
   /** Some things need more than a walk. */
@@ -298,6 +302,12 @@ export class Quest {
     const spots = mission.wanted.map(({ index }) => mission.placeOf(index));
     const isNear = spots.some((it) => Math.hypot(it.x - x, it.y - y) < BELL_IS_NEAR);
     return isNear ? { keys: ['Space'], text: way.hint } : undefined;
+  }
+
+  /** Nobody makes tea while something hunts them, or while something in their hands is melting. */
+  get maySit(): boolean {
+    const { mission } = this.run;
+    return !this.isAlarmed && !this.isTalking && !mission.isEscaping && !mission.isListening && mission.meltsIn === undefined;
   }
 
   /** For the pause menu. */
@@ -526,7 +536,7 @@ export class Quest {
     audio.play('mission-step');
     if (next.hears) {
       quest.sky = 'crossing';
-      this.mira.begin(next.hears);
+      this.lima.begin(next.hears);
       return;
     }
     const last = mission.mission.steps[mission.done - 1];
@@ -574,19 +584,19 @@ export class Quest {
       () => audio.play('shard', { strength: row.next() }),
       () => {
         this.hideResult = undefined;
-        this.callMira();
+        this.callLima();
       },
     );
   }
 
   /** Her machine works again. So it plays what she left here, and one more light goes on. */
-  private callMira(): void {
+  private callLima(): void {
     const { save } = this.app;
     const { id } = this.kit.planet;
     const { said, ship } = messageOf(id);
     const fresh = MESSAGES.findIndex(({ planetId }) => planetId === id);
     const on = new Set([...lightsOn(PLANETS, save, false), fresh]);
-    this.mira.begin(said, { on, ...(!this.isAgain && { fresh }) }, () => {
+    this.lima.begin(said, { on, ...(!this.isAgain && { fresh }) }, () => {
       if (ship) this.radio = { text: ship, in: RADIO_SECONDS };
     });
   }

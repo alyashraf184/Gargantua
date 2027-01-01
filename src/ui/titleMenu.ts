@@ -10,7 +10,7 @@ import { openConfirm } from './confirmWindow';
 import { openCredits } from './credits';
 import { button, el, placeIn } from './dom';
 import { lettering } from './lettering';
-import { MiraLights } from './miraLights';
+import { LimaLights } from './limaLights';
 import { openSettings } from './settingsWindow';
 import type { MenuHandle } from './uiLayer';
 
@@ -76,7 +76,7 @@ export function openTitleMenu(app: Services, actions: TitleActions): MenuHandle 
     if (!save.exists) return;
     const { calmMode } = app.settings.values;
     note.replaceChildren(progressText(PLANETS, save, calmMode));
-    sky.replaceChildren(new MiraLights(lightsOn(PLANETS, save, calmMode)).element);
+    sky.replaceChildren(new LimaLights(lightsOn(PLANETS, save, calmMode)).element);
   }
 
   /** Also runs again after the save was erased, because Continue has to go. */

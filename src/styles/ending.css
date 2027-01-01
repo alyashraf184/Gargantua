@@ -56,9 +56,9 @@
   opacity: 0;
 }
 
-/* ---- Mira ---- */
+/* ---- Lima ---- */
 
-/* Nine lights in the dark. All together, they are a cup of tea. */
+/* Nine lights in the dark. All together, they wind around one spot. */
 .ending-lights {
   position: absolute;
   top: 128px;
@@ -67,7 +67,7 @@
   transform: translateX(-50%);
 }
 
-.ending-lights .mira-lights__star:not(.is-on) .mira-lights__core {
+.ending-lights .lima-lights__star:not(.is-on) .lima-lights__core {
   fill: transparent;
   stroke: transparent;
 }
@@ -226,3 +226,15 @@
 }
 
 
+
+/* Seen from the table of Lima, her nine lights shine in the middle of the round window. */
+.ending-lights--window {
+  top: 141px;
+  width: 290px;
+}
+
+/* Below the table, where nobody sits. */
+.ending-words--tea {
+  top: auto;
+  bottom: 34px;
+}

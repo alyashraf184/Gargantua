@@ -3,8 +3,8 @@ import type { MessageQueue } from '../logic/messageQueue';
 import { secondsToNext, spokenAt, talkSeconds } from '../logic/talk';
 import type { Services } from '../services';
 import { el } from '../ui/dom';
-import { MiraBox } from '../ui/miraBox';
-import { MiraLights } from '../ui/miraLights';
+import { LimaBox } from '../ui/limaBox';
+import { LimaLights } from '../ui/limaLights';
 import type { Obstacle } from '../ui/obstacles';
 import { shipPortrait } from '../ui/radioBox';
 
@@ -19,11 +19,11 @@ export interface Sky {
   fresh?: number;
 }
 
-/** Mira talks: her box, her voice, and her nine lights in the sky. */
-export class MiraCall {
-  private readonly box: MiraBox;
-  private lights: MiraLights | undefined;
-  private readonly lightsBox = el('div', { className: 'mira-sky', attributes: { 'aria-hidden': 'true' } });
+/** Lima talks: her box, her voice, and her nine lights in the sky. */
+export class LimaCall {
+  private readonly box: LimaBox;
+  private lights: LimaLights | undefined;
+  private readonly lightsBox = el('div', { className: 'lima-sky', attributes: { 'aria-hidden': 'true' } });
   private readonly removeLights: () => void;
   private lines: readonly string[] = [];
   private sky: Sky | undefined;
@@ -38,13 +38,13 @@ export class MiraCall {
     private readonly app: Services,
     private readonly messages: MessageQueue,
   ) {
-    this.box = new MiraBox(app, shipPortrait);
+    this.box = new LimaBox(app, shipPortrait);
     this.removeLights = app.ui.attach(this.lightsBox);
   }
 
   /** True while she talks, and while she waits for her turn. */
   get isOn(): boolean {
-    return this.messages.has('mira');
+    return this.messages.has('lima');
   }
 
   /** What no name tag should cover. */
@@ -59,7 +59,7 @@ export class MiraCall {
   begin(lines: readonly string[], sky?: Sky, then?: () => void, isUrgent = true): void {
     const intro = sky ? LIGHTS.before + songSeconds(sky.on) : 0;
     this.messages.add({
-      from: 'mira',
+      from: 'lima',
       seconds: intro + talkSeconds(lines),
       patience: Infinity,
       isUrgent,
@@ -70,6 +70,7 @@ export class MiraCall {
         this.age = 0;
         this.shown = -1;
         this.hasSung = false;
+        this.app.audio.setHush(true);
         if (sky) this.showLights(sky);
       },
       hide: () => {
@@ -88,13 +89,13 @@ export class MiraCall {
     if (this.age === undefined) return 0;
     const seconds = secondsToNext(this.lines, this.age - this.intro, this.app.settings.values.reducedMotion);
     this.age += seconds;
-    this.messages.hurry('mira', seconds);
+    this.messages.hurry('lima', seconds);
     return seconds;
   }
 
   /** Call every frame, with 0 seconds while a window is open. */
   update(seconds: number, isHonest: boolean): void {
-    this.lightsBox.classList.toggle('mira-sky--honest', isHonest);
+    this.lightsBox.classList.toggle('lima-sky--honest', isHonest);
     this.box.makeRoom(isHonest);
     if (this.age === undefined) return;
     this.age += seconds;
@@ -105,7 +106,7 @@ export class MiraCall {
       this.shown = spoken.index;
       this.box.show(spoken.line);
     }
-    if (this.box.type(spoken.age)) this.app.audio.play('mira-speaks');
+    if (this.box.type(spoken.age)) this.app.audio.play('lima-speaks');
   }
 
   destroy(): void {
@@ -115,21 +116,22 @@ export class MiraCall {
   }
 
   private showLights({ on, fresh }: Sky): void {
-    this.lights = new MiraLights(new Set([...on].filter((index) => index !== fresh)));
+    this.lights = new LimaLights(new Set([...on].filter((index) => index !== fresh)));
     this.lightsBox.replaceChildren(this.lights.element);
-    this.lightsBox.classList.add('mira-sky--on');
+    this.lightsBox.classList.add('lima-sky--on');
   }
 
   private sing({ on }: Sky): void {
     this.hasSung = true;
     this.lights?.set(on);
     this.lights?.sing();
-    this.app.audio.play('miras-song', { notes: [...on].sort((a, b) => a - b) });
+    this.app.audio.play('limas-song', { notes: [...on].sort((a, b) => a - b) });
   }
 
   private stop(): void {
     this.age = undefined;
+    this.app.audio.setHush(false);
     this.box.hide();
-    this.lightsBox.classList.remove('mira-sky--on');
+    this.lightsBox.classList.remove('lima-sky--on');
   }
 }
