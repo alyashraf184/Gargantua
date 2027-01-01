@@ -3,6 +3,7 @@ import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { gameFile, HOME, SCHEME } from './gameFiles.js';
 import { photoPath } from './photos.js';
+import { offerUpdates } from './updater.js';
 
 /** The program around the game: one fullscreen window that shows nothing else. */
 
@@ -40,10 +41,11 @@ function start(): void {
   ipcMain.on('quit', ({ senderFrame }) => {
     if (senderFrame?.url === HOME) app.quit();
   });
+  offerUpdates(() => window);
   window = openWindow();
 }
 
-/** The game needs no internet, no camera and no other rights. So it gets none. */
+/** The game needs no internet, no camera and no other rights. So it gets none. Updates have their own line, see updater.ts. */
 function lockDown(): void {
   const { defaultSession } = session;
   defaultSession.setPermissionRequestHandler((_contents, _permission, answer) => answer(false));

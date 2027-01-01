@@ -10,6 +10,7 @@ import { openCredits } from './credits';
 import { button, el, placeIn } from './dom';
 import { openSettings } from './settingsWindow';
 import type { MenuHandle } from './uiLayer';
+import { openUpdate } from './updateWindow';
 
 export interface TitleActions {
   onNewGame(): void;
@@ -70,7 +71,7 @@ export function openTitleMenu(app: Services, actions: TitleActions): MenuHandle 
     actions.onCalmMode();
   };
   const always = [word('Settings', () => openSettings(app, { onSaveErased, onClose })), word('Credits', () => openCredits(app))];
-  if (desktop) always.push(word('Quit', () => desktop.quit()));
+  if (desktop) always.push(word('Update', () => openUpdate(app, desktop)), word('Quit', () => desktop.quit()));
 
   /** The picture shows it with lamps and light. Only a screen reader needs the numbers. */
   function showProgress(): void {
