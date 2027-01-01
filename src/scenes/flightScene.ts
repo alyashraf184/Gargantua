@@ -35,6 +35,7 @@ import { WorldLabels } from '../ui/worldLabels';
 import { BaseScene, SCENES } from './baseScene';
 import type { StarMapData } from './starMapScene';
 import type { SurfaceData } from './surfaceScene';
+import type { TravelData } from './travelScene';
 
 type Moment =
   | 'flying'
@@ -308,7 +309,7 @@ export class FlightScene extends BaseScene {
   /** It knows a long way around. Nobody has to fly the same way again after that. */
   private callAutopilot(): void {
     this.app.save.finishStep(flightId(this.planet.id));
-    this.goTo(SCENES.travel, { planetId: this.planet.id });
+    this.goTo(SCENES.travel, { planetId: this.planet.id, isShort: true } satisfies TravelData);
   }
 
   /* ---------- arriving ---------- */
@@ -376,7 +377,7 @@ export class FlightScene extends BaseScene {
       onResume: () => {
         // Somebody who switches on the autopilot or calm mode does not want to steer any more.
         const { id } = this.planet;
-        if (!needsPilot(id, settings.values)) this.goTo(SCENES.travel, { planetId: id });
+        if (!needsPilot(id, settings.values)) this.goTo(SCENES.travel, { planetId: id, isShort: true } satisfies TravelData);
         else {
           this.softStart.begin();
           this.scene.resume();

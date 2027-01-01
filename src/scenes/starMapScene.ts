@@ -29,6 +29,7 @@ import { MapCamera } from '../space/mapCamera';
 import { MapShip } from '../space/mapShip';
 import { MAP_DEPTHS, SystemView } from '../space/systemView';
 import { Trail } from '../space/trail';
+import { warmUpWarp } from '../space/warp/warmUp';
 import '../styles/star-map.css';
 import '../styles/briefing.css';
 import { GoalBar } from '../ui/goalBar';
@@ -38,6 +39,7 @@ import { openSettings } from '../ui/settingsWindow';
 import { openWorkshop } from '../ui/workshop';
 import { BaseScene, SCENES, type SceneKey } from './baseScene';
 import type { SurfaceData } from './surfaceScene';
+import type { TravelData } from './travelScene';
 
 export interface StarMapData {
   /** The planet we have just left. */
@@ -50,6 +52,8 @@ const SKY_FOLLOWS = 0.35;
 const LEAVES = { stretch: 34, from: 0.2, full: 1.1, next: 0.74, speed: 1500 };
 
 /** Pick where to go. Everything here is built from data/planets. */
+/** As soon as the map has opened, the next flight gets ready in the background. In seconds. */
+const WARMS_UP_AFTER = 0.9;
 /** The map has to be there first, and then somebody explains it. In seconds. */
 const EXPLAINS_AFTER = 2.2;
 
@@ -137,8 +141,7 @@ export class StarMapScene extends BaseScene {
       },
       onTravel: (planet) => {
         audio.play('click');
-        const isPilot = needsPilot(planet.id, settings.values);
-        this.leave(isPilot ? SCENES.flight : SCENES.travel, { planetId: planet.id });
+        this.leave(SCENES.travel, { planetId: planet.id, isPilot: needsPilot(planet.id, settings.values) } satisfies TravelData);
       },
       onAgain: (planet) => {
         audio.play('click');
@@ -197,6 +200,7 @@ export class StarMapScene extends BaseScene {
     this.update(0, 0);
     // Whoever comes back sees the planet again first, and then everything around it.
     this.reveal(cameFrom ? this.eye.toScreen(home) : undefined);
+    if (!this.isStill) this.time.delayedCall(WARMS_UP_AFTER * 1000, () => warmUpWarp(this));
     this.time.delayedCall(EXPLAINS_AFTER * 1000, () => this.explain(placeOf(nextStop(PLANETS, save, this.isCalm))));
   }
 

@@ -17,11 +17,6 @@ export const SCENE_FADE = {
   circleInSeconds: 0.85,
 } as const;
 
-export const TRAVEL = {
-  /** Length of the flight between the star map and a planet. Any key skips it. */
-  seconds: 4,
-} as const;
-
 export const MOVE = {
   /** The pull at exactly Earth gravity, in pixels per second, every second. */
   gravityAtOneG: 900,

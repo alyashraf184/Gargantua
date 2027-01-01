@@ -123,7 +123,7 @@ describe('WebAudio without any sound system', () => {
       audio.setRealityView(true);
       audio.setUnderWater(true);
       audio.setMood({ discoveries: 0.4, stones: 1, isResting: true, isInDanger: true, pace: 0.5, hint: 1 });
-      audio.hush('travel');
+      audio.hush('warp-jump');
       audio.arrive();
       audio.setWind(0.5);
       audio.singStone(2, true);

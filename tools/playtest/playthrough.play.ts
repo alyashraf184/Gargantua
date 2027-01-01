@@ -14,7 +14,7 @@ import { startGame, wait, waitForGame, type Game, type Key } from './browser';
 import { FlightRobot } from './flightRobot';
 import { LandingRobot } from './landingRobot';
 import { allText, skySeen, waitForScene } from './peek';
-import { click, expectNoSpoiler, flipCalmMode, flyUntilDown, lookAround, note, read, textOf } from './playerSteps';
+import { click, expectNoSpoiler, flipCalmMode, flyUntilDown, lookAround, note, read, textOf, waitForLessons } from './playerSteps';
 
 /**
  * Plays the whole game in Chrome like a person would, from "New Game" to the
@@ -41,12 +41,14 @@ afterEach(() => {
 });
 
 const press = (key: Key): Promise<void> => page.keyboard.press(key);
+/** The style of the page writes them in capital letters. */
+const titleWords = async (): Promise<string[]> =>
+  (await page.locator('.title button').allInnerTexts()).map((word) => word.toLowerCase());
 
 it('opens with a fresh title screen', async () => {
   await waitForScene(page, 'Title');
   expect(await page.title()).toBe('Gargantua');
-  const buttons = await page.locator('.title button').allInnerTexts();
-  expect(buttons).toEqual(['New Game', 'Settings', 'Credits']);
+  expect(await titleWords()).toEqual(['new game', 'settings', 'credits']);
   expect(await allText(page)).not.toMatch(/black hole/i);
   await press('Enter');
   await waitForScene(page, 'Opening');
@@ -64,7 +66,9 @@ it('tells how it all began', async () => {
 
 describe.each(inOrder)('$name', (planet) => {
   it('is suggested on the star map, and can be reached', async () => {
+    await waitForLessons(page);
     expect(await textOf(page, '.spot__next')).toBe('Next stop');
+    await expectOnlyOpenUpTo(planet);
     if (!adventureOf(planet.id)?.needs) await expectGoal(`Fly to ${planet.name}`);
     // The suggested planet is already picked. One Enter goes to "Travel".
     const card = await textOf(page, '.star-map__card');
@@ -145,7 +149,7 @@ describe('the ending', () => {
     await page.reload();
     await waitForGame(page);
     await waitForScene(page, 'Title');
-    expect(await page.locator('.title button').allInnerTexts()).toContain('Continue');
+    expect(await titleWords()).toContain('continue');
     await press('Enter');
     await waitForScene(page, 'StarMap');
     await page.locator('.spot--secret').waitFor({ timeout: 15_000 });
@@ -194,8 +198,18 @@ async function expectGoal(text: string): Promise<void> {
   await page.locator('.goal__text', { hasText: text }).waitFor({ timeout: 15_000 });
 }
 
+/** The story has an order. Whatever comes later cannot be visited yet. */
+async function expectOnlyOpenUpTo({ visitOrder }: Planet): Promise<void> {
+  for (const { id, visitOrder: when } of inOrder) {
+    const isLocked = (await page.locator(`.spot--locked[data-planet="${id}"]`).count()) === 1;
+    expect(isLocked, `${id} is locked`).toBe(when > visitOrder);
+  }
+}
+
 /** On the second way, the robot crashes until the autopilot takes over. */
 async function flyThere(planet: Planet): Promise<void> {
+  // First the long way at warp speed, and then the last part with your own hands.
+  await waitForScene(page, 'Travel');
   await waitForScene(page, 'Flight');
   expect(await page.getByRole('button', { name: 'Skip' }).count()).toBe(0);
   const robot = new FlightRobot(page);
@@ -284,6 +298,7 @@ async function refresh(planet: Planet): Promise<void> {
   expect(await textOf(page, '.title')).toContain(`${found} of ${total} discoveries`);
   await press('Enter');
   await waitForScene(page, 'StarMap');
+  await waitForLessons(page);
   await press('Enter');
   await press('Enter');
   if (flightOf(planet.id)) {

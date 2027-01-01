@@ -6,6 +6,7 @@ import { choir, glass, kalimba, pad, starlight, thump } from './instruments';
 import { between, frequencyOf, frequencyOfKey, pick, pickOther, shiftByCents, type Note } from './noteMath';
 import { stepOf } from './music/ladder';
 import { OPENING_RECIPES } from './openingRecipes';
+import { WARP_RECIPES } from './warpRecipes';
 import { TUNES } from './tunes';
 import type { Placement, Voice } from './voice';
 
@@ -63,6 +64,7 @@ let lastRun: readonly Note[] | null = null;
 export const RECIPES: Readonly<Record<Sound, Recipe>> = {
   ...ADVENTURE_RECIPES,
   ...OPENING_RECIPES,
+  ...WARP_RECIPES,
 
   click(begin) {
     const voice = begin({ wet: 0.06 });
@@ -355,26 +357,6 @@ export const RECIPES: Readonly<Record<Sound, Recipe>> = {
     });
     const envelope = { attack: 0.5, hold: 0.5, release: 2 };
     pad(home, { notes: ['D3', 'A3'], gain: 0.6, brightness: 700, envelope });
-  },
-
-  /** As long as the flight: it swells up, and lets go before arrival. */
-  travel(begin) {
-    const wind = begin({ dry: 0.8, wet: 0.4 });
-    wind.hiss({
-      color: 'pink',
-      filter: { type: 'bandpass', frequency: 170, q: 0.8, glideTo: 1500 },
-      gain: 2.2,
-      envelope: { attack: 1.5, hold: 0.4, release: 2 },
-    });
-    const engine = begin({ dry: 0.9, wet: 0.2 });
-    const envelope = { attack: 1, hold: 0.8, release: 2.2 };
-    engine.tone({ type: 'triangle', frequency: 55, glideTo: 110, gain: 0.55, envelope });
-    engine.tone({ type: 'triangle', frequency: 82.5, glideTo: 165.8, gain: 0.3, envelope });
-    for (const [note, delay] of [['A5', 1.4], ['D6', 1.9], ['E6', 2.4]] as const) {
-      const star = begin({ pan: between(-0.6, 0.6), dry: 0.3, wet: 0.7, echo: 0.3 });
-      const twinkle = { attack: 0.6, release: 1.8 };
-      starlight(star, { frequency: frequencyOf(note), gain: 0.12, delay }, twinkle);
-    }
   },
 
   touchdown(begin, { ground, strength }) {

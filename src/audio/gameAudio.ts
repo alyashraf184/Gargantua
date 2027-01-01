@@ -70,11 +70,14 @@ export type OpeningSound =
   | 'rush'
   | 'title-drop';
 
+/** The flight to a planet: the engine charges, the jump, a sun that races past, and the stop. */
+export type WarpSound = 'warp-charge' | 'warp-jump' | 'warp-pass' | 'warp-exit';
+
 /** Short sounds, played once. */
 export type Sound =
   | AdventureSound
   | OpeningSound
-  | 'travel'
+  | WarpSound
   | 'click'
   /** You pass a button. The strength says how high it sounds. */
   | 'hover'
