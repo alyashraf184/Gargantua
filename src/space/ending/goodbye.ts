@@ -37,6 +37,7 @@ export function rollCredits(stage: Stage): Promise<void> {
       done();
     };
     const back = button('Back to the star map', leave, 'button button--main');
+    back.dataset.autofocus = '';
     openStageMenu(
       stage,
       el(

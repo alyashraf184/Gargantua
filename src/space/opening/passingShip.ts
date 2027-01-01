@@ -131,7 +131,7 @@ function paintName(pen: Pen): void {
   pen.textBaseline = 'middle';
   pen.fillStyle = 'rgba(255, 224, 200, 0.42)';
   // Painted around the hull with a stencil, one letter after the other.
-  'LIMA  01'.split('').forEach((letter, i, all) => {
+  'RANGER  01'.split('').forEach((letter, i, all) => {
     const angle = -Math.PI / 2 + (i - (all.length - 1) / 2) * 0.115;
     pen.save();
     pen.rotate(angle + Math.PI / 2);
