@@ -25,6 +25,8 @@ If the new planet uses a landscape we already have (they are listed under `terra
 8. **Make it dangerous**, if you like. Copy a file in `src/data/adventures/` for the
    creatures, the shards, the mission and the words on its map card (`brief`), and one in
    `src/data/flights/` for the way there. Add each of them to the `index.ts` next to it.
+   A wishling can say where it sleeps (`sleeps`), so that nobody wakes it up by reading something. A step with a
+   machine can say what the hands do (`hands`): `repair` it, `pull` it, or `read` it.
 
 9. **Give it a part of the story.** Every planet has one message of Lima (`src/data/story.ts`),
    one note of her song (`src/data/song.ts`) and one light (`LIGHTS` in `src/logic/spiral.ts`, and

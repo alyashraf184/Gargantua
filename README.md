@@ -6,7 +6,12 @@
 
 ### [▶ Play it in your browser](https://alyashraf184.github.io/Gargantua/)
 
+### [⬇ Download it for Windows](https://github.com/alyashraf184/Gargantua/releases/latest/download/Gargantua.exe)
+
 Free, nothing to install, no account. You need a computer with a keyboard or a game controller.
+
+<sub>The download is one file: double-click it, and play. Windows may warn you, because the program has no paid digital
+signature. Then click "More info" and "Run anyway". The game in the browser is the same one.</sub>
 
 [![The name Gargantua in big metal letters, lit by a star that rises behind a dark planet. On the ground below, one small lamp is on](docs/screenshots/opening.jpg)](https://alyashraf184.github.io/Gargantua/)
 
@@ -17,7 +22,7 @@ dangers, its own creatures, and a broken old machine.
 Forty years ago, an explorer named Lima built these nine machines, and then she went silent. Repair one,
 and you hear what she left behind, and where she flew next. **Find Lima.**
 
-![The title screen: an explorer, a small ship and a few new friends on a striped hill, watching a red star rise. Four of nine golden lights are on in the sky](docs/screenshots/title.jpg)
+![The flight to a planet at warp speed: a small ship in a curved tunnel of stars, drawn out into lines of light](docs/screenshots/warp.jpg)
 
 ![The sky goes dark while a planet crosses the star. Below it are the first words of Lima: I am Lima. I built this station. If you can hear me, you fixed it. Thank you!](docs/screenshots/lima.jpg)
 
@@ -59,7 +64,7 @@ Maybe you can give it back to her one day.
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/trappist-1e.jpg" alt="An explorer runs through tall crystals, away from an antenna that has just come to life"><br><b>TRAPPIST-1 e</b>, <i>the twilight strip</i><br>Stun crawlers, hide from sudden flares of the star, and catch shards that fall from the sky</td>
+<td width="33%" valign="top"><img src="docs/screenshots/trappist-1e.jpg" alt="An explorer next to a wishling, a dandelion on two feet. Its seeds float through the evening sky"><br><b>TRAPPIST-1 e</b>, <i>the twilight strip</i><br>Make friends with wishlings, hide from sudden flares of the star, and catch shards that fall from the sky</td>
 <td width="33%" valign="top"><img src="docs/screenshots/trappist-1h.jpg" alt="An explorer jumps over an ice wave, made by a turtle with a glacier on its back"><br><b>TRAPPIST-1 h</b>, <i>the quiet ice</i><br>Ride geysers, cross thin ice, and meet a giant turtle</td>
 <td width="33%" valign="top"><img src="docs/screenshots/trappist-1g.jpg" alt="The wind whistles past an explorer. Above, a lost windmill blade hangs near a tree with kites for leaves"><br><b>TRAPPIST-1 g</b>, <i>the endless storm</i><br>Wait for a gust, then jump with it</td>
 </tr>
@@ -77,13 +82,14 @@ Maybe you can give it back to her one day.
 
 ## How to play
 
-**The goal:** find Lima. What to do next is always at the top of the screen. Finish the missions on all
+**The goal:** find Lima. What to do next is always at the top of the screen. The first time with everything, the
+game stops for a moment and explains it. Finish the missions on all
 nine planets, or find all 45 discoveries. Either way, you learn where her last signal comes from.
 
-| 1. Choose a planet | 2. Fly there |
+| 1. Follow her path | 2. Fly there |
 |---|---|
-| ![The star map: a golden path winds from planet to planet, toward a small spiral of lights. Below it is a card about the next mission](docs/screenshots/map.jpg) | ![The ship leaves a tunnel of asteroids. A pink space jelly floats ahead](docs/screenshots/flight.jpg) |
-| Pick a planet and go. The details wait behind "More". | Dodge asteroids, comets and jellies that love your warm engine. |
+| ![The star map: a golden path winds from planet to planet, toward a small spiral of lights. Four planets are still dark, with a lock on them. Below is a card about the next mission](docs/screenshots/map.jpg) | ![The ship leaves a tunnel of asteroids. A pink space jelly floats ahead](docs/screenshots/flight.jpg) |
+| Every planet that you finish opens the next one. | Dodge asteroids, comets and jellies that love your warm engine. Fly to the right to go faster. |
 
 | 3. Land | 4. Get better gear |
 |---|---|
@@ -94,7 +100,9 @@ A few things worth knowing on the ground:
 
 - **Hearts:** you start with five. Without any left, you wake up at the last singing stone you
   touched. Nothing you found is ever lost.
-- **Pulse:** a flash of light that makes creatures dizzy. Nobody gets killed in this game.
+- **Time to read:** nothing can hurt you while you read or repair something.
+- **Pulse:** a flash of light that makes creatures dizzy. Nobody gets killed in this game, and wishlings even become
+  your friends.
 - **Energy:** the pulse and Reality View use it up. It comes back by itself.
 - **Heat, cold and air:** your suit can only take so much. Look for shade, warmth or air bubbles.
 - **Tea:** hold E at one of Lima's camps. Your hearts come back, and nobody disturbs you.
@@ -133,6 +141,7 @@ landing, and separate volumes for music and sounds.
 | In the ship | Keys |
 |---|---|
 | Steer during the flight | W, A, S and D, or the arrow keys |
+| Fly faster, or take your time | D to the right, A to the left |
 | Pulse, Reality View | F, R |
 | Landing: turn the ship | A and D, or ← and → |
 | Landing: fire the engine | W, ↑ or Space |
@@ -166,6 +175,7 @@ updates by itself whenever you save a file.
 | `npm run build` | Makes the finished web page in the `dist` folder |
 | `npm run preview` | Shows that finished page |
 | `npm run app` | Makes a Windows program in the `release` folder |
+| `npm run app:one` | The same as one single file. It needs the free tool [NSIS](https://nsis.sourceforge.io) |
 
 <details>
 <summary><b>More about the Windows program</b></summary>
@@ -173,9 +183,16 @@ updates by itself whenever you save a file.
 After `npm run app`, double-click `release\Gargantua-win32-x64\Gargantua.exe`. The game fills the
 whole screen. F11 switches to a window, and the Quit button or Alt+F4 closes it.
 
-- Keep the .exe in its folder, because it needs the files next to it. To share it, share the whole folder.
+- That .exe needs the files next to it. To share the game, share the single file from `npm run app:one`, or a link to the
+  [newest release](https://github.com/alyashraf184/Gargantua/releases/latest).
 - Windows may warn about it on other computers, because it has no paid digital signature.
-- It has its own saved game, separate from the one in your browser.
+- It has its own saved game, separate from the one in your browser. All versions of the program share it.
+- "Update" in the menu of the single file gets the newest release and starts the game again.
+
+**How to publish a new version:** write what is new into `CHANGELOG.md`, run `npm version 2.1.0` (with your number), and then
+`git push --follow-tags`. GitHub tests the game, builds the file and puts it into a draft on the
+[releases page](https://github.com/alyashraf184/Gargantua/releases). Download it from there, try it, and press
+"Publish release". See `.github/workflows/release.yml`.
 
 </details>
 
@@ -241,7 +258,8 @@ The planets are real. Lima, her machines, the creatures and Gargantua itself are
 - Your progress stays in your own browser. Erase it at any time in the settings.
 - The finished page carries strict rules for the browser: only run code that came with the game, and
   never contact another server.
-- The Windows program is locked down in the same way.
+- The Windows program is locked down in the same way. It only goes online if you press "Update". Then it asks GitHub for the
+  newest version, and checks the fingerprint of the file before it uses it.
 
 ## Known limits
 

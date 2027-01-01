@@ -22,11 +22,11 @@ starting a big one.
 
 ## More to play with
 
-- **More toys.** If jumping on dizzy creatures is fun on TRAPPIST-1 e: skaters as sleds,
-  tumblers as balls, leapers as stepping stones, and guardians that carry you home.
+- **More friends.** If floating with the seeds of a wishling is fun: skaters as sleds, tumblers as balls, and
+  guardians that carry you home.
 - **Belly slide.** Hold S to slide down a hill, and jump off at the end.
 - **The pulse as a bat.** Knock falling rocks away at the right moment.
-- **A tiny friend.** A baby crawler that follows you and wiggles near hidden shards.
+- **A tiny friend.** A baby wishling that follows you and wiggles near hidden shards.
 - **Paths of light on more planets.** If they are fun on TRAPPIST-1 e: the orbit clock of 55 Cancri e, the
   bending weight of HD 189733 b in its wind, or the tides of LP 791-18 d.
 - **The last-second switch.** Turn on Reality View right before something hits you, and time

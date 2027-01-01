@@ -1238,3 +1238,151 @@ went to the left, and the other four stars stand in a ring around her last signa
 crosses itself, and it ends in the dark spot (`src/logic/route.ts`). Tests check that it never touches a star or a wrong
 planet. The orbits, their order and the sizes of the planets are still the measured ones. Only the places of the stars in the
 picture were always ours.
+
+## 129. Less at once, and time to read
+
+blob played the new version and said: "I feel like there's a lot happening at the same time", and that something could
+hurt you while you read. Both were true.
+
+- **The world waits.** While you hold the key to read something or to repair something, time stands still
+  (`AdventureRun.isTimeStill`). Only an escape goes on, because otherwise nobody would have to run.
+- **Words are safe.** While a message is on the screen that is worth reading, nothing begins to hunt you.
+- **A moment to find yourself again.** After any window is closed, nothing can hurt you for 1.6 seconds.
+- **One after the other.** At most one creature hunts you at a time. A flare waits for the end of a hunt, and creatures
+  stay at home while a flare burns.
+
+## 130. The planets open one after the other
+
+Before, you could fly anywhere at any time. But on every planet, Lima says where she flew next. Somebody who began with the
+sixth planet heard the sixth sentence first. Now a planet opens when everything before it is done
+(`isOpen` in `src/logic/trip.ts`). The others are dark on the map, with a small lock, and their card says which planet comes
+first. When you come back with a finished planet, the light runs along the path and wakes up the next one.
+
+Nobody loses anything: a planet where you have already found or done something stays open.
+
+## 131. Wishlings instead of crawlers
+
+The crawlers came out of the floor and could hurt you almost at once. Dizzy ones were trampolines. blob did not like
+either of them, so they are gone.
+
+A **wishling** is a dandelion on two feet. You see it from far away, long before it does anything. If you come close, it
+wakes up, holds its breath, and swells for a while with a ring on the ground that shows how far it will reach. Only then
+it bursts. And it is always slower than you. A pulse makes it blow all its seeds into the air instead. Then it is your
+friend, and stays one, and you can catch a seed and float with it for a while (`src/logic/adventure/wishling.ts`).
+
+So the same key does something nicer now: the pulse turns a danger into a way up. Tests measure that there are always
+seconds to react, and that a wishling never sleeps in front of something that you want to read or repair.
+
+## 132. The first time with everything is explained
+
+blob: "the first time I'm trying to face through a wall with the reality view, it tells me to do that. I don't have to
+figure it out on my own, at least the first time."
+
+So everything new gets one short lesson at the moment when you need it (`src/data/lessons.ts`). The world stands still and
+gets dark, a ring of light shows the new thing, and there are one or two sentences and the key. Pressing that key goes on
+and does it right away. Each lesson comes once per saved game. They never come two at a time: after one lesson, there is a
+break. Only a danger, or a wall in your way, may be quicker.
+
+The old rule was to show everything in tiny hints at the edge. Those are still there for later.
+
+## 133. Hands that do something
+
+Before, you held a key, a ring filled up, and that was it. Now the explorer has hands (`Hands` in `src/art/astronaut.ts`):
+
+- **Read:** the scanner opens a fan of light, and a bright line looks at the thing from top to bottom. What you find is
+  written into a small book. And when you open the logbook, the big window unfolds out of that small book.
+- **Repair:** down on one knee, with a wrench and sparks. The parts that you found fly out of the backpack and into the
+  machine, one after the other. If you let go too early, they fly back. At the end, light spreads out from the machine.
+- **Pick up:** one hand reaches out, and the thing jumps up and lands in the backpack.
+- **Turn and pull:** mirrors, levers and bells need both hands. The mirror turns while you hold the key.
+- **Touch a stone, send a pulse, switch on Reality View:** each has its own movement.
+- **The ship:** you climb out of the hatch after a landing, and hop back in before you leave.
+- **Waking up:** first on the knees, and then slowly on both feet. Whoever wants to walk right away gets up faster.
+
+Repairing takes a bit longer than before (2.4 seconds instead of 1.2), so that there is something to see. That is fair,
+because nothing can hurt you in that time.
+
+## 134. A first menu with almost nothing in it
+
+The old title was a hill full of friends, with a box of buttons. After the new opening, it looked like a different game.
+Now the title is the last picture of the opening: the dark side of a planet, the name as a thin glowing wire, and one row of
+quiet words. Nothing else. But it remembers you: for every light that you have lit, a lamp goes on down there, and the
+sun comes a bit higher. "Continue" flies away from there.
+
+## 135. A line without corners
+
+In the opening, the line through the nine planets was made of many short pieces, and you could see where they met, above all
+when the camera was fast. Now it is a single ribbon (`src/logic/ribbon.ts`) with soft edges. It fades in behind the
+camera and not in front of it, and the camera itself flies a softer curve.
+
+## 136. A flight at warp speed
+
+The old trip was a small ship in front of stars that got longer. blob wanted it "much much more immersive and
+realistic". Now it is a camera right behind the ship (`src/logic/warp.ts`, `src/space/warp/`):
+
+1. The engine charges, and a thin bubble closes around the ship.
+2. The ship tears away into lines of light. A moment later, the camera is pulled after it.
+3. The tunnel. Every star is a real point in space that we fly past, and it draws a line because the camera needs a moment for
+   each photo. The way is curved, and the ship leans into it. Three suns race past.
+4. Everything stops. The planet is only a dot, rushes up at you, and then it is huge.
+
+- Ahead of us, light gets bluer, and behind us redder. That is real. Traveling faster than light is not, and nobody
+  knows how it would look.
+- It comes before every flight now. If you steer yourself, it ends a bit too far out, where the rocks are.
+- Any key skips it. With less motion, there are two still pictures.
+- There are only two soft flashes, and a test counts them. Quick flashing can be dangerous for some people.
+
+**What we found:** the graphics card needed 1.6 seconds to get ready for this picture, and the whole game stood still for
+that long. Now it gets ready in the background while you look at the map (`src/space/warp/warmUp.ts`).
+
+## 137. The end of a flight is an arrival
+
+blob said that the background looks "a bit off" before the ship reaches the planet, like something that gets squeezed. It
+was true. The old sky made its speed lines by pulling the whole picture apart sideways. When the ship stopped, all of it
+went back together, like an accordion.
+
+Now the stars stay where they are, and fine dust draws the lines (`src/flight/speedLines.ts`). When the ship slows
+down, the lines just get shorter. And the planet does what a real one would do: there is only one number, how far away it
+still is, and everything else follows from that (`src/logic/flight/approach.ts`). So it is a dot for a long time, then it
+swells faster and faster, and its star ends up right at its edge, where the light breaks over it. The ship swings below
+your words into an orbit and becomes a tiny light in front of a huge world. The picture then closes around that light.
+
+## 138. You decide how fast you fly
+
+Before, the rocks always came at the same speed. Now the place of the ship is its throttle: far to the left it
+takes its time, and at the right edge it is almost twice as fast (`src/logic/flight/pace.ts`).
+
+- **The view looks ahead.** A fast ship needs to see farther, so the picture moves on by up to 250 pixels. Even at full
+  speed, you see a rock one second before you meet it. That is a test.
+- **Flares stay fair.** The giants that give you shade stand at a fixed place. So a fast ship brakes harder, and ends up
+  behind them just like a slow one. That is a test, too.
+- Nobody gets a prize for it. Flying fast is its own reward, and flying slowly is fine.
+
+## 139. Ranger 01
+
+The ship was called "Lima 01". But Lima is the one that we are looking for. Now it says "Ranger 01" on the hull. NASA
+gave that name to its first probes that reached the moon.
+
+## 140. One file, and you play
+
+The Windows program used to be a folder with 20 files. Now it is a single `Gargantua.exe`
+(`tools/desktop/oneFile.nsi`). The first time, it unpacks itself into your private folder, and after that it starts in a
+second. It needs no rights and changes nothing in Windows. The saved game stays in the same place as before.
+
+GitHub builds it, and not our own computer (`.github/workflows/release.yml`). So everybody can see which code is in it.
+It becomes a draft first: somebody plays it, and only then it is published.
+
+## 141. The program can update itself, and trusts nobody
+
+"Update" in the menu asks GitHub for the newest release, gets it, and starts the game again with it. A program that
+replaces itself is the most dangerous thing in this whole project, so it is very strict (`desktop/updates.ts`):
+
+- It only uses the internet when somebody presses the button. The game itself still has no internet at all. The updater
+  has a line of its own, and that line only reaches four addresses of GitHub.
+- It only takes one file with one name, from our own project, and never an older version.
+- It measures the fingerprint of the file. If one letter of it is different, the file is thrown away.
+- The old file is replaced in one step at the very end. So there is a whole game at every moment.
+- The page can only ask for an update. It cannot say from where.
+
+**What is left:** whoever gets into our GitHub account could publish a bad version, and its fingerprint would be right. A paid
+signature would help against that. Until then, the account needs two-factor login, and a good password.

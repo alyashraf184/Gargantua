@@ -81,6 +81,23 @@ settings plays version 1 on every planet.
   - [x] Her nine lights are a spiral, everywhere, and the star map is one, too
   - [ ] blob watches it, and listens
 
+- [ ] Stage 15. Calmer, and with a hand to hold (DECISIONS.md, entries 129 to 136)
+  - [x] The world waits while you read or repair, and only one danger comes at a time
+  - [x] The planets open one after the other, as Lima tells it
+  - [x] Wishlings instead of crawlers, and seeds instead of trampolines
+  - [x] One short lesson for everything that is new
+  - [x] A movement for everything that the explorer does
+  - [x] A quiet title, a smooth line in the opening, and a flight at warp speed
+  - [x] blob loves the warp. The furnace worm stays
+  - [ ] blob plays it, and listens
+
+- [ ] Stage 16. Out into the world (DECISIONS.md, entries 137 to 141)
+  - [x] A real arrival at the end of every flight, and your own pace on the way
+  - [x] The ship is called Ranger 01, and blob stands in the credits
+  - [x] The Windows program is one file, and it can update itself
+  - [x] GitHub builds every release by itself
+  - [ ] The first people play it
+
 After every stage: type check, all tests, robots that finish every level, a look at the real
 game in the browser, and one careful read of everything that changed.
 
@@ -120,6 +137,11 @@ steering it (DECISIONS.md, entry 125). The Windows program was built again.
 Starting it in fullscreen showed one more mistake, in the menu (the last point of entry 125). After that: 2,924 of 2,924
 tests, and the new program went from New Game into the first flight, closed, and remembered the game.
 
+After stage 15 everything was checked again: 3,025 of 3,025 tests, and the robot played the whole game from New Game to
+the credits (35 of 35 steps, 57 minutes), with the new lessons, the locked planets and the flight at warp speed. Shorter
+robots played calm mode, the finished game with its security rules, all nine camps, every goal and every sound. While looking
+at the pictures, one more mistake was found and fixed: right after a scan, a moth could attack before the words were there.
+
 ## Version 1
 
 Version 1 is finished, and it had one complete review afterwards. The review added singing stones, quiet moments, weather, and music that answers the player. It also fixed every bug that was found on the way (DECISIONS.md, entries 28 to 34). The robot played the whole game from New Game to the credits again (15 of 15 steps), and the finished build was checked with new, broken and full saves. Ideas for a version 2 are in IDEAS.md.
@@ -129,6 +151,8 @@ After that the game became a Windows program that starts in fullscreen, and the 
 ## Known problems
 
 - Only one person has played version 2 so far, and found the screen too crowded. Whether stage 9 is enough, and whether the game is fun and fair, still has to be judged by people.
+- Nobody has heard the new sounds of stage 15 yet: the warp, the wrench, the hatch and the wishlings. They were only measured.
+- Nobody has judged the lessons and the wishlings yet. A robot reads every lesson, but it cannot say whether they help.
 - Nobody has heard the sounds of the new opening yet. They were measured, and the name of the game is the loudest moment.
 - The new opening was only tried on one fast computer. There it costs no more time per picture than the title screen.
 - Nobody has heard the song of Lima yet, at the camps or in her ship. It was written, measured and tested without ears.
