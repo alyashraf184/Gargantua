@@ -1,7 +1,7 @@
 # Progress
 
-**Status: beta (2.0.0-beta.1).** Everything planned for version 2 is built, but people still have to
-test whether it is fun and fair.
+**Status: 2.0.0, ready to be tried by people.** Everything planned for version 2 is built. It is not online
+yet: the website still shows the beta. blob decides when that changes.
 
 This file says what is finished, what comes next, and what is known to be
 wrong. If work stops halfway, start here and then read `git log`.
@@ -57,6 +57,16 @@ settings plays version 1 on every planet.
   - [x] New checks: for the finished game with its security rules, for every sound, and for every goal
   - [ ] blob plays it and says whether it feels like one game
 
+- [ ] Stage 12. Getting ready for the launch (DECISIONS.md, entries 103 to 120)
+  - [x] A calm switch between two worlds on TRAPPIST-1 e, with real curves to ride on
+  - [x] A living title, star map, workshop and logbook
+  - [x] Grass, small animals, giants and footprints on all nine planets
+  - [x] Photo mode, controllers, a friendly page if something breaks, a loading picture
+  - [x] The word "beta" is gone, also from the picture that chats show next to the link
+  - [x] New pictures in the README, and a short film
+  - [ ] blob plays it
+  - [ ] Online
+
 After every stage: type check, all tests, robots that finish every level, a look at the real
 game in the browser, and one careful read of everything that changed.
 
@@ -76,6 +86,17 @@ in calm mode (5 of 5) and the finished game with its security rules (4 of 4), an
 sound and every goal. The robot also took pictures of all nine planets and the ending. Looking at
 them one by one is how the last mistakes were found. The Windows program was not built again.
 
+After stage 12 everything was checked again: 2,619 of 2,619 tests, and the robot played the whole game from
+New Game to the credits twice (34 of 34 steps both times, 53 minutes each). Between the two runs, the name tags
+of Reality View and the star map got calmer. After the second run, only small things changed: on the map, the
+names of the planets wait for the goal, and there is more air around the medals. For these, the robot played the
+opening and the whole first planet again, and the short robots ran again too (calm mode, the finished game with
+its security rules, every goal, every sound).
+
+New: while a robot plays, it also measures whether words lie on top of other words (DECISIONS.md, entry 119). With
+larger text, the same was checked in all menus and at 27 places on the nine planets. The Windows program was built
+again and started without a window on the screen. It showed the title, the map and a planet, and it saved a photo.
+
 ## Version 1
 
 Version 1 is finished, and it had one complete review afterwards. The review added singing stones, quiet moments, weather, and music that answers the player. It also fixed every bug that was found on the way (DECISIONS.md, entries 28 to 34). The robot played the whole game from New Game to the credits again (15 of 15 steps), and the finished build was checked with new, broken and full saves. Ideas for a version 2 are in IDEAS.md.
@@ -92,5 +113,8 @@ After that the game became a Windows program that starts in fullscreen, and the 
 - The music was measured and drawn as pictures, but a person still has to judge it by ear.
 - Speed was measured on one fast computer that was slowed down on purpose, not on a real ordinary laptop.
 - On a slow computer, the picture can stand still for a few seconds while a planet is being painted.
-- The Windows program was only tried on one computer. It has no signature, so Windows may warn people who download it.
-- Only tested in Chrome. Firefox and Safari should work, but nobody has tried them.
+- The new Windows program has not been started in the normal way yet, in fullscreen, with sound and by a person. It was only tried on one computer. It has no signature, so Windows may warn people who download it.
+- Only tested in Chrome and Edge. Firefox and Safari should work, but nobody has tried them.
+- The controller was only tested with a pretend one that our test script moves. Nobody has held a real one yet, so we do not know how it feels, or whether it shakes at the right moments.
+- The new sounds of stage 12 (planets on the map, animals, grass, photo) were made without ears, too.
+- `npm audit` lists 6 medium warnings. All of them are about the tool that packs the Windows program, and none is in the game itself (`npm audit --omit=dev` finds 0).

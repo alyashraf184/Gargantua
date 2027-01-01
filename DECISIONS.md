@@ -963,3 +963,163 @@ one in none.
 
 With `npm run playtest:pictures`, the robots also keep a picture of every few seconds. A robot only notices
 what it was told to look for. A person sees what looks wrong.
+
+## 103. The fast test level was fun, but it was a different game
+
+Before changing a whole planet, we built one small level in `lab/`: fast, with a timer, and with a switch
+between two worlds in the middle of a jump. blob played it: "this test is fun but it's completely different
+from what we have already, much faster paced and i don't think fits our game."
+
+So the switch came into the real game, and the speed did not. The test level is not part of the finished
+game. It stays in `lab/` only as a note to ourselves.
+
+**Why:** a test that is thrown away after one evening is much cheaper than a planet that has to be thrown away.
+
+## 104. Two worlds share one place, and you can take your time
+
+On TRAPPIST-1 e, Reality View does not use up energy any more (`isLookFree` in its adventure). In the painted
+world you can stand on dream stones. In the truth, they are gone, but there are golden paths that carry you
+slowly, like a cable car. Two power cells can only be reached with both: ride the light up, switch back, and
+stand on the dream.
+
+Nothing in there needs quick fingers. Whoever lets go lands on the ground and tries again. A test proves that
+the two high cells cannot be reached in one world alone, and that a careless player still gets both.
+
+The other eight planets stay as they were. First we want to know whether this one is fun.
+
+## 105. The golden paths are real curves
+
+They are not just pretty lines. `src/logic/lightCurves.ts` draws the orbit of the planet (almost a perfect
+circle, and that was measured), the shape of a flare (a formula from 885 real flares of another red dwarf,
+Davenport and others 2014), and the small dip in the light when the planet passes its star. We drew them very
+large, and the logbook says so.
+
+## 106. Every piece of music on TRAPPIST-1 e exists twice
+
+One version for the painted world, and a thinner one for the truth. Both play all the time on the same clock,
+and only one can be heard (`src/audio/music/duet.ts`). So the switch is instant, and the music never stumbles.
+
+## 107. Reality View says less
+
+Before, up to seven name tags were on the screen together with a legend. Now there are at most four, each one
+fades after a few seconds and stays away for the rest of the visit, and the legend only comes the first three
+times.
+
+## 108. Menus answer
+
+Every button has a light that follows the mouse, a soft tick, and a ripple when you press it. Key caps on the
+screen go down together with the real keys. All of this is in one place (`src/ui/feel.ts`), so a new button
+gets it for free. With reduced motion, all of it is still.
+
+Between two screens, a circle closes around the explorer and opens around the planet on the map.
+
+## 109. The hill on the title fills up
+
+On a new journey, the explorer sits there alone. For every planet whose machine works again, a friend from
+there joins. Nobody explains it. Nearly everything in the picture can be touched, and the sky is a harp.
+
+The creatures are the same ones as on the planets. `src/art/actors.ts` gives them an empty stage of their own
+and then moves and shrinks them, so there is no second drawing of anything.
+
+## 110. The star map is alive, and it is right
+
+Your ship circles the planet that you picked. On every orbit runs a small light, as fast as the real planet
+compared with all others: one day is 1.6 seconds. For the small neighbors, nobody gave us a year, so we
+calculate it from their distance (Kepler's third law). A test checks that rule against the measured years, and
+it is never more than 2% off.
+
+Every planet has a note, and it comes from its year: a long year sounds low, a short one high. Then the note
+moves to the closest one that fits the music. For TRAPPIST-1 that changes little, because its planets really
+are in tune with each other.
+
+## 111. The workshop shows, and does not tell
+
+Point at something, and your explorer shows you what it does. So the texts could be half as long.
+
+## 112. The logbook is an album
+
+It was correct, but it looked like homework. Now every planet has a globe that you can spin and a row with its
+five discoveries. Empty places make you want to fill them. All long texts are still there, but folded.
+
+The globe uses the same recipe as the planets on the map. Browsers only allow a few such drawings at the same
+time, so there is a single one that moves from page to page.
+
+## 113. Most of what lives here does not care about you
+
+Grass bends, dust swirls, your footprints stay for a while. Small animals have an opinion about you, and every
+planet has its own kind: birds that fly up, fish that get curious when you rest, somebody in a hole, a
+snowball that only follows while you look away, and pebbles with legs. Giants walk over the horizon, and a
+moment after a pulse they answer.
+
+None of it hurts, helps, or asks for anything. The rules are in `src/logic/life/`, without pictures, and tests
+make sure that no animal ever stands in lava, in the water or on a cliff. All of it together needs 0.1 to 0.2
+milliseconds per picture.
+
+All of it is made up, so Reality View does not show it, and the logbook says so. While you calm a guardian, the
+giants on the horizon step back. On 55 Cancri e there were suddenly three worms on the screen, and only one of
+them mattered.
+
+## 114. Every photo is honest
+
+In photo mode (P), the world waits and the camera is free. Every saved picture carries a line that says that
+the planet is real and the landscape is not. A picture travels without its game, and somebody could take it
+for a real photo.
+
+## 115. A controller pretends to be a keyboard
+
+The game only knows keys. So a controller presses keys, and nothing else in the game had to change
+(`src/logic/pad.ts` says which ones). Every key cap on the screen knows both names and shows the one for what
+you hold in your hands. Up on the stick never jumps, because that happens by accident.
+
+## 116. If the game breaks, it says so
+
+Before, a serious mistake in our code would only have frozen the picture. Now a page says sorry, tells you
+that your progress is safe, and starts again with one click. It only appears if no picture was finished for
+almost a second after an error. Small mistakes stay invisible.
+
+We tested it by breaking the game on purpose. That was a good idea: the first version counted the wrong thing,
+and would never have shown anything.
+
+## 117. A check mark is a promise
+
+When a goal is done, it gets a check mark and flies away. At first, that happened whenever the words changed.
+But a chase that goes wrong leads one step *back*, and then the check mark was a lie. Now a goal knows how far
+the mission is, and only a step forward counts.
+
+This was found by reading the code after everything worked and all tests were green. So was a hole in the
+workshop: while the shards were flying, somebody could buy a second thing with the same shards, but only with
+the keyboard. Reading everything once more is slow and boring, and it pays off every time.
+
+## 118. The same words once are enough
+
+Reality View puts a name tag on things and says how sure we are. While you rode on the golden circle, five tags
+lay on top of it: two dream stones, the sunset, "You", and the circle itself. The most beautiful moment of the
+game was covered with words.
+
+Three rules fixed it. Two things with the same name share one tag, and the closer one gets it. Whoever is
+carried by light only sees the name of that light. And that name stands next to the circle and is short: "This
+planet's orbit" instead of "Its orbit: almost a perfect circle".
+
+All tests and robots were happy with the old version. It was found while taking pictures for the README, because
+somebody had to look at it and think "would I show this to anybody?"
+
+## 119. A robot that reads along
+
+On the star map, the sign "Next stop" lay on top of the line "2 of 9 missions". Everybody would have seen it,
+because it happens at the third planet, and it stays there. But 2,600 tests and five robots had nothing to say
+about it. They only notice what they were told to look for, and nobody had told them to look at the picture.
+
+Now every robot has a watcher. Twice a second, it measures where every word on the screen is. If two texts lie on
+top of each other for longer than a moment, or if one sticks out of the picture, the robot says so at the end
+(`tools/playtest/wordWatch.ts`). One test checks the watcher itself: it puts two texts on top of each other, and
+the watcher has to find them. A test that cannot fail is worth nothing.
+
+What changed because of it:
+
+- The line with all missions and discoveries stands below the logbook button. The upper middle belongs to the goal.
+- When a new goal appears in the middle of the map, the names of the planets wait until it has moved away.
+
+## 120. Version 2.0.0
+
+The word "beta" is gone from the title, the page, the program and the documents. That is only a word: whether
+the game is ready is decided by people who play it, and blob decides when it goes online.

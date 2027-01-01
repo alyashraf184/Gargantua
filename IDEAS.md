@@ -27,19 +27,15 @@ starting a big one.
 - **Belly slide.** Hold S to slide down a hill, and jump off at the end.
 - **The pulse as a bat.** Knock falling rocks away at the right moment.
 - **A tiny friend.** A baby crawler that follows you and wiggles near hidden shards.
-- **A quieter Reality View.** One name tag, for the thing next to you. Today there can be seven,
-  and a legend.
-- **Bridges of light.** Paths that only exist in Reality View, shaped like curves that
-  telescopes really measured. Switch in the middle of a jump to get from a dream stone to one.
-  The wave of light has to be quicker for that: it takes 1.3 seconds, and so does a whole jump.
+- **Paths of light on more planets.** If they are fun on TRAPPIST-1 e: the orbit clock of 55 Cancri e, the
+  bending weight of HD 189733 b in its wind, or the tides of LP 791-18 d.
 - **The last-second switch.** Turn on Reality View right before something hits you, and time
   slows down for a moment.
 - **Dream a stone.** Leave Reality View in the air, and a stone appears below your boots.
 - **Spot the fake.** Some shards are only imagined, and Reality View shows which ones.
-- **A photo mode** to save pictures of the worlds, with an honest little label
-  that says what is real in them.
 - **Compare jumps.** Draw your jump on Earth next to your jump here.
-- **Touch and gamepad controls**, so the game also works on phones and the sofa.
+- **Touch controls**, so the game also works on phones.
+- **Friends with your snowball.** The small animals could remember you, and come closer every time.
 
 - **Mira's lost things.** Her hat, her lunch and her scarf could be hidden on the planets that she talks
   about, and she would be happy to get them back.
@@ -58,6 +54,5 @@ starting a big one.
 
 ## Small comforts
 
-- **A Credits button** on the title screen. Today the credits only roll after the ending.
 - **The name of the planet on the dark curtain** while a slow computer paints the next world.
 - **A picture quality setting.** The game chooses by itself, and usually well.

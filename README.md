@@ -1,18 +1,14 @@
-# Gargantua (Beta)
+# Gargantua
 
 **Nine real planets. One small ship. And a light that has just blinked.**
 
 [![Tests and publishing](https://github.com/alyashraf184/Gargantua/actions/workflows/publish.yml/badge.svg)](https://github.com/alyashraf184/Gargantua/actions/workflows/publish.yml)
 
-### [▶ Play the beta in your browser](https://alyashraf184.github.io/Gargantua/)
+### [▶ Play it in your browser](https://alyashraf184.github.io/Gargantua/)
 
-Free, nothing to install, no account. You need a computer with a keyboard.
+Free, nothing to install, no account. You need a computer with a keyboard or a game controller.
 
-> **This game is a beta.** You can play it from start to end, but it is still being tested. Expect
-> some bugs, and planets that may still get easier or harder. Please
-> [tell us what you find](https://github.com/alyashraf184/Gargantua/issues).
-
-[![The title screen: an explorer and a small ship on a striped hill, watching a red star rise](docs/screenshots/title.jpg)](https://alyashraf184.github.io/Gargantua/)
+[![The title screen: an explorer, a small ship and a few new friends on a striped hill, watching a red star rise](docs/screenshots/title.jpg)](https://alyashraf184.github.io/Gargantua/)
 
 Gargantua is a 2D adventure about planets that really exist around other stars. You steer a small
 ship through asteroid fields, land it yourself, and go exploring on foot. Every planet has its own
@@ -41,22 +37,26 @@ what is only a **theory**, and what we simply **imagined**.
 
 | The world as you see it | The same place in Reality View |
 |---|---|
-| ![A striped orange landscape with a weather station and flying moths](docs/screenshots/reality-off.jpg) | ![The same place as a dark wireframe with labels: measured, theory, imagined](docs/screenshots/reality-on.jpg) |
+| ![An explorer on a striped orange hill. Two stones float in the air, in front of a big red star](docs/screenshots/reality-off.jpg) | ![The same hill as a dark wireframe. The stones are gone, and the explorer rides on a golden circle with a label: measured, this planet's orbit](docs/screenshots/reality-on.jpg) |
 
 It is also your best trick. While it is on, imagined creatures cannot hurt you. But imagined
-platforms cannot carry you either, and real dangers do not care.
+platforms cannot carry you either, and real dangers do not care. And on the first planet, curves that
+telescopes really measured turn into paths of light that you can ride on.
+
+The worlds live without you, too: birds fly up when you come, snowballs follow you when you look away, and
+giants walk over the horizon.
 
 ## The nine planets
 
 <table>
 <tr>
-<td width="33%" valign="top"><img src="docs/screenshots/trappist-1e.jpg" alt="An explorer runs through crystals while rocks fall from the sky"><br><b>TRAPPIST-1 e</b>, <i>the twilight strip</i><br>Stun crawlers, hide from sudden flares of the star, and catch shards that fall from the sky</td>
-<td width="33%" valign="top"><img src="docs/screenshots/trappist-1h.jpg" alt="An explorer jumps out of the way of a turtle with a glacier on its back"><br><b>TRAPPIST-1 h</b>, <i>the quiet ice</i><br>Ride geysers, cross thin ice, and meet a giant turtle</td>
-<td width="33%" valign="top"><img src="docs/screenshots/trappist-1g.jpg" alt="A windmill blade flies past a tree full of lost kites"><br><b>TRAPPIST-1 g</b>, <i>the endless storm</i><br>Wait for a gust, then jump with it</td>
+<td width="33%" valign="top"><img src="docs/screenshots/trappist-1e.jpg" alt="An explorer runs through tall crystals, away from an antenna that has just come to life"><br><b>TRAPPIST-1 e</b>, <i>the twilight strip</i><br>Stun crawlers, hide from sudden flares of the star, and catch shards that fall from the sky</td>
+<td width="33%" valign="top"><img src="docs/screenshots/trappist-1h.jpg" alt="A turtle with a glacier on its back leaps high over an explorer"><br><b>TRAPPIST-1 h</b>, <i>the quiet ice</i><br>Ride geysers, cross thin ice, and meet a giant turtle</td>
+<td width="33%" valign="top"><img src="docs/screenshots/trappist-1g.jpg" alt="The wind whistles past a tree with kites for leaves. A lost windmill blade lies below it"><br><b>TRAPPIST-1 g</b>, <i>the endless storm</i><br>Wait for a gust, then jump with it</td>
 </tr>
 <tr>
 <td width="33%" valign="top"><img src="docs/screenshots/trappist-1f.jpg" alt="An explorer swims past a shining lighthouse, chased by ice"><br><b>TRAPPIST-1 f</b>, <i>the hidden ocean</i><br>Dive below the ice and watch your air</td>
-<td width="33%" valign="top"><img src="docs/screenshots/trappist-1b.jpg" alt="A huge sail throws a shadow in blinding light"><br><b>TRAPPIST-1 b</b>, <i>the bare rock</i><br>Stay in shade that moves</td>
+<td width="33%" valign="top"><img src="docs/screenshots/trappist-1b.jpg" alt="A huge sail throws its shadow over a shelter in blinding light"><br><b>TRAPPIST-1 b</b>, <i>the bare rock</i><br>Stay in shade that moves</td>
 <td width="33%" valign="top"><img src="docs/screenshots/55-cancri-e.jpg" alt="A furnace worm rises out of the ground in front of an explorer"><br><b>55 Cancri e</b>, <i>the furnace</i><br>Climb faster than the lava rises</td>
 </tr>
 <tr>
@@ -78,7 +78,7 @@ nine planets, or find all 45 discoveries. Either way, you learn where her last s
 
 | 3. Land | 4. Get better gear |
 |---|---|
-| ![The ship sinks toward a green planet with its engine on](docs/screenshots/landing.jpg) | ![The workshop with eight upgrades and four scarves](docs/screenshots/workshop.jpg) |
+| ![The ship sinks between two lamps on a green planet, with its engine on](docs/screenshots/landing.jpg) | ![The workshop with eight upgrades and four scarves](docs/screenshots/workshop.jpg) |
 | Turn the ship, fire the engine, and touch down softly. | Collect crystal shards and spend them in the workshop. |
 
 A few things worth knowing on the ground:
@@ -92,10 +92,12 @@ A few things worth knowing on the ground:
   them at any time, together with your mission.
 - **Medals:** every planet has four, for a clean flight, no scratch, a fast time and all shards.
   Finished missions can be played again.
+- **Photo mode:** press P. The world waits, you move the camera and strike a pose, and every picture says
+  honestly what is real on it.
 
 Everything you scan goes into your logbook, with links to the research behind it.
 
-![A logbook page with measured numbers and links to their sources](docs/screenshots/logbook.jpg)
+![A logbook page with a globe, five discoveries, and a measured fact with links to its sources](docs/screenshots/logbook.jpg)
 
 **Want peace and quiet?** Switch on *Calm mode* in the settings. Then nothing can hurt you, and you can
 just explore. There are also settings for larger text, reduced motion, an autopilot for flying and
@@ -103,19 +105,20 @@ landing, and separate volumes for music and sounds.
 
 ## Controls
 
-| On foot | Keys |
-|---|---|
-| Walk | A and D, or ← and → |
-| Jump (hold it to go higher) | Space |
-| Scan, repair, or board the ship | Hold E |
-| Stun pulse | F or Q |
-| Reality View | R |
-| Logbook, or read more about a new discovery | L |
-| Swim, or fly where there is no ground | Space for up, S for down |
-| Jetpack, once you have built it | Space again in the air, and hold it |
-| Go on while Mira talks | Enter |
-| Fly home after a finished mission | Enter |
-| Pause | Esc |
+| On foot | Keys | Controller |
+|---|---|---|
+| Walk | A and D, or ← and → | Left stick |
+| Jump (hold it to go higher) | Space | A |
+| Scan, repair, or board the ship | Hold E | Hold B |
+| Stun pulse | F or Q | X |
+| Reality View | R | Y |
+| Logbook, or read more about a new discovery | L | View |
+| Swim, or fly where there is no ground | Space for up, S for down | A for up, stick for down |
+| Jetpack, once you have built it | Space again in the air, and hold it | A |
+| Photo mode | P | LB |
+| Go on while Mira talks | Enter | RB |
+| Fly home after a finished mission | Enter | RB |
+| Pause | Esc | Menu |
 
 | In the ship | Keys |
 |---|---|
@@ -125,7 +128,8 @@ landing, and separate volumes for music and sounds.
 | Landing: fire the engine | W, ↑ or Space |
 | Skip a flight or landing you already know | Enter |
 
-Menus work with the mouse, the arrow keys and Tab.
+Menus work with the mouse, the arrow keys and Tab, or with a controller. On a PlayStation controller, the
+hints on the screen show its shapes instead of letters.
 
 ## Run it yourself
 
@@ -190,7 +194,7 @@ src/
   art/       Paints everything.
   audio/     Makes every sound and plays the music.
   ui/        Menus, cards and the logbook.
-  input/     The keyboard.
+  input/     The keyboard and the controller.
   styles/    Colors, sizes and layout of the menus.
 desktop/     The window for the Windows program.
 tests/       Fast tests. Robots finish every mission and every flight in here.
@@ -205,6 +209,7 @@ whole mission within seconds, and why a new planet can be added with data alone.
 runs them, builds the game and puts it online. If a test fails, the old version stays.
 
 **Read more:**
+[What is new](CHANGELOG.md) ·
 [Add a planet](docs/add-a-planet.md) ·
 [Why things are the way they are](DECISIONS.md) ·
 [What is finished](PROGRESS.md) ·
@@ -230,9 +235,9 @@ The planets are real. Mira, her machines, the creatures and Gargantua itself are
 
 ## Known limits
 
-- It is a beta. Robots have finished every level, but it still needs testing by real people.
-- It needs a keyboard. Phones, tablets and gamepads do not work yet.
-- It was tested in Chrome. Firefox and Safari should work, but nobody has tried them.
+- Robots have finished every level, but only a few people have played it so far.
+- It needs a keyboard or a game controller. Phones and tablets do not work yet.
+- It was tested in Chrome and Edge. Firefox and Safari should work, but nobody has tried them.
 - On a slow computer, the picture can stand still for a few seconds when you arrive on a planet.
 
 Did you find a bug? [Tell us about it](https://github.com/alyashraf184/Gargantua/issues), and please

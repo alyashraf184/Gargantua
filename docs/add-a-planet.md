@@ -19,6 +19,9 @@ If the new planet uses a landscape we already have (they are listed under `terra
    the explorer thinks at a certain place.
 7. **Add it to the `PLANETS` list** in `src/data/planets/index.ts`. Now the planet works,
    and it is calm.
+   Animals, grass, footprints and giants on the horizon come by themselves. They belong to the `terrain`.
+   If you want paths of light to ride on in Reality View, add `lightPaths` to the layout: an `orbit`, a
+   `flare` or a `transit`, each with a place, a size and a source. So far, only TRAPPIST-1 e has them.
 8. **Make it dangerous**, if you like. Copy a file in `src/data/adventures/` for the
    creatures, the shards, the mission and the words on its map card (`brief`), and one in
    `src/data/flights/` for the way there. Add each of them to the `index.ts` next to it.
@@ -38,4 +41,6 @@ mission is too hard for the robots. The star map, the landing, the logbook and t
 pick up the new planet on their own.
 
 A new kind of landscape or a new picture for a target does need code. Copy a file
-in `src/art/worlds/` or `src/art/targets/` and add it to the `index.ts` next to it.
+in `src/art/worlds/` or `src/art/targets/` and add it to the `index.ts` next to it. A new landscape also
+needs its own animals (`src/art/life/wildlife.ts`), plants (`src/art/life/tufts.ts`) and giants
+(`src/art/life/farLife.ts`). TypeScript marks every list where it is still missing.
