@@ -26,10 +26,13 @@ If the new planet uses a landscape we already have (they are listed under `terra
    creatures, the shards, the mission and the words on its map card (`brief`), and one in
    `src/data/flights/` for the way there. Add each of them to the `index.ts` next to it.
 
-9. **Give it a part of the story.** Every planet has one message of Mira (`src/data/story.ts`),
-   one note of her song (`src/data/song.ts`) and one light (`PLACES` in `src/ui/miraLights.ts`).
+9. **Give it a part of the story.** Every planet has one message of Lima (`src/data/story.ts`),
+   one note of her song (`src/data/song.ts`) and one light (`LIGHTS` in `src/logic/spiral.ts`, and
+   `WORLD_COUNT` in `src/space/opening/voyageGlsl.ts` for the opening).
    The message before it has to say that she flew on to your planet. All of them follow the
    `visitOrder`. Some texts also count to nine, for example in `OPENING` and `MEETING`.
+   On the star map, a new planet finds a free place by itself. If you want to choose it, write an angle for it into
+   `angles` in `src/data/systems.ts`. A test tells you if the way of Lima then runs through a star.
 
 The words of a mission are short, because they are read while running. If the things to find should
 not simply lie there, choose a `way` for them. All of them are listed under `ItemWay` in

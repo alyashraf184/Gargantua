@@ -6,9 +6,20 @@
 
 - TRAPPIST-1 e has two worlds in one place. Look at the truth, ride on real curves of light, and switch back
   to stand on a dream. No hurry, no battery.
-- One story from the first screen to the last: find Mira.
+- One story from the first screen to the last: find Lima. It begins with one long camera shot through space, and with
+  the name of the game in the light of a rising sun.
+- Her nine lights are a spiral, and so is her way on the star map. Where does it end?
+- Nine camps that she left behind. Sit down for tea, and nothing can hurt you there. At each of them, she forgot
+  something that you can bring back to her.
+- An ending inside her ship, where a cushion is waiting for you. And after that, you never drink tea alone again.
 - The next goal is always at the top of the screen.
 - Every planet has an errand with its own trick.
+
+**Sound**
+
+- The song of Lima. At her camps it waits for an answer, and at the end somebody gives it: you.
+- When all five singing stones of a planet are awake, they sing her song, too.
+- The music steps back while she talks.
 
 **Look**
 

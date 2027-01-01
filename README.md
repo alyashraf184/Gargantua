@@ -8,16 +8,18 @@
 
 Free, nothing to install, no account. You need a computer with a keyboard or a game controller.
 
-[![The title screen: an explorer, a small ship and a few new friends on a striped hill, watching a red star rise](docs/screenshots/title.jpg)](https://alyashraf184.github.io/Gargantua/)
+[![The name Gargantua in big metal letters, lit by a star that rises behind a dark planet. On the ground below, one small lamp is on](docs/screenshots/opening.jpg)](https://alyashraf184.github.io/Gargantua/)
 
 Gargantua is a 2D adventure about planets that really exist around other stars. You steer a small
 ship through asteroid fields, land it yourself, and go exploring on foot. Every planet has its own
 dangers, its own creatures, and a broken old machine.
 
-Forty years ago, an explorer named Mira built these nine machines, and then she went silent. Repair one,
-and you hear what she left behind, and where she flew next. **Find Mira.**
+Forty years ago, an explorer named Lima built these nine machines, and then she went silent. Repair one,
+and you hear what she left behind, and where she flew next. **Find Lima.**
 
-![The sky goes dark while a planet crosses the star. Below it are the first words of Mira: I am Mira. I built this station. If you can hear me, you fixed it. Thank you!](docs/screenshots/mira.jpg)
+![The title screen: an explorer, a small ship and a few new friends on a striped hill, watching a red star rise. Four of nine golden lights are on in the sky](docs/screenshots/title.jpg)
+
+![The sky goes dark while a planet crosses the star. Below it are the first words of Lima: I am Lima. I built this station. If you can hear me, you fixed it. Thank you!](docs/screenshots/lima.jpg)
 
 - [What makes it special](#what-makes-it-special)
 - [The nine planets](#the-nine-planets)
@@ -46,17 +48,24 @@ telescopes really measured turn into paths of light that you can ride on.
 The worlds live without you, too: birds fly up when you come, snowballs follow you when you look away, and
 giants walk over the horizon.
 
+**And somebody has been here before you.** On every planet, Lima left a small camp behind: a rug, a kettle, and
+two cushions. Sit down, and the old lamp goes on. Nothing can hurt you there, the small animals come closer, and
+you hear her song. It asks a question, and then it waits for an answer. At every camp, she also forgot something.
+Maybe you can give it back to her one day.
+
+![An explorer with a cup of tea at a small camp with a lamp, on a striped orange planet. The second cushion is empty](docs/screenshots/camp.jpg)
+
 ## The nine planets
 
 <table>
 <tr>
 <td width="33%" valign="top"><img src="docs/screenshots/trappist-1e.jpg" alt="An explorer runs through tall crystals, away from an antenna that has just come to life"><br><b>TRAPPIST-1 e</b>, <i>the twilight strip</i><br>Stun crawlers, hide from sudden flares of the star, and catch shards that fall from the sky</td>
-<td width="33%" valign="top"><img src="docs/screenshots/trappist-1h.jpg" alt="A turtle with a glacier on its back leaps high over an explorer"><br><b>TRAPPIST-1 h</b>, <i>the quiet ice</i><br>Ride geysers, cross thin ice, and meet a giant turtle</td>
-<td width="33%" valign="top"><img src="docs/screenshots/trappist-1g.jpg" alt="The wind whistles past a tree with kites for leaves. A lost windmill blade lies below it"><br><b>TRAPPIST-1 g</b>, <i>the endless storm</i><br>Wait for a gust, then jump with it</td>
+<td width="33%" valign="top"><img src="docs/screenshots/trappist-1h.jpg" alt="An explorer jumps over an ice wave, made by a turtle with a glacier on its back"><br><b>TRAPPIST-1 h</b>, <i>the quiet ice</i><br>Ride geysers, cross thin ice, and meet a giant turtle</td>
+<td width="33%" valign="top"><img src="docs/screenshots/trappist-1g.jpg" alt="The wind whistles past an explorer. Above, a lost windmill blade hangs near a tree with kites for leaves"><br><b>TRAPPIST-1 g</b>, <i>the endless storm</i><br>Wait for a gust, then jump with it</td>
 </tr>
 <tr>
 <td width="33%" valign="top"><img src="docs/screenshots/trappist-1f.jpg" alt="An explorer swims past a shining lighthouse, chased by ice"><br><b>TRAPPIST-1 f</b>, <i>the hidden ocean</i><br>Dive below the ice and watch your air</td>
-<td width="33%" valign="top"><img src="docs/screenshots/trappist-1b.jpg" alt="A huge sail throws its shadow over a shelter in blinding light"><br><b>TRAPPIST-1 b</b>, <i>the bare rock</i><br>Stay in shade that moves</td>
+<td width="33%" valign="top"><img src="docs/screenshots/trappist-1b.jpg" alt="A huge sail throws its shadow over the ground, in blinding light"><br><b>TRAPPIST-1 b</b>, <i>the bare rock</i><br>Stay in shade that moves</td>
 <td width="33%" valign="top"><img src="docs/screenshots/55-cancri-e.jpg" alt="A furnace worm rises out of the ground in front of an explorer"><br><b>55 Cancri e</b>, <i>the furnace</i><br>Climb faster than the lava rises</td>
 </tr>
 <tr>
@@ -68,12 +77,12 @@ giants walk over the horizon.
 
 ## How to play
 
-**The goal:** find Mira. What to do next is always at the top of the screen. Finish the missions on all
+**The goal:** find Lima. What to do next is always at the top of the screen. Finish the missions on all
 nine planets, or find all 45 discoveries. Either way, you learn where her last signal comes from.
 
 | 1. Choose a planet | 2. Fly there |
 |---|---|
-| ![The star map with nine planets and a card about the next mission](docs/screenshots/map.jpg) | ![The ship flies into a tunnel of asteroids, chased by a pink space jelly](docs/screenshots/flight.jpg) |
+| ![The star map: a golden path winds from planet to planet, toward a small spiral of lights. Below it is a card about the next mission](docs/screenshots/map.jpg) | ![The ship leaves a tunnel of asteroids. A pink space jelly floats ahead](docs/screenshots/flight.jpg) |
 | Pick a planet and go. The details wait behind "More". | Dodge asteroids, comets and jellies that love your warm engine. |
 
 | 3. Land | 4. Get better gear |
@@ -88,6 +97,7 @@ A few things worth knowing on the ground:
 - **Pulse:** a flash of light that makes creatures dizzy. Nobody gets killed in this game.
 - **Energy:** the pulse and Reality View use it up. It comes back by itself.
 - **Heat, cold and air:** your suit can only take so much. Look for shade, warmth or air bubbles.
+- **Tea:** hold E at one of Lima's camps. Your hearts come back, and nobody disturbs you.
 - **Your progress:** the counters only appear for a moment when you find something. Press Esc to see
   them at any time, together with your mission.
 - **Medals:** every planet has four, for a clean flight, no scratch, a fast time and all shards.
@@ -109,14 +119,14 @@ landing, and separate volumes for music and sounds.
 |---|---|---|
 | Walk | A and D, or ← and → | Left stick |
 | Jump (hold it to go higher) | Space | A |
-| Scan, repair, or board the ship | Hold E | Hold B |
+| Scan, repair, sit down, or board the ship | Hold E | Hold B |
 | Stun pulse | F or Q | X |
 | Reality View | R | Y |
 | Logbook, or read more about a new discovery | L | View |
 | Swim, or fly where there is no ground | Space for up, S for down | A for up, stick for down |
 | Jetpack, once you have built it | Space again in the air, and hold it | A |
 | Photo mode | P | LB |
-| Go on while Mira talks | Enter | RB |
+| Go on while Lima talks | Enter | RB |
 | Fly home after a finished mission | Enter | RB |
 | Pause | Esc | Menu |
 
@@ -223,7 +233,7 @@ Every real number has a source with a link. You find them in the logbook and in
 to. They were checked in December 2026. Tests recalculate the numbers in the texts, so a sentence
 cannot quietly become wrong.
 
-The planets are real. Mira, her machines, the creatures and Gargantua itself are not.
+The planets are real. Lima, her machines, the creatures and Gargantua itself are not.
 
 ## Privacy and safety
 

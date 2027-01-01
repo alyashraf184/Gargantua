@@ -37,8 +37,9 @@ starting a big one.
 - **Touch controls**, so the game also works on phones.
 - **Friends with your snowball.** The small animals could remember you, and come closer every time.
 
-- **Mira's lost things.** Her hat, her lunch and her scarf could be hidden on the planets that she talks
-  about, and she would be happy to get them back.
+- **Something to do with her things.** You can bring all nine back to her now. Each of them could also be good
+  for something on the way: a bell that calls the great ray, or a hat that gives shade.
+- **More to talk about.** After the ending, Lima sits at every camp. She could tell one short story at each.
 
 ## More to hear
 

@@ -869,7 +869,7 @@ are no new sounds. Without music, they use a plain ladder of notes that always f
 blob played stage 10 and said: "I feel like I'm playing aimlessly. It's just a bunch of stuff mashed
 together with no clear purpose." More effects would not have helped. What was missing was a reason.
 
-Forty years ago, Mira flew out here alone and built nine machines, so that nobody after her would be
+Forty years ago, Lima flew out here alone and built nine machines, so that nobody after her would be
 lost. Then her lights went out. Tonight, one of them blinked. Every machine that you repair plays
 one message of hers, which says where she flew next, and turns on one of nine lights. The trail ends
 at the black hole. There she still waits, because time runs slower that close to it. For her, only one
@@ -880,11 +880,11 @@ afternoon has passed, and her tea is still warm.
 - The nine broken machines, the order of the planets and the black hole were already there. The story
   only explains them, so no saved game breaks.
 - The nine lights look like stars that somebody connected with lines. Only when all of them are on can
-  you see what they are: a cup of tea.
+  you see what they are: a cup of tea. (Entry 128 made a spiral of them.)
 - The song of the lights has nine notes, one for every machine (`src/data/song.ts`). It has gaps until
   the end.
 - A game from before the story shows the opening once, after "Continue". Whoever has already seen the old
-  ending has not met her yet, so the map sends them there again and does not say "You found Mira".
+  ending has not met her yet, so the map sends them there again and does not say "You found Lima".
 - While she talks, nothing can hurt you, and the suit recovers. In the pictures of the robot, an explorer on
   55 Cancri e burned up while listening to her. Nobody should have to choose between the story and staying
   alive.
@@ -892,7 +892,7 @@ afternoon has passed, and her tea is still warm.
   choose between waiting and missing it. Everything she said is in the logbook, too.
 
 **What is real:** time really runs slower where gravity is stronger. In 2010, scientists at NIST in the
-USA raised a clock by 33 cm, and it ran a tiny bit faster. The final card says so, with its source. Mira,
+USA raised a clock by 33 cm, and it ran a tiny bit faster. The final card says so, with its source. Lima,
 her tea, and a ship that could stay at such a place are imagined, and the card says that, too. In Reality
 View, her lights are gone and her ship is only lines.
 
@@ -925,7 +925,7 @@ places now.
 
 ## 101. Big moments in the sky are a reward
 
-They used to come by themselves, after some time. Now the first one is Mira's favorite part: the sky goes
+They used to come by themselves, after some time. Now the first one is Lima's favorite part: the sky goes
 dark while you hear her voice for the first time. The rain of stars is the thank-you for the finished
 mission. Only after that do they come by themselves, for whoever stays.
 
@@ -938,7 +938,7 @@ you have just discovered. An answer to what you did has to come at once.
 
 The big robot plays on the dev server, because it has to look inside the game. But there, the browser does
 not follow our security rules (see `vite.config.ts`). One of these rules allows styles only from our own
-style files. The nine lights of Mira broke it. Everything looked right during the work, all tests passed, and
+style files. The nine lights of Lima broke it. Everything looked right during the work, all tests passed, and
 on the website the lights would have moved all at once and in the wrong direction. It was found by reading the
 code, and not by any check.
 
@@ -951,7 +951,7 @@ So there are two new checks:
   somebody writes it.
 
 Another check came out of the same work. `tools/playtest/sounds.play.ts` plays every short sound without
-speakers and measures it. Mira's voice was almost silent, because the code took the number of a piano key for
+speakers and measures it. Lima's voice was almost silent, because the code took the number of a piano key for
 a pitch. Nobody can hear that a sound is missing if they have never heard it. The check fails if a sound is
 nearly silent or distorted. Whether it is beautiful, only a person can say.
 
@@ -1123,3 +1123,118 @@ What changed because of it:
 
 The word "beta" is gone from the title, the page, the program and the documents. That is only a word: whether
 the game is ready is decided by people who play it, and blob decides when it goes online.
+
+## 121. Her name is Lima
+
+blob gave her a new name on 1 January 2027. It was changed everywhere: in the story, the menus, the code and the
+documents. Only one word in the saved game still has the old one (`met-mira` in `src/logic/save.ts`). Nobody ever
+sees it, and if we changed it, everybody who has already found her would have to find her again.
+
+## 122. Somebody really lived here
+
+blob asked for a game in which everything belongs together and nothing feels out of place. So we watched one whole
+playthrough in pictures, from the first screen to the credits. Two things were missing.
+
+**Lima only existed as text.** You look for her on nine planets, and there was not a single trace of her. Now each
+planet has one of her camps (`src/data/camps.ts`): a rug, a kettle, a lamp, and *two* cushions. You sit down on one of
+them, nine times, next to an empty one. At the end, it is not empty any more. That is the whole idea, and nobody in
+the game ever explains it.
+
+**The clues always said "somebody".** Somebody left a cake in the snow, somebody brought a toy volcano, a painter was
+here. It was never said who. Now the explorer finds out, one thought at a time, that it was Lima every time.
+
+- At a camp nothing can hurt you, and nobody hunts there. In an escape, or while something melts in your hands, you
+  cannot sit down.
+- The small animals are not shy while you drink tea. They come closer.
+- There is no new box on the screen and no counter. The camp shows the same small sign as everything that is new.
+- On TRAPPIST-1 h and b there is probably no air. So her footprints are still there after forty years, just like the
+  ones on our Moon. On the other planets, the wind has taken them.
+- You drink through a straw, because there is a helmet in the way.
+
+**Why:** blob's biggest complaint was that the game has no purpose, and that we should change what the player does, and
+not the words. Sitting down next to an empty place says more than another message.
+
+## 123. Inside of her ship
+
+The most important moment of the game used to be two tiny ships in front of a black circle, and a text. Now you go in.
+Her room is one picture with a round hole (`src/art/camp/cabin.ts`). Behind the hole is the same sky as before, only
+smaller. So the view can go right through the window afterwards, without a cut.
+
+Whatever you found at her camps goes on her shelf, one thing after the other. Without any of them, the scene still works,
+and nobody says that you missed something. Then you sit down, and the game waits until *you* want to go on.
+
+Whoever lands on a planet after that finds Lima at the camp, on her own cushion.
+
+## 124. A song that waits for an answer
+
+The nine lights always had nine notes. Now they are the beginning of a real piece (`src/audio/music/pieces/tea.ts`).
+At the camps, one instrument plays them, and then there are four bars with nothing in them but soft chords. She tries
+the first two notes again. Nobody answers. In her ship, the cello does, and its answer is the main theme of the whole
+game. It was always the other half of her song.
+
+- Every planet has its own instrument for it. A test checks that the camps stay without an answer, and that the ship
+  has one.
+- The empty bars were too loud at first: only 2 decibels below the song. We measured that, and now it is 5 to 6.
+- When all five stones of a planet sing, they sing the shape of her song. She says so herself: "I sang to myself. And
+  something in the dark sang back."
+- While she talks, the music steps back a little.
+
+Nobody has listened to any of this yet. It was written, measured and tested, and only a person can say whether it is
+beautiful.
+
+## 125. What we found by reading everything again
+
+- After the ending, every flight and every planet still said "Find Lima". Now it says "You found Lima".
+- Thoughts got lost while there was something to scan, because the hint about the key was in the way. Now they wait.
+- Somebody who switched calm mode on during a cup of tea would have heard her song forever.
+- From the window of her ship, you could see her ship.
+- A robot kept getting lost on its third planet, and for a while we looked for the mistake in the game. The pictures showed
+  the reason: a real controller was plugged into the computer, and it was steering the robot's game too. Robots now
+  ignore controllers.
+- The Windows program closed itself when a test pressed Enter on the title. The mouse was resting in the middle of the
+  screen, the menu opened below it, and the browser reported that as a movement. So "Quit" was chosen, and not "New
+  Game". Now only a mouse that really moves can choose a button (`src/logic/realMouse.ts`).
+
+## 126. The opening is one real camera shot
+
+blob said that the old opening feels like a puppet show, and that was true: a small painted ship was pulled along straight
+lines in front of a flat picture. Now everything in it is in real space, with a camera that can fly (`src/logic/voyage.ts`).
+For every pixel, the graphics card follows a ray and looks what it hits: ground, air, a star, or nothing
+(`src/space/opening/voyageGlsl.ts`). So shadows, sizes and edges are right by themselves, as in a photo.
+
+- It is one shot without a cut: a sunrise above TRAPPIST-1 e, her ship right above your head, the way back past all nine
+  planets, the dark, one blink, and the rush to it.
+- You can look around a little with the mouse.
+- The nine planets hang in space one far behind the other. Only from one single place do they look like a spiral, and the
+  camera ends exactly there.
+- There is no music in the first half minute, only a hum, her engine, nine notes, and the lamps that go out. Then it
+  is really silent. The music begins with the name of the game.
+- It looks like a photo, and the rest of the game like a picture book. That is on purpose: this is the one part that
+  somebody remembers, and not the part that you play.
+- With less motion, there are four still pictures with a short darkness between them.
+
+**What a test found:** for one frame, the camera flew straight through TRAPPIST-1 b. Now a test measures the distance to every
+planet in every single frame.
+
+## 127. The name of the game comes last
+
+At the end of the opening, there was "Find Lima" in big letters. blob wanted the name of the game there, as a title drop.
+Now the sun breaks over the edge of the planet, and GARGANTUA stands in front of it: first only as a hot wire, and then
+the light climbs up the letters. They throw real shadows into the haze (`src/space/opening/titleGlsl.ts`). The goal "Find
+Lima" is still at the top of the screen while you play.
+
+## 128. Nine lights that wind around nothing
+
+The nine lights used to draw a cup of tea, with straight lines. It was a nice joke, but it looked like a bent wire, and it said
+nothing. Now they are a spiral around one dark spot (`src/logic/spiral.ts`). That is what Lima says about them: "All nine
+point to the same spot. There is nothing there." In her ship, they wind around the black hole in the window.
+
+It is the same shape everywhere: in the opening, in the sky while she talks, on the title, in the logbook, at the end,
+and on the map that she has drawn herself.
+
+**The star map had to move for it.** Her path ran straight through stars, planets and names. But around TRAPPIST-1, she
+first flew to the outermost planet and then always one step closer to the star. That is a spiral already. So TRAPPIST-1
+went to the left, and the other four stars stand in a ring around her last signal. Now the path is one line that never
+crosses itself, and it ends in the dark spot (`src/logic/route.ts`). Tests check that it never touches a star or a wrong
+planet. The orbits, their order and the sizes of the planets are still the measured ones. Only the places of the stars in the
+picture were always ours.
