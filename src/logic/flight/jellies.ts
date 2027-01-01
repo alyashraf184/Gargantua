@@ -29,9 +29,10 @@ export class Jellies {
     this.plans = places.map(({ x, y }) => ({ at: x - FLIGHT.startX - way, y }));
   }
 
-  step(seconds: number, distance: number, speed: number, ship: Point): void {
+  /** @param lead how far the view is ahead of the ship. They always begin outside of the picture */
+  step(seconds: number, distance: number, speed: number, ship: Point, lead = 0): void {
     while (this.next < this.plans.length && this.plans[this.next].at <= distance) {
-      this.swimming.push({ x: START_X, y: this.plans[this.next].y, isHappy: false, age: 0 });
+      this.swimming.push({ x: START_X + lead, y: this.plans[this.next].y, isHappy: false, age: 0 });
       this.next++;
     }
     for (const jelly of this.swimming) {

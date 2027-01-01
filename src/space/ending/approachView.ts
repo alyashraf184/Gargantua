@@ -1,6 +1,6 @@
 import { ENDING, VIEW } from '../../config/tuning';
 import { darkRadiusAt } from '../../logic/approach';
-import { ramp } from '../../logic/ease';
+import { between, ramp } from '../../logic/ease';
 import type { RevealState } from '../../logic/endingStory';
 import type { Point } from '../../logic/lens';
 import { DeepFieldView, type DustColors } from '../deepField';
@@ -14,6 +14,9 @@ const DUST: DustColors = {
   light: [0.13, 0.06, 0.12],
   seam: [0.5, 0.36, 0.44],
 };
+
+/** How much of her round window is completely dark. Around it, there have to be stars. */
+const IN_THE_WINDOW = 0.47;
 
 /** Turns "how far along are we" into a picture of the sky. */
 export class ApproachView {
@@ -45,6 +48,22 @@ export class ApproachView {
     field.lens.y = VIEW.height / 2 - offset.y;
     field.scroll.x = HOME_SKY.x + offset.x * ENDING.skyParallax;
     field.scroll.y = HOME_SKY.y + offset.y * ENDING.skyParallax;
+  }
+
+  /**
+   * The same sky, as you see it through the window of Lima's ship.
+   *
+   * @param share from 0, from her table, to 1, with your nose at the glass and nothing else in the picture
+   */
+  showWindow(share: number, { x, y, radius: size }: Point & { radius: number }): void {
+    const { field } = this;
+    const radius = between(size * IN_THE_WINDOW, ENDING.endDarkRadius, share);
+    field.darkRadius = radius;
+    field.ringRadius = radius * ENDING.ringRatio;
+    field.captured = 1;
+    field.pond = 0.6;
+    field.lens.x = between(x, VIEW.width / 2, share);
+    field.lens.y = between(y, VIEW.height / 2, share);
   }
 
   /** The last look: the dark opens, and the light goes straight again. */

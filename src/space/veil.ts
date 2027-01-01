@@ -27,9 +27,10 @@ void main()
 export class Veil {
   /** 0 is invisible, 1 is completely dark outside the hole. */
   dark = 0;
+  readonly shader: Phaser.GameObjects.Shader;
 
   constructor(scene: Phaser.Scene, hole: Point, reach: readonly [from: number, to: number]) {
-    scene.add.shader(
+    this.shader = scene.add.shader(
       {
         name: 'Veil',
         fragmentSource: VEIL_GLSL,

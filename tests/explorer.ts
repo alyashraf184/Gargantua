@@ -3,8 +3,10 @@ import type { Adventure, GeyserPlan, Updraft } from '../src/data/adventure';
 import type { Planet } from '../src/data/types';
 import { Winds } from '../src/logic/adventure/winds';
 import { placeAt, stepComfort, type Place } from '../src/logic/comfort';
+import { closestOn, spotOn, type Curve } from '../src/logic/lightCurves';
+import { LightRides } from '../src/logic/lightRides';
 import type { Terrain } from '../src/logic/terrain';
-import { createWalker, stepWalker, throwUp, type Walker, type WalkerInput } from '../src/logic/walker';
+import { createWalker, stepWalker, throwUp, type Walker, type WalkerBody, type WalkerInput } from '../src/logic/walker';
 import type { Tide } from '../src/logic/adventure/floes';
 import { FloeMap, RIDE_SECONDS } from './floeMap';
 import { bodyFor, terrainFor, TICK } from './helpers';
@@ -53,7 +55,19 @@ export interface Move {
   rides?: boolean;
   /** Swim to the next square: to the left (-1) or right, and up (-1) or down. */
   swims?: { across: -1 | 0 | 1; down: -1 | 0 | 1 };
+  /**
+   * Switch to Reality View, let the golden path with this number carry you to this
+   * place on it, and switch back.
+   */
+  glides?: { path: number; to: number };
 }
+
+/** Somebody this close to a golden path tries whether they can get onto it. */
+const SEES_LIGHT = 90;
+/** Right below a golden path, a dream stone is a place to get off. */
+const STONE_BELOW = 34;
+/** Getting onto a path, riding it, and landing never take longer than this many seconds. */
+const GLIDE_SECONDS_AT_MOST = { on: 1.5, along: 40, off: 3 };
 
 /** The keys of one tick. */
 export interface MoveKeys {
@@ -132,6 +146,12 @@ export class Land {
   /** Number of the first platform that breaks, and how many there are. */
   private readonly firstThin: number;
   private readonly thinCount: number;
+  /** The golden paths of Reality View. */
+  readonly rides: LightRides;
+  /** For every path: the places where it makes sense to get off. */
+  private readonly exits: readonly (readonly number[])[];
+  /** Numbers of the dream stones. */
+  private readonly dreams: readonly number[];
 
   constructor(
     readonly planet: Planet,
@@ -146,6 +166,9 @@ export class Land {
     this.firstThin = planet.layout.ledges.length + (adventure?.phantoms.length ?? 0);
     this.thinCount = adventure?.brittle?.length ?? 0;
     this.floes = new FloeMap(adventure?.floes ?? [], this.terrain, this.firstThin + this.thinCount);
+    this.rides = new LightRides(adventure && !gale ? (planet.layout.lightPaths ?? []) : []);
+    this.dreams = (adventure?.phantoms ?? []).map((_, index) => planet.layout.ledges.length + index);
+    this.exits = this.rides.curves.map((curve) => (curve.isLoop ? this.stonesBelow(curve) : [0, curve.length]));
     // Side winds are left out. People steer against them without thinking.
     const airWith = (storm: number, isHot = false): Winds => {
       const roofs = [...planet.layout.shelters, ...(adventure?.roofs ?? [])];
@@ -158,6 +181,31 @@ export class Land {
     this.calmAir = airWith(gale?.push ?? 0);
     this.hotAir = airWith(0, true);
     this.stormyAir = adventure?.storm && !gale ? airWith(adventure.storm.push) : undefined;
+  }
+
+  /** The places on a round path that are right above the middle of a dream stone. */
+  private stonesBelow(curve: Curve): number[] {
+    return this.dreams.flatMap((number) => {
+      const { x, y, width } = this.terrain.ledges[number];
+      const spot = closestOn(curve, x + width / 2, y - STONE_BELOW / 2, STONE_BELOW);
+      return spot && spotOn(curve, spot.distance).y <= y ? [spot.distance] : [];
+    });
+  }
+
+  /** Reality View takes the dream stones away, and leaving it brings them back. */
+  showDreams(isShown: boolean): void {
+    const { goneLedges } = this.terrain;
+    for (const number of this.dreams) {
+      if (isShown) goneLedges.delete(number);
+      else goneLedges.add(number);
+    }
+  }
+
+  private glidesAt({ x, y }: Pick<Walker, 'x' | 'y'>): Move[] {
+    return this.rides.curves.flatMap((curve, path) => {
+      if (!closestOn(curve, x, y, SEES_LIGHT)) return [];
+      return this.exits[path].flatMap((to) => ([-1, 1] as const).map((direction) => ({ direction, glides: { path, to } })));
+    });
   }
 
   /** What the air does with somebody during this move. */
@@ -190,6 +238,7 @@ export class Land {
     if (this.terrain.sky) return TAKE_OFFS;
     if (this.floes.tideOf({ standingOn }) !== undefined) return [...MOVES, { direction: 1, rides: true }];
     const moves = this.stormyAir ? [...MOVES, ...STORM_JUMPS] : [...MOVES];
+    moves.push(...this.glidesAt({ x, y }));
     if (this.floes.isNear(x)) moves.push(...JUMPS_ONTO_FLOES);
     if (this.thinPlatform({ standingOn }) !== undefined) return [...moves, { direction: 1, falls: true }];
     const updraft = this.updrafts.find((it) => Math.abs(it.x - x) < it.width / 2 && it.top < y);
@@ -283,6 +332,7 @@ export function moverOn(land: Land, clumsy = false, onTheWay?: ExploreOptions['o
       land.floes.ride(walker);
       return [{ place, seconds: RIDE_SECONDS }];
     }
+    if (move.glides) return glide(land, move.direction, move.glides, walker, body, onTheWay);
     land.floes.show(land.tideFor(move, walker));
     const exposure: Step['exposure'] = [];
     const air = land.airFor(move);
@@ -309,6 +359,49 @@ export function moverOn(land: Land, clumsy = false, onTheWay?: ExploreOptions['o
     if (typeof thin === 'number') terrain.goneLedges.delete(thin);
     return hasEnded ? exposure : null;
   };
+}
+
+/** How far somebody on a path still has to go. On a round one, it only goes forward. */
+export function wayLeft({ isLoop, length }: Curve, distance: number, to: number): number {
+  return isLoop ? (((to - distance) % length) + length) % length : Math.abs(to - distance);
+}
+
+/** Close enough to get off. */
+export const IS_THERE = 8;
+
+function glide(
+  land: Land,
+  direction: -1 | 1,
+  { path, to }: NonNullable<Move['glides']>,
+  walker: Walker,
+  body: WalkerBody,
+  onTheWay?: ExploreOptions['onTheWay'],
+): Step['exposure'] | null {
+  const { rides, terrain, planet } = land;
+  const curve = rides.curves[path];
+  let seconds = 0;
+  const tick = (way: -1 | 0 | 1, isHonest: boolean): void => {
+    rides.step(walker, { direction: way, jump: false, holdsJump: false }, body, terrain, TICK, isHonest);
+    onTheWay?.(walker.x, walker.y);
+    seconds += TICK;
+  };
+  const during = (most: number, goesOn: () => boolean, way: () => -1 | 0 | 1, isHonest: boolean): void => {
+    for (let t = 0; t < most && goesOn(); t += TICK) tick(way(), isHonest);
+  };
+  rides.letGo();
+  land.showDreams(false);
+  during(GLIDE_SECONDS_AT_MOST.on, () => !rides.isRiding, () => direction, true);
+  const isRight = rides.place?.curve === curve;
+  const left = (): number => (rides.place ? wayLeft(curve, rides.place.distance, to) : 0);
+  if (isRight) {
+    const along = (): -1 | 0 | 1 => (curve.isLoop ? 0 : to === 0 ? -1 : 1);
+    during(GLIDE_SECONDS_AT_MOST.along, () => rides.isRiding && left() > IS_THERE, along, true);
+  }
+  rides.letGo();
+  land.showDreams(true);
+  if (!isRight) return null;
+  during(GLIDE_SECONDS_AT_MOST.off, () => walker.standingOn === null || walker.vx !== 0, () => 0, false);
+  return walker.standingOn === null ? null : [{ place: placeAt(planet.layout, walker.x, walker.y), seconds }];
 }
 
 /** The robot always jumps as high as it can. Under water, the same key swims up. */

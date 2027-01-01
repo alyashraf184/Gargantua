@@ -15,6 +15,7 @@ import { FixedClock } from '../logic/fixedClock';
 import { gearOf } from '../logic/adventure/gear';
 import { closedWayAhead, flightPrompt, type PilotPractice } from '../logic/flight/flightPrompts';
 import { FlightRun, type FlightEvent, type FlightHarm, type FlightKeys } from '../logic/flight/flightRun';
+import { flightGoal, landingGoal } from '../logic/goal';
 import { needsPilot } from '../logic/flight/needsPilot';
 import {
   earnsFlightMedal,
@@ -26,12 +27,15 @@ import {
 } from '../logic/flight/saved';
 import { SoftStart } from '../logic/flight/softStart';
 import { FlightHud } from '../ui/flightHud';
+import { GoalBar } from '../ui/goalBar';
+import { isNewLesson, openLesson } from '../ui/lessonCard';
 import { openPauseMenu } from '../ui/pauseMenu';
 import type { MenuHandle } from '../ui/uiLayer';
 import { WorldLabels } from '../ui/worldLabels';
 import { BaseScene, SCENES } from './baseScene';
 import type { StarMapData } from './starMapScene';
 import type { SurfaceData } from './surfaceScene';
+import type { TravelData } from './travelScene';
 
 type Moment =
   | 'flying'
@@ -40,10 +44,15 @@ type Moment =
   /** The planet is right ahead. */
   | 'arrived';
 
+/** Compared with the usual speed. */
+const FEELS_FAST = 1.3;
+/** The picture comes first, and then the words. */
+const FIRST_LESSON_MS = 1100;
+
 /** The way from the star map to a planet, through everything that floats out there. */
 export class FlightScene extends BaseScene {
   /** Kept for as long as the game is open, so nothing is taught twice. */
-  private readonly practice: PilotPractice = { steered: false, usedPulse: false, usedReality: false };
+  private readonly practice: PilotPractice = { steered: false, sped: false, usedPulse: false, usedReality: false };
 
   private planet!: Planet;
   private plan!: FlightPlan;
@@ -53,6 +62,7 @@ export class FlightScene extends BaseScene {
   private picture!: FlightPicture;
   private sounds!: FlightSounds;
   private hud!: FlightHud;
+  private goal!: GoalBar;
   private tags!: FlightTags;
   private labels!: WorldLabels;
 
@@ -105,7 +115,9 @@ export class FlightScene extends BaseScene {
         ...(wasFlown(this.planet, save.steps) && { onSkip: () => this.skip() }),
       },
     );
-    this.labels = new WorldLabels(this.app, this.hud.boxes);
+    this.goal = new GoalBar(this.app.ui, 'flight');
+    this.goal.set(flightGoal(this.planet, save.steps));
+    this.labels = new WorldLabels(this.app, [...this.hud.boxes, this.goal]);
     this.showShards();
 
     const pauseWhenAway = (): void => {
@@ -119,11 +131,26 @@ export class FlightScene extends BaseScene {
       audio.setRealityView(false);
       this.closeCard();
       this.labels.destroy();
+      this.goal.destroy();
       this.hud.destroy();
     });
     this.reveal();
     // Somebody may have gone to another window while the rocks were being painted.
     if (!document.hasFocus()) pauseWhenAway();
+    if (isNewLesson(this.app, 'flight')) this.time.delayedCall(FIRST_LESSON_MS, () => this.explain());
+  }
+
+  /** The very first flight. Nothing moves until you know how to steer. */
+  private explain(): void {
+    if (this.pauseMenu?.isOpen || this.card || this.app.curtain.isBusy) return;
+    const { x, y } = this.picture.ship;
+    this.sounds.rest(this.run);
+    this.app.keys.releaseAll();
+    this.scene.pause();
+    this.pauseMenu = openLesson(this.app, 'flight', { x, y, radius: 80 }, undefined, () => {
+      this.softStart.begin();
+      this.scene.resume();
+    });
   }
 
   override update(_time: number, delta: number): void {
@@ -146,6 +173,7 @@ export class FlightScene extends BaseScene {
     for (let ticks = clock.advance(seconds); ticks > 0; ticks--) run.tick(this.wishes(), clock.tick);
     // A rock can push the ship, too. That does not count.
     practice.steered ||= this.wantsUpOrDown && Math.abs(run.ship.vy) > FLIGHT.steerSpeed / 2;
+    practice.sped ||= run.speed > run.course.speed * FEELS_FAST;
     for (const event of run.takeEvents()) this.react(event);
     if (this.moment === 'flying') this.sounds.fly(seconds, run);
   }
@@ -170,9 +198,11 @@ export class FlightScene extends BaseScene {
     this.sounds.hear(event, this.run.course.beacons.length);
     switch (event.kind) {
       case 'hurt':
+        this.app.pad.rumble(0.9, 0.24);
         this.hits++;
         break;
       case 'down':
+        this.app.pad.rumble(1, 0.5);
         this.hits++;
         this.crash(event.by);
         break;
@@ -211,7 +241,7 @@ export class FlightScene extends BaseScene {
     const canRead = moment === 'flying' && !isListening;
     hud.setPrompt(canRead ? flightPrompt(run, this.practice, stage.isRealityOn) : null);
     const isHonest = stage.isRealityOn && stage.realityAmount > 0.5;
-    this.labels.update(isHonest ? this.tags.labels(run, picture) : []);
+    this.labels.update(isHonest ? this.tags.labels(run, picture) : [], picture.ship, seconds);
   }
 
   private showShards(): void {
@@ -282,7 +312,7 @@ export class FlightScene extends BaseScene {
   /** It knows a long way around. Nobody has to fly the same way again after that. */
   private callAutopilot(): void {
     this.app.save.finishStep(flightId(this.planet.id));
-    this.goTo(SCENES.travel, { planetId: this.planet.id });
+    this.goTo(SCENES.travel, { planetId: this.planet.id, isShort: true } satisfies TravelData);
   }
 
   /* ---------- arriving ---------- */
@@ -297,6 +327,7 @@ export class FlightScene extends BaseScene {
     const hasMedal = earnsFlightMedal(this.hits, shardsTaken.size);
     if (hasMedal) save.finishStep(flightMedalId(this.planet.id));
     this.hud.setQuiet(true);
+    this.goal.set({ ...landingGoal(this.planet, save.steps), isSoft: true });
     const words = {
       planetName: this.planet.name,
       praise: praiseFor(this.hits),
@@ -312,7 +343,9 @@ export class FlightScene extends BaseScene {
   }
 
   private land(): void {
-    this.goTo(SCENES.landing, { planetId: this.planet.id });
+    // The picture closes around the small ship in front of the planet, if it is there already.
+    const around = this.moment === 'arrived' ? { ...this.picture.ship } : undefined;
+    this.goTo(SCENES.landing, { planetId: this.planet.id }, around);
   }
 
   /** Somebody who has flown here before may go straight to the landing. */
@@ -349,7 +382,7 @@ export class FlightScene extends BaseScene {
       onResume: () => {
         // Somebody who switches on the autopilot or calm mode does not want to steer any more.
         const { id } = this.planet;
-        if (!needsPilot(id, settings.values)) this.goTo(SCENES.travel, { planetId: id });
+        if (!needsPilot(id, settings.values)) this.goTo(SCENES.travel, { planetId: id, isShort: true } satisfies TravelData);
         else {
           this.softStart.begin();
           this.scene.resume();

@@ -4,6 +4,7 @@ import { el } from '../../ui/dom';
 import type { MenuHandle, MenuOptions } from '../../ui/uiLayer';
 import type { ApproachView } from './approachView';
 import type { Director } from './director';
+import type { HerShip } from './herShip';
 import type { ShipFromBehind } from './shipFromBehind';
 
 /** What all parts of the ending share. */
@@ -12,6 +13,7 @@ export interface Stage {
   readonly app: Services;
   readonly view: ApproachView;
   readonly ship: ShipFromBehind;
+  readonly her: HerShip;
   readonly director: Director;
   /** True with reduced motion: slow fades instead of movement. It can change any time. */
   readonly isStill: boolean;

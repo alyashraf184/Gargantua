@@ -1,0 +1,15 @@
+.rest-hint {
+  position: absolute;
+  right: 0;
+  bottom: 30px;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  width: fit-content;
+  margin-inline: auto;
+  font-size: 0.9em;
+  text-shadow: 0 0 5px rgba(10, 6, 20, 1), 0 0 12px rgba(10, 6, 20, 0.9);
+  opacity: 0.8;
+  animation: fade 1.6s 2.5s ease backwards;
+}

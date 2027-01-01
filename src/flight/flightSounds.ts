@@ -5,7 +5,7 @@ import { flightMood } from '../logic/flight/flightMood';
 import type { FlightEvent, FlightRun } from '../logic/flight/flightRun';
 
 /** The engine hums, and a bit more when you push forward. It must never cover the music. */
-const ENGINE = { hum: 0.16, push: 0.16, steps: 25 };
+const ENGINE = { hum: 0.16, push: 0.16, most: 0.42, steps: 25 };
 
 /** Every gate sounds a step higher than the one before, up to the top after this many. */
 const GATE_STEPS = 7;
@@ -28,7 +28,7 @@ export class FlightSounds {
     this.row.step(seconds);
     this.audio.setMood(flightMood(run));
     const push = Math.max(0, ship.vx / FLIGHT.steerSpeed);
-    const level = (ENGINE.hum + ENGINE.push * push) * (speed / course.speed);
+    const level = Math.min(ENGINE.most, (ENGINE.hum + ENGINE.push * push) * (speed / course.speed));
     this.audio.setLoop('thruster', Math.round(level * ENGINE.steps) / ENGINE.steps);
   }
 

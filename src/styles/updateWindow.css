@@ -1,0 +1,21 @@
+/* How much of the new version is there. */
+.update__bar {
+  height: 6px;
+  margin: 0.6em 0 0.4em;
+  border-radius: 999px;
+  background: rgba(248, 241, 231, 0.12);
+  overflow: hidden;
+}
+
+.update__bar[hidden] {
+  display: none;
+}
+
+.update__fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #e8734a, #ffc187);
+  scale: 0 1;
+  transform-origin: left;
+  transition: scale 0.25s ease;
+}

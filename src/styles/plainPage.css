@@ -24,3 +24,35 @@
   /* Lines of about the same length, without a lonely word at the end. */
   text-wrap: balance;
 }
+
+/* It lies on top of everything, also on top of the black sheet between two scenes. */
+.plain-page--crash {
+  z-index: 10;
+}
+
+.plain-page__buttons {
+  display: flex;
+  gap: 0.8em;
+}
+
+.plain-page__details {
+  max-width: min(60em, 90vw);
+  color: var(--ink-soft);
+  font-size: 0.82em;
+}
+
+.plain-page__details summary {
+  cursor: var(--press);
+}
+
+.plain-page__details pre {
+  max-height: 30vh;
+  margin: 0.8em 0 0;
+  padding: 1em 1.2em;
+  overflow: auto;
+  border: 1px solid var(--line-soft);
+  border-radius: 10px;
+  background: rgba(248, 241, 231, 0.05);
+  text-align: left;
+  user-select: text;
+}

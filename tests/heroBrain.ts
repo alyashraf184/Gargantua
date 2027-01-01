@@ -12,7 +12,7 @@ import { isInside } from '../src/logic/adventure/shadows';
 import { placeAt } from '../src/logic/comfort';
 import { stepWalker, type Walker, type WalkerBody } from '../src/logic/walker';
 import {
-  inAir, inputFor, isCloseTo, keyOf, keysFor, keysToward, type Land, type Move, type Spot,
+  inAir, inputFor, IS_THERE, isCloseTo, keyOf, keysFor, keysToward, wayLeft, type Land, type Move, type Spot,
 } from './explorer';
 import { HeroFight } from './heroFight';
 import { bodyFor, TICK } from './helpers';
@@ -35,7 +35,7 @@ const MANY_PLANS = 400;
 const TOO_OFTEN = 5;
 /** What a creature does right before it hurts. */
 const THREATS: ReadonlySet<string> = new Set([
-  'warning', 'aiming', 'diving', 'sliding', 'rolling', 'lunging', 'rising', 'sinking',
+  'toddling', 'swelling', 'warning', 'aiming', 'diving', 'sliding', 'rolling', 'lunging', 'rising', 'sinking',
 ]);
 /** It keeps this many seconds of air in its tank, just to be sure. */
 const SPARE_AIR = 4;
@@ -139,6 +139,8 @@ export class HeroBrain {
     for (let step = mission.step; step; step = mission.step) {
       // Even if everything goes wrong, time goes on.
       yield* this.press(0);
+      // While Lima talks, there is nothing to do but listen.
+      if (mission.isListening) continue;
       const before = mission.done;
       if (step.do === 'use') {
         const { x } = step.at;
@@ -155,21 +157,56 @@ export class HeroBrain {
         yield* this.calmGuardian(this.run.guardian);
         continue;
       }
-      const goal = mission.goalFrom(this.walker.x) ?? 0;
+      // Things that move come back to their own spot again and again. So that is where it waits.
+      const wanted = mission.wanted.sort((a, b) => this.wayTo(a.spot) - this.wayTo(b.spot))[0];
       const { size } = mission.collected;
-      const spot = step.do === 'collect' ? step.spots.find(({ x }) => x === goal) : step;
-      const y = spot?.y ?? terrain.groundY(goal);
-      yield* this.goWhere(
-        (it) => Math.abs(it.x - goal) < 24 && Math.abs(it.y - y) < 20,
-        () => mission.done !== before || mission.collected.size !== size,
-      );
+      const spot = wanted?.spot ?? (step.do === 'reach' ? step : { x: 0 });
+      const y = heightOf(spot, terrain);
+      const isDone = (): boolean => mission.done !== before || mission.collected.size !== size;
+      yield* this.goWhere((it) => Math.abs(it.x - spot.x) < 24 && Math.abs(it.y - y) < 20, isDone);
+      if (wanted && !isDone()) yield* this.take(wanted.index, isDone);
+    }
+  }
+
+  private wayTo({ x }: { x: number }): number {
+    return Math.abs(x - this.walker.x);
+  }
+
+  /** It has reached the place. On most planets, there is one more thing to do. */
+  private *take(index: number, isDone: () => boolean): Play {
+    const { mission } = this.run;
+    const { way } = mission;
+    this.isShaken = false;
+    for (let left = PATIENCE; left > 0 && !isDone() && !this.isShaken; ) {
+      if (way?.is === 'turned') {
+        left -= yield* this.press(0, { holdsScan: true });
+      } else if (way?.is === 'folded') {
+        left -= yield* this.press(0, { pulse: this.run.vitals.energy >= ENERGY.pulse && this.run.sincePulse > REACTION * 2 });
+      } else if (way?.is === 'hanging') {
+        const jump = this.walker.standingOn !== null;
+        left -= yield* this.press(0, { jump, swims: -1 });
+      } else if (way?.is === 'circling') {
+        const { x, y } = mission.placeOf(index);
+        const { direction, swims = 0 } = keysToward(this.walker, x, y);
+        left -= yield* this.press(direction, { swims, jump: this.walker.standingOn !== null && swims === -1 });
+      } else {
+        left -= yield* this.press(0);
+      }
     }
   }
 
   /** Goes to a target and holds the scan key until something happens. */
   *scan(target: ScanTarget): Play {
     const y = target.y ?? this.land.terrain.groundY(target.x);
-    yield* this.goWhere((it) => Math.abs(it.x - target.x) < 40 && Math.abs(it.y - y) < 40);
+    const isThere = (it: Spot): boolean => Math.abs(it.x - target.x) < 40 && Math.abs(it.y - y) < 40;
+    yield* this.goWhere(isThere);
+    // A rock is about to fall right here? One step aside, wait for it, and then back again.
+    while (this.isUnderRock()) {
+      for (let left = 2; left > 0 && this.isUnderRock(); ) left -= yield* this.press(0);
+      this.isShaken = false;
+      // It waits in front of the mark until the rock is down.
+      yield* this.goWhere(isThere);
+    }
     this.isShaken = false;
     while (!this.isShaken) yield* this.press(0, { holdsScan: true });
   }
@@ -432,6 +469,10 @@ export class HeroBrain {
    * the real one looks the same. People do that without thinking.
    */
   private *do(move: Move): Play {
+    if (move.glides) {
+      yield* this.glide(move.direction, move.glides);
+      return;
+    }
     if (move.falls) {
       yield* this.wait(() => this.walker.standingOn !== null);
       return;
@@ -465,6 +506,22 @@ export class HeroBrain {
       hasJumped ||= jump;
       t += yield* this.press(isOff ? (ahead > 0 ? -1 : 1) : wish.direction, { jump });
     }
+  }
+
+  /** Switches to Reality View, lets a golden path carry it, and switches back at the right place. */
+  private *glide(direction: Direction, { path, to }: NonNullable<Move['glides']>): Play {
+    const { rides } = this.run;
+    const curve = rides.curves[path];
+    for (let left = 2; left > 0 && !rides.isRiding && !this.isShaken; ) {
+      left -= yield* this.press(direction, { isHonest: true });
+    }
+    const along: Direction = curve.isLoop ? 0 : to === 0 ? -1 : 1;
+    for (let left = 40; left > 0 && !this.isShaken; ) {
+      const { place } = rides;
+      if (!place || wayLeft(curve, place.distance, to) < IS_THERE) break;
+      left -= yield* this.press(along, { isHonest: true });
+    }
+    yield* this.wait(() => this.walker.standingOn === null, 3);
   }
 
   private imagine(move: Move): Wish[] {
@@ -568,6 +625,10 @@ export class HeroBrain {
     return rock.x > x ? -1 : 1;
   }
 
+  private isUnderRock(): boolean {
+    return this.wayOutOfTheMark !== 0;
+  }
+
   /** Waits in front of a mark on the ground instead of walking into it. */
   private isRockAhead(direction: Direction): boolean {
     if (!this.isCareful) return false;
@@ -606,7 +667,7 @@ export class HeroBrain {
   /** One moment of the game. @returns how long it was */
   private *press(
     wanted: Direction,
-    { jump = false, holdsScan = false, pulse = false, swims = 0 as Direction } = {},
+    { jump = false, holdsScan = false, pulse = false, swims = 0 as Direction, isHonest = false } = {},
     /** True if somebody has already looked out for everything. */
     hasLooked = false,
   ): Play<number> {
@@ -621,7 +682,7 @@ export class HeroBrain {
       jump: jump || (dodge === -1 && this.walker.standingOn !== null),
       holdsScan,
       swims: dodge || swims,
-      isHonest: this.isAtPhantomWall(direction),
+      isHonest: isHonest || this.isAtPhantomWall(direction),
       pulse: pulse || (this.isCareful && this.wantsPulse()),
     };
     const { hearts } = this.run.vitals;

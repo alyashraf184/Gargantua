@@ -48,6 +48,10 @@ export const SOURCES: Readonly<Record<string, Source>> = {
     name: 'Vida and others (2017), The Astrophysical Journal',
     url: 'https://arxiv.org/abs/1703.10130',
   },
+  davenport2014: {
+    name: 'Davenport and others (2014), The Astrophysical Journal: the shape of flares',
+    url: 'https://arxiv.org/abs/1411.3723',
+  },
   sergeev2022: {
     name: 'Sergeev and others (2022), The Planetary Science Journal',
     url: 'https://arxiv.org/abs/2207.12342',

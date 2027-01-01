@@ -1,0 +1,51 @@
+/* How it began: a few words below the picture. Everything else is painted. */
+.opening {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  cursor: var(--press);
+}
+
+.opening__words {
+  position: absolute;
+  bottom: 62px;
+  left: 50%;
+  width: 760px;
+  font-family: var(--serif);
+  font-size: 1.62em;
+  line-height: 1.35;
+  text-align: center;
+  text-shadow: 0 0 5px var(--night), 0 0 16px var(--night), 0 0 30px var(--night);
+  text-wrap: balance;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 0.7s ease;
+}
+
+.opening__words--on {
+  opacity: 1;
+}
+
+.opening__hint {
+  position: absolute;
+  right: 24px;
+  bottom: 18px;
+  color: var(--ink-soft);
+  font-size: 0.8em;
+}
+
+/* The big letters are part of the picture. This word is only for screen readers. */
+.opening__title {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Nothing else is on the screen when the game says its name. */
+.opening--title .opening__hint {
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}

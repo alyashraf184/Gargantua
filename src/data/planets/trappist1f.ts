@@ -81,6 +81,7 @@ export const trappist1f: Planet = {
     ],
   },
   thoughts: [
+    { from: 1205, to: 1385, text: 'All these candles. Did anybody sing for her?' },
     { from: 1500, to: 1750, below: 900, text: 'It is so quiet. I can hear my own bubbles.' },
     { from: 2000, to: 2400, above: 810, text: 'An ocean with a lid, like soup.' },
     { from: 3250, to: 3600, below: 1500, text: 'Down here, up is just an idea.' },
@@ -172,7 +173,7 @@ export const trappist1f: Planet = {
     'Nobody knows yet if there is any water or air here. The Webb telescope watched the planet cross its star five times, and that only ruled out one kind of air: a thick cover of hydrogen.',
   ],
   artNotes: [
-    'Nobody has seen the ground here. The landscape and its singing stones are our invention.',
+    'Nobody has seen the ground here. The landscape, its singing stones and all of its animals are our invention.',
     'We made the ice and the ocean a lot thinner, so that you can swim to the bottom in a few seconds.',
     'We drew the star larger than life. In the real sky it would look about three times as wide as our Sun does from Earth.',
   ],

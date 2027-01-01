@@ -6,9 +6,10 @@ import type { Ledge, Planet, Tag } from '../data/types';
 import type { AdventureRun } from '../logic/adventure/adventureRun';
 import type { Terrain } from '../logic/terrain';
 import type { WorldLabel } from '../ui/worldLabels';
+import { canSee, onScreen } from '../view';
 
 const CREATURES: Readonly<Record<CreatureKind, string>> = {
-  crawler: 'Dust crawler',
+  wishling: 'Wishling',
   moth: 'Lamp moth',
   skater: 'Curling skater',
   leaper: 'Lava leaper',
@@ -59,14 +60,16 @@ export function nameTags(
   run: AdventureRun,
   { layout, terrain: kind, targets }: Planet,
   terrain: Terrain,
-  { scrollX, scrollY }: Moment,
+  moment: Moment,
 ): WorldLabel[] {
+  const { scrollX, scrollY, back } = moment;
   const labels: WorldLabel[] = [];
   const add = (id: string, text: string, x: number, y: number, details: Details = {}): void => {
     const { tag = 'imagined', width = 0, height = USUAL_HEIGHT } = details;
-    const isBeside = x + width / 2 < scrollX || x - width / 2 > scrollX + VIEW.width;
-    const isAboveOrBelow = y + height < scrollY || y > scrollY + VIEW.height;
-    if (!isBeside && !isAboveOrBelow) labels.push({ id, text, tag, x: x - scrollX, y: y - scrollY });
+    const spot = onScreen(moment, x, y);
+    const isBelow = spot.y > VIEW.height;
+    const isAbove = spot.y + height / (1 + back) < 0;
+    if (canSee(moment, x, width / 2) && !isAbove && !isBelow) labels.push({ id, text, tag, ...spot });
   };
   const { adventure, creatures, guardian } = run;
 

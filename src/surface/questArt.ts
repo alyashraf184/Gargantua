@@ -1,6 +1,6 @@
 import { BrittleArt } from '../art/adventure/brittleArt';
+import { CaughtLights } from '../art/adventure/caughtLights';
 import { ChaseArt, type ChaseLook } from '../art/adventure/chaseArt';
-import { CrawlerArt } from '../art/adventure/crawlerArt';
 import { EelArt } from '../art/adventure/eelArt';
 import { FlareArt } from '../art/adventure/flareArt';
 import { GeyserArt } from '../art/adventure/geyserArt';
@@ -11,6 +11,7 @@ import { LanternArt } from '../art/adventure/lanternArt';
 import { LavaArt } from '../art/adventure/lavaArt';
 import { LeaperArt } from '../art/adventure/leaperArt';
 import { BRITTLE_LOOKS, CREATURE_LOOKS, ICE_GEYSER, LEAPER_LOOKS } from '../art/adventure/looks';
+import { MeteorArt } from '../art/adventure/meteorArt';
 import { MissionArt } from '../art/adventure/missionArt';
 import { MothArt } from '../art/adventure/mothArt';
 import { ParasolArt } from '../art/adventure/parasolArt';
@@ -23,13 +24,15 @@ import { SkyfallArt } from '../art/adventure/skyfallArt';
 import { StormArt } from '../art/adventure/stormArt';
 import { StreamArt } from '../art/adventure/streamArt';
 import { TumblerArt } from '../art/adventure/tumblerArt';
+import { SeedRideArt } from '../art/adventure/seedRideArt';
 import { WindArt } from '../art/adventure/windArt';
+import { WishlingArt } from '../art/adventure/wishlingArt';
+import { ShardBeams } from '../art/grandSky/shardBeams';
 import { DEPTH, glowDepth, type ArtKit, type Living, type Moment, type ScreenSpot, type WorldArt } from '../art/kit';
 import { Sparkles } from '../art/sparkles';
 import { SHARDS, UPDRAFT } from '../config/adventureTuning';
 import type { Adventure, ChasePlan } from '../data/adventure';
 import type { AdventureRun } from '../logic/adventure/adventureRun';
-import { Crawler } from '../logic/adventure/crawler';
 import type { Creature } from '../logic/adventure/creature';
 import { Eel } from '../logic/adventure/eel';
 import { Lantern } from '../logic/adventure/lantern';
@@ -40,6 +43,7 @@ import type { Stage } from '../logic/adventure/rhythm';
 import { Parasol } from '../logic/adventure/parasol';
 import { Skater } from '../logic/adventure/skater';
 import { Tumbler } from '../logic/adventure/tumbler';
+import { Wishling } from '../logic/adventure/wishling';
 
 /** What the walls that come after you are made of. */
 const CHASE_LOOKS: Readonly<Record<ChasePlan['with'], ChaseLook>> = {
@@ -98,8 +102,13 @@ export class QuestArt {
       this.brittle,
       new GeyserArt(kit, run.geysers, ICE_GEYSER),
       ...run.creatures.map((creature) => this.paintCreature(creature, run)),
+      new SeedRideArt(kit, run.toys, look),
     ];
     if (this.guardian) parts.push(this.guardian);
+    if (kit.planet.grandSky) {
+      parts.push(new MeteorArt(kit, run.meteors), new CaughtLights(kit, run.meteors));
+      parts.push(new ShardBeams(kit, places, (index) => run.taken.has(index)));
+    }
     if (adventure.updrafts) {
       const { speed } = UPDRAFT;
       const rising = adventure.updrafts.map((it) => ({
@@ -145,8 +154,9 @@ export class QuestArt {
     const { puffs } = this.world;
     const look = CREATURE_LOOKS[kit.planet.terrain];
     const isDangerNear = (): boolean => run.flares !== undefined && run.flares.stage !== 'quiet';
-    if (creature instanceof Crawler) return new CrawlerArt(kit, creature, look, puffs);
-    if (creature instanceof Moth) return new MothArt(kit, creature, look);
+    const invites = (): boolean => run.toys.invites(creature);
+    if (creature instanceof Wishling) return new WishlingArt(kit, creature, look, invites);
+    if (creature instanceof Moth) return new MothArt(kit, creature, look, invites);
     if (creature instanceof Skater) return new SkaterArt(kit, creature, look, puffs);
     if (creature instanceof Leaper) return new LeaperArt(kit, creature, LEAPER_LOOKS[kit.planet.terrain] ?? look);
     if (creature instanceof Tumbler) return new TumblerArt(kit, creature, look, puffs);

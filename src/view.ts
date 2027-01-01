@@ -30,3 +30,41 @@ export function aim(camera: Phaser.Cameras.Scene2D.Camera, x: number, y: number,
   const spot = total === 1 ? 0 : (0.5 * (zoom - 1)) / (total - 1);
   camera.setOrigin(spot).setZoom(total).setScroll(x, y);
 }
+
+/** What the player can see of the world right now. */
+export interface Viewpoint {
+  /** Top left corner of the usual view. */
+  scrollX: number;
+  scrollY: number;
+  /** How far the view has stepped back. 0 is the usual view, and with 0.3 it shows 30% more. */
+  back?: number;
+}
+
+/**
+ * Points a camera at the same middle as `aim`, but it works from any distance.
+ *
+ * @param zoom below 1 is farther away
+ */
+export function aimFromAfar(camera: Phaser.Cameras.Scene2D.Camera, x: number, y: number, zoom: number): void {
+  // So much more than usual fits into the picture on every side.
+  const more = (1 / zoom - 1) / 2;
+  camera
+    .setOrigin(0)
+    .setZoom(sharpnessOf(camera.scene) * zoom)
+    .setScroll(x - VIEW.width * more, y - VIEW.height * more);
+}
+
+/** Where something in the world is on the screen. */
+export function onScreen({ scrollX, scrollY, back = 0 }: Viewpoint, x: number, y: number): { x: number; y: number } {
+  const middle = { x: VIEW.width / 2, y: VIEW.height / 2 };
+  return {
+    x: middle.x + (x - scrollX - middle.x) / (1 + back),
+    y: middle.y + (y - scrollY - middle.y) / (1 + back),
+  };
+}
+
+/** @param room for something that reaches this far to both sides */
+export function canSee({ scrollX, back = 0 }: Pick<Viewpoint, 'scrollX' | 'back'>, x: number, room: number): boolean {
+  const reach = room + (VIEW.width / 2) * back;
+  return x > scrollX - reach && x < scrollX + VIEW.width + reach;
+}

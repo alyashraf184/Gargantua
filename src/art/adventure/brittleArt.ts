@@ -1,5 +1,6 @@
 import { BRITTLE } from '../../config/adventureTuning';
 import type { Brittle, Slab } from '../../logic/adventure/brittle';
+import { canSee } from '../../view';
 import type { Point } from '../field';
 import { DEPTH, type ArtKit, type Living, type Moment } from '../kit';
 import type { Puffs } from '../puffs';
@@ -41,11 +42,12 @@ export class BrittleArt implements Living {
     this.drawn = brittle.slabs.map((slab) => ({ slab, ...addSlab(kit, slab, look, random) }));
   }
 
-  update({ time, scrollX }: Moment): void {
+  update(moment: Moment): void {
+    const { time } = moment;
     for (const { slab, whole, cracks } of this.drawn) {
       const { x, y, width } = slab.ledge;
       const middle = x + width / 2;
-      if (middle < scrollX - 200 || middle > scrollX + 1480) {
+      if (!canSee(moment, middle, 200)) {
         whole.hide();
         cracks.hide();
         continue;

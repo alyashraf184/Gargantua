@@ -5,7 +5,6 @@ import type { Point } from '../field';
 import { createGlow } from '../glow';
 import { DEPTH, type ArtKit, type Moment } from '../kit';
 import { polygon } from '../props';
-import { BELOW_THE_GROUND } from './crawlerArt';
 import { Figure } from './figure';
 import type { GuardianBody } from './guardianArt';
 import type { CreatureLook } from './looks';
@@ -25,6 +24,8 @@ const FACES: Readonly<Partial<Record<GuardianMood, Face>>> = {
   bursting: 'roaring',
 };
 
+/** It is drawn behind the ground, so the ground hides what is still below. */
+const BELOW_THE_GROUND = DEPTH.behindLand + 8;
 /** How far it stands up out of the ground, compared with its usual height. */
 const RISES: Readonly<Partial<Record<GuardianMood, number>>> = {
   asleep: 0.3,

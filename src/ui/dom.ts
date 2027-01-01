@@ -1,10 +1,13 @@
+import { nameForPad } from './padCaps';
+import type { Attributes } from './svg';
+
 /** Things that can be put inside an element. Empty values are skipped. */
 export type Child = Node | string | null | undefined | false;
 
 interface ElementOptions {
   className?: string;
   text?: string;
-  attributes?: Record<string, string>;
+  attributes?: Attributes<string>;
   onClick?: () => void;
 }
 
@@ -33,11 +36,19 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   for (const [name, value] of Object.entries(options.attributes ?? {})) {
     element.setAttribute(name, value);
   }
+  if (tag === 'kbd' && options.text !== undefined) nameForPad(element, options.text);
   if (options.onClick) element.addEventListener('click', options.onClick);
   for (const child of children) {
     if (child) element.append(typeof child === 'string' ? keepUnitsTogether(child) : child);
   }
   return element;
+}
+
+/** Where the mouse is inside of an element, in pixels of our own. The whole page is drawn bigger or smaller than it thinks. */
+export function placeIn(element: HTMLElement, { clientX, clientY }: MouseEvent): { x: number; y: number } {
+  const box = element.getBoundingClientRect();
+  const scale = box.width / element.offsetWidth || 1;
+  return { x: (clientX - box.left) / scale, y: (clientY - box.top) / scale };
 }
 
 /** A normal clickable button. */

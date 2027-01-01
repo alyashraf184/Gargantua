@@ -1,9 +1,14 @@
+import { METEORS } from '../../config/adventureTuning';
 import type { Adventure, MissionStep } from '../../data/adventure';
 import type { Planet } from '../../data/types';
 
 /** How the save file names everything that belongs to an adventure. */
 
 export const shardId = (planetId: string, index: number): string => `${planetId}/shard-${index + 1}`;
+/** The one shard that somebody wins with a long chain of bounces. It is a surprise, so no counter shows it. */
+export const chainShardId = (planetId: string): string => `${planetId}/shard-chain`;
+/** Shards that were caught while it rained stars. They are a surprise, too. */
+export const meteorShardId = (planetId: string, index: number): string => `${planetId}/shard-meteor-${index + 1}`;
 export const stepId = (planetId: string, index: number): string => `${planetId}/step-${index + 1}`;
 export const itemId = (planetId: string, step: number, index: number): string =>
   `${stepId(planetId, step)}/item-${index + 1}`;
@@ -18,6 +23,11 @@ export interface MissionProgress {
 /** Numbers of the shards that were already found. */
 export function shardsFound({ id }: Pick<Planet, 'id'>, { shards }: Adventure, saved: ReadonlySet<string>): number[] {
   return shards.map((_, index) => index).filter((index) => saved.has(shardId(id, index)));
+}
+
+/** How many shards somebody has caught out of the sky of this planet. */
+export function meteorShardsFound(planetId: string, saved: ReadonlySet<string>): number {
+  return Array.from({ length: METEORS.prizes }, (_, index) => meteorShardId(planetId, index)).filter((id) => saved.has(id)).length;
 }
 
 /** Two tabs can each find a part of the things. Together, that is a finished step. */

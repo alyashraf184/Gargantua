@@ -29,8 +29,8 @@ import { stoneId } from '../src/logic/stones';
 
 const TICK = 1 / FLIGHT.ticksPerSecond;
 const NO_KEYS: FlightKeys = { across: 0, upDown: 0, pulse: false, isHonest: false };
-const KNOWS_NOTHING: PilotPractice = { steered: false, usedPulse: false, usedReality: false };
-const KNOWS_ALL: PilotPractice = { steered: true, usedPulse: true, usedReality: true };
+const KNOWS_NOTHING: PilotPractice = { steered: false, sped: false, usedPulse: false, usedReality: false };
+const KNOWS_ALL: PilotPractice = { steered: true, sped: true, usedPulse: true, usedReality: true };
 
 function start(...parts: FlightPart[]) {
   const legs = [{ radio: 'One.', parts }, { radio: 'Two.', parts: [] }];
@@ -52,6 +52,14 @@ describe('hints during a flight', () => {
     const { run } = start();
     expect(flightPrompt(run, KNOWS_NOTHING, false)?.keys).toEqual(['W', 'A', 'S', 'D']);
     expect(flightPrompt(run, { ...KNOWS_NOTHING, steered: true }, false)).toBeNull();
+  });
+
+  it('say once how to fly faster, when there is room for it', () => {
+    const { run, goTo } = start({ kind: 'rocks', length: 4000, density: 0, sizes: ['small'] });
+    const practice = { ...KNOWS_NOTHING, steered: true };
+    goTo(2400);
+    expect(flightPrompt(run, practice, false)).toMatchObject({ keys: ['D'], text: expect.stringContaining('faster') });
+    expect(flightPrompt(run, { ...practice, sped: true }, false)).toBeNull();
   });
 
   it.each([

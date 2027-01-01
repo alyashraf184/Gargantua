@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { gameFile, HOME } from '../desktop/gameFiles';
+import { photoPath } from '../desktop/photos';
 
 /** A pretend program folder: the game inside, and a private file right next to it. */
 let base = '';
@@ -44,5 +45,25 @@ describe('the files of the desktop program', () => {
 
   it('only lets the game read, never write', async () => {
     expect((await ask(HOME, 'POST')).status).toBe(404);
+  });
+});
+
+describe('the photos of the desktop program', () => {
+  const photo = { url: 'blob:gargantua://game/1f0e', mime: 'image/png', name: 'gargantua-trappist-1e-2027-01-05-090307.png' };
+
+  it('go into a folder of their own', () => {
+    expect(photoPath('C:\\Pictures', photo)).toBe(path.join('C:\\Pictures', 'Gargantua', photo.name));
+  });
+
+  it.each([
+    ['something from the internet', { url: 'https://example.com/a.png' }],
+    ['a blob of another page', { url: 'blob:https://example.com/1f0e' }],
+    ['a program', { mime: 'application/octet-stream', name: 'gargantua-trappist-1e.exe' }],
+    ['a program that only calls itself a picture', { name: 'gargantua-trappist-1e.png.exe' }],
+    ['a name that leads to another folder', { name: '..\\..\\gargantua-a.png' }],
+    ['the same with the other slash', { name: '../gargantua-a.png' }],
+    ['a name that the game would never use', { name: 'holiday.png' }],
+  ])('are never %s', (_, strange) => {
+    expect(photoPath('C:\\Pictures', { ...photo, ...strange })).toBeUndefined();
   });
 });

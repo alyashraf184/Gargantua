@@ -31,14 +31,15 @@
   letter-spacing: 0.06em;
 }
 
-/* A soft shadow on the sky, so the words are readable in front of a bright star. */
+/* The words have to be readable in front of a bright star, too. */
 .planet-title::before {
   position: absolute;
   z-index: -1;
-  top: -50px;
-  width: 1000px;
-  height: 270px;
-  background: radial-gradient(closest-side, rgba(10, 6, 20, 0.62), rgba(10, 6, 20, 0.4) 50%, transparent);
+  top: -70px;
+  right: 0;
+  left: 0;
+  height: 310px;
+  background: var(--dusk);
   content: '';
 }
 

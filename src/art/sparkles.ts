@@ -3,6 +3,7 @@ import { makeCrystal, paintCrystal, type CrystalLook } from './crystal';
 import { createGlow } from './glow';
 import { DEPTH, glowDepth, type ArtKit, type Living, type Moment } from './kit';
 import { Random } from './random';
+import { keepBright } from './selfLit';
 
 /** The same turquoise as the shards that lie around everywhere. */
 const LOOK: CrystalLook = { deep: '#0f6d74', middle: '#38c9bd', bright: '#d6fff2', lightFrom: 'left' };
@@ -49,7 +50,7 @@ export class Sparkles implements Living {
     this.flash = stage.addPainted(createGlow(scene, GLOW).setVisible(false), glowDepth(kit, DEPTH.explorer - 1));
     this.sparks = Array.from({ length: MOST }, (_, i) => ({
       glow: stage.addPainted(createGlow(scene, GLOW).setVisible(false), DEPTH.air + 2),
-      crystal: stage.addPainted(scene.add.image(0, 0, shapes[i % SHAPES] ?? '').setVisible(false), DEPTH.air + 3),
+      crystal: keepBright(stage.addPainted(scene.add.image(0, 0, shapes[i % SHAPES] ?? '').setVisible(false), DEPTH.air + 3)),
       x: 0,
       y: 0,
       speedX: 0,

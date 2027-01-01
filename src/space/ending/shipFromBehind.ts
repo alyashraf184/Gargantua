@@ -1,9 +1,14 @@
 import type Phaser from 'phaser';
 import { VIEW } from '../../config/tuning';
+import { between } from '../../logic/ease';
 import type { Point } from '../../logic/lens';
 
 const KEY = 'space-ship-from-behind';
 const SIZE = 54;
+/** Where your ship is while nobody steers. */
+export const YOUR_HEIGHT = VIEW.height * 0.81;
+/** At the very end two ships fly away together, and get smaller. */
+const LEAVE = { to: { x: 400, y: 420 }, apart: 46, scale: 0.4 };
 
 /** The ship as you see it when it flies away from you: hull, fins, engine. */
 function draw(c: CanvasRenderingContext2D): void {
@@ -48,6 +53,7 @@ function draw(c: CanvasRenderingContext2D): void {
 
 export class ShipFromBehind {
   private readonly image: Phaser.GameObjects.Image;
+  private friend: Phaser.GameObjects.Image | undefined;
   private before: Point = { x: 0, y: 0 };
 
   constructor(private readonly scene: Phaser.Scene) {
@@ -70,11 +76,32 @@ export class ShipFromBehind {
     this.before = { ...offset };
     this.image.setPosition(
       VIEW.width / 2 + offset.x * 0.42 + sway * 3,
-      VIEW.height * 0.81 + offset.y * 0.3 + sway * 2,
+      YOUR_HEIGHT + offset.y * 0.3 + sway * 2,
     );
     // Lean into the turn, like a bird. The limit keeps it gentle.
     const lean = Math.max(-0.45, Math.min(0.45, turnSpeed / 420));
     this.image.rotation += (lean - this.image.rotation) * Math.min(1, seconds * 4);
+  }
+
+  /** Put the ship at a place and keep it straight. The x is measured from the middle. */
+  stand(x: number, y: number): void {
+    this.image.setPosition(VIEW.width / 2 + x, y).setRotation(0);
+  }
+
+  /** 0 hides it, for as long as you are not on board. */
+  show(light: number): void {
+    this.image.setAlpha(light);
+  }
+
+  /** A second ship flies next to this one. From 0, still here, to 1, far away. */
+  leaveTogether(share: number, light: number): void {
+    this.friend ??= this.scene.add.image(0, 0, KEY);
+    const size = SIZE * between(1, LEAVE.scale, share);
+    const apart = between(1, LEAVE.scale, share) * LEAVE.apart;
+    const x = between(VIEW.width / 2, LEAVE.to.x, share);
+    const y = between(YOUR_HEIGHT, LEAVE.to.y, share);
+    this.image.setPosition(x - apart, y).setDisplaySize(size, size);
+    this.friend.setPosition(x + apart, y).setDisplaySize(size, size).setAlpha(light);
   }
 
   dispose(): void {

@@ -1,6 +1,9 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, protocol, session, shell } from 'electron';
+import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { gameFile, HOME, SCHEME } from './gameFiles.js';
+import { photoPath } from './photos.js';
+import { offerUpdates } from './updater.js';
 
 /** The program around the game: one fullscreen window that shows nothing else. */
 
@@ -38,10 +41,11 @@ function start(): void {
   ipcMain.on('quit', ({ senderFrame }) => {
     if (senderFrame?.url === HOME) app.quit();
   });
+  offerUpdates(() => window);
   window = openWindow();
 }
 
-/** The game needs no internet, no camera and no other rights. So it gets none. */
+/** The game needs no internet, no camera and no other rights. So it gets none. Updates have their own line, see updater.ts. */
 function lockDown(): void {
   const { defaultSession } = session;
   defaultSession.setPermissionRequestHandler((_contents, _permission, answer) => answer(false));
@@ -49,11 +53,19 @@ function lockDown(): void {
   defaultSession.webRequest.onBeforeRequest(({ url }, answer) => {
     answer({ cancel: !OWN_ADDRESSES.some((address) => url.startsWith(address)) });
   });
+  // A photo goes straight into the Pictures folder, without a question in the middle of the game.
+  defaultSession.on('will-download', (event, item) => {
+    const download = { url: item.getURL(), mime: item.getMimeType(), name: item.getFilename() };
+    const place = photoPath(app.getPath('pictures'), download);
+    if (!place) return event.preventDefault();
+    mkdirSync(path.dirname(place), { recursive: true });
+    item.setSavePath(place);
+  });
 }
 
 function openWindow(): BrowserWindow {
   const game = new BrowserWindow({
-    title: 'Gargantua (Beta)',
+    title: 'Gargantua',
     // The size after F11. It starts in fullscreen.
     width: 1280,
     height: 720,
@@ -105,7 +117,7 @@ function openWindow(): BrowserWindow {
 async function offerRestart(game: BrowserWindow): Promise<void> {
   const { response } = await dialog.showMessageBox(game, {
     type: 'info',
-    title: 'Gargantua (Beta)',
+    title: 'Gargantua',
     message: 'The game stopped by accident.',
     detail: 'Your discoveries are saved.',
     buttons: ['Start again', 'Quit'],

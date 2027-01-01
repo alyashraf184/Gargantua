@@ -93,18 +93,11 @@ export function agateCorner(className = ''): SVGSVGElement {
     svg('path', {
       d: ring(16 + index * 7 + (index % 3) * 2.5, 1.9, index * 0.5, 0.25),
       class: `agate-corner__band agate-corner__band--${index % 3}`,
+      pathLength: 1,
       opacity: round((1 - index / 12) * 10) / 10,
     }),
   );
   return picture('0 0 100 100', `agate-corner ${className}`.trim(), ...lines);
-}
-
-/** A thin line with a small stone in the middle. */
-export function agateDivider(): HTMLElement {
-  const divider = document.createElement('div');
-  divider.className = 'agate-divider';
-  divider.append(agateSlice(STONE.plain, 4.2));
-  return divider;
 }
 
 /** A row of small stones, one per thing to find. The found ones are polished. */
@@ -116,7 +109,7 @@ export function pebbles(found: number, total: number): HTMLElement {
     const seed = 1.3 + i * 1.7;
     row.append(
       i < found
-        ? agateSlice(STONE.plain, seed, { className: 'pebble' })
+        ? agateSlice(STONE.plain, seed, { className: i === found - 1 ? 'pebble pebble--latest' : 'pebble' })
         : picture(
             '-50 -50 100 100',
             'pebble pebble--missing',

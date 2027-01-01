@@ -7,13 +7,14 @@ export const lp79118dAdventure: Adventure = {
     difficulty: 4,
   },
   mission: {
-    title: 'The big ear',
+    title: "Lima's big ear",
     steps: [
       {
         do: 'collect',
         look: 'horn',
         spots: [{ x: 1870, y: 400 }, { x: 3360 }, { x: 2650, y: 420 }],
-        text: 'Find the 3 listening horns',
+        way: { is: 'hidden', seenFrom: 150, heardFrom: 760 },
+        text: 'Find 3 buried horns by their sound',
         radio:
           'When the ground rumbles, find a roof!',
       },
@@ -27,7 +28,7 @@ export const lp79118dAdventure: Adventure = {
         do: 'use',
         look: 'seismograph',
         at: { x: 5690 },
-        seconds: 1.2,
+        seconds: 2.4,
         hint: 'Hold to put the horns on',
         text: 'Put the horns on the machine',
         radio: 'Now let us hear what this planet has to say.',
@@ -45,13 +46,12 @@ export const lp79118dAdventure: Adventure = {
     ],
     reward: 10,
     swift: 180,
-    thanks: 'From now on, we will hear it coming.',
   },
   shards: [
     // Up to the organ, and above the ship.
     { x: 120 }, { x: 385, y: 510 }, { x: 495, y: 480, isFlying: true }, { x: 700, y: 610 }, { x: 800, y: 540 },
     // The first chimney.
-    { x: 1320 }, { x: 1660, y: 520, isFlying: true }, { x: 1830, y: 400 }, { x: 1900 },
+    { x: 1414 }, { x: 1660, y: 520, isFlying: true }, { x: 1830, y: 400 }, { x: 1900 },
     // The block of stone, and the creeks.
     { x: 2180 }, { x: 2610 }, { x: 2560, y: 480 }, { x: 3110 }, { x: 3630 },
     // The hill and the flat land.
@@ -62,8 +62,8 @@ export const lp79118dAdventure: Adventure = {
   creatures: [
     { kind: 'leaper', pool: 0 },
     { kind: 'leaper', pool: 2 },
-    { kind: 'crawler', roams: { from: 1550, to: 1930 } },
-    { kind: 'crawler', roams: { from: 2110, to: 2340 } },
+    { kind: 'wishling', roams: { from: 1550, to: 1930 } },
+    { kind: 'wishling', roams: { from: 2110, to: 2340 } },
     { kind: 'moth', x: 1180, y: 480 },
     { kind: 'moth', x: 2300, y: 300 },
     { kind: 'moth', x: 3260, y: 470 },
@@ -113,7 +113,7 @@ export const lp79118dAdventure: Adventure = {
       sources: [],
     },
     {
-      name: 'Leapers, crawlers and moths',
+      name: 'Leapers, wishlings and moths',
       tag: 'imagined',
       text: 'We made up all of them. The leapers here like their lava with a bit of ash on top.',
       sources: [],

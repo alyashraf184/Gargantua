@@ -1,6 +1,7 @@
 import { systemOf } from '../../data/planets';
 import { shareCovered } from '../../logic/neighbors';
 import { DEPTH, type DrawTarget } from '../kit';
+import { paintNightSide } from '../nightSide';
 import { addLookout } from '../props';
 
 /** Who takes the bite. */
@@ -12,7 +13,6 @@ const BREAK_SECONDS = 14;
 const FAR = 1.75;
 /** It does not cross exactly in the middle. */
 const HIGH = -0.18;
-const SIZE = 160;
 
 /**
  * Another planet in front of the star, with its true size compared to it. We only
@@ -22,20 +22,7 @@ export const drawStarBite: DrawTarget = ({ kit, x, y, world }) => {
   addLookout(kit, x + 40, y, true);
   const { scene, stage, pictures, planet } = kit;
   const share = Math.sqrt(shareCovered(planet, systemOf(planet), NEIGHBOR));
-  const picture = pictures.paint(SIZE, SIZE, (context) => {
-    const middle = SIZE / 2;
-    const radius = middle - 2;
-    const shade = context.createRadialGradient(middle, middle, 0, middle, middle, radius);
-    shade.addColorStop(0, '#241a33');
-    shade.addColorStop(0.86, '#2a1c35');
-    // A thin line of starlight that comes around the edge.
-    shade.addColorStop(1, '#6b3a40');
-    context.fillStyle = shade;
-    context.beginPath();
-    context.arc(middle, middle, radius, 0, Math.PI * 2);
-    context.fill();
-  });
-  const disc = stage.addMeasured(scene.add.image(0, 0, picture).setScrollFactor(0), DEPTH.skyObjects + 1);
+  const disc = stage.addMeasured(scene.add.image(0, 0, paintNightSide(pictures)).setScrollFactor(0), DEPTH.skyObjects + 1);
 
   return {
     ring: () => {

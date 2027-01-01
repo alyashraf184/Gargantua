@@ -57,6 +57,27 @@ export const trappist1e: Planet = {
       { x: 5010, width: 92, height: 200, lean: 30 },
       { x: 6060, width: 80, height: 180, lean: -28 },
     ],
+    lightPaths: [
+      // It lifts you from the edge of the stepped hill to the highest dream stone.
+      { shape: 'orbit', name: 'This planet\'s orbit', sources: ['agol2021'], x: 1330, y: 300, width: 300, height: 300 },
+      // From the stepped hill over the dunes, to the lookout for the red star.
+      {
+        shape: 'flare', name: 'The light of a flare', sources: ['vida2017', 'davenport2014'],
+        x: 1376, y: 556, width: 1130, height: 214,
+      },
+      // High above the crystals, from one dream stone to the next.
+      {
+        shape: 'transit', name: 'The light of the star when e passes it', sources: ['agol2021'],
+        x: 5340, y: 563, width: 560, height: 120, needsDream: true,
+      },
+    ],
+  },
+  grandSky: {
+    // The stepped hill, the mound with the air sampler, and the bridge over the crystals.
+    vistas: [{ from: 860, to: 1330 }, { from: 3930, to: 4330 }, { from: 5330, to: 5760 }],
+    first: 20,
+    every: 42,
+    crossing: ['d', 'c', 'b'],
   },
   thoughts: [
     { from: 2600, to: 2900, text: 'My tea is still warm in there.' },
@@ -149,8 +170,10 @@ export const trappist1e: Planet = {
   ],
   notes: [],
   artNotes: [
-    'Nobody has seen the ground here. The landscape and its singing stones are our invention.',
+    'Nobody has seen the ground here. The landscape, its singing stones and all of its animals are our invention.',
     'We drew the star larger than life. In the real sky it would look about 4 times as wide as our Sun does from Earth.',
+    'The golden paths of Reality View are curves that were really measured: the orbit of this planet, a flare, and the light of the star while the planet passes it. We drew them very large. In real life, that dip takes away only about half a percent of the light. And of course, nobody can ride on them.',
+    'Other planets really move across this star. But that takes about half an hour, and they only take away a small part of the light. The dark sky, the glowing ring and the stars that fall are our invention.',
   ],
-  noteSources: ['nasaGreenhouse', 'agol2021', 'nasaSun'],
+  noteSources: ['nasaGreenhouse', 'agol2021', 'nasaSun', 'vida2017', 'davenport2014'],
 };

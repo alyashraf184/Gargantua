@@ -15,6 +15,13 @@ const NOTHING_YET: Practice = {
   rodeRisingAir: false,
   dived: false,
   leaped: false,
+  glided: false,
+  steppedIntoDream: false,
+  tookShard: false,
+  tookItem: false,
+  scanned: false,
+  hadTea: false,
+  floated: false,
 };
 const KNOWS_ALL: Practice = {
   walked: true,
@@ -26,6 +33,13 @@ const KNOWS_ALL: Practice = {
   rodeRisingAir: true,
   dived: true,
   leaped: true,
+  glided: true,
+  steppedIntoDream: true,
+  tookShard: true,
+  tookItem: true,
+  scanned: true,
+  hadTea: true,
+  floated: true,
 };
 
 function situation(changes: Partial<Situation> = {}): Situation {
@@ -156,6 +170,15 @@ describe('hints on the screen', () => {
   it('says what a machine needs', () => {
     const prompt = choosePrompt(situation({ nearby: 'machine', machineHint: 'Hold to repair' }), KNOWS_ALL);
     expect(prompt).toEqual({ keys: ['E'], text: 'Hold to repair' });
+  });
+
+  it('says what else helps with a thing to find, but only right next to it', () => {
+    const errand = { keys: ['F'], text: 'Send a pulse to unfold it' };
+    expect(choosePrompt(situation({ errand }), KNOWS_ALL)).toEqual(errand);
+    // It is why you came, so messages wait for it. But danger still comes first.
+    expect(chooseHint(situation({ errand }), KNOWS_ALL).kind).toBe('handy');
+    expect(keysFor({ errand, weather: 'heat' }, KNOWS_ALL)).toEqual([]);
+    expect(keysFor({ errand, nearby: 'machine', machineHint: 'Hold to repair' }, KNOWS_ALL)).toEqual(['E']);
   });
 
   it('points back to the ship when a planet is finished', () => {

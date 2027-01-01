@@ -2,6 +2,7 @@ import type Phaser from 'phaser';
 import { addTagged } from '../honest';
 import type { Tag } from '../../data/types';
 import type { PictureKit } from '../kit';
+import { keepBright } from '../selfLit';
 
 type Image = Phaser.GameObjects.Image;
 
@@ -17,6 +18,8 @@ export interface FigureLook {
   outline: Path2D;
   net?: Path2D;
   isHollow?: true;
+  /** It has a light of its own, so the night does not make it darker. */
+  isSelfLit?: true;
 }
 
 /** Where a figure is and how it is turned. */
@@ -41,6 +44,7 @@ export class Figure {
     const { width, height, pivot = { x: width / 2, y: height / 2 } } = look;
     this.images = addTagged(kit, { x: 0, y: 0, ...look, tag: look.tag ?? 'imagined' });
     for (const image of this.images) image.setOrigin(pivot.x / width, pivot.y / height);
+    if (look.isSelfLit) this.images.forEach(keepBright);
     this.hide();
   }
 

@@ -29,31 +29,31 @@ export const UPGRADES: readonly Upgrade[] = [
     id: 'jetpack',
     name: 'Jetpack',
     cost: 25,
-    text: 'Press jump again in the air, and hold it. Small flames, big smile.',
+    text: 'Press jump again in the air, and hold it.',
   },
   {
     id: 'heat-shield',
     name: 'Heat shield',
     cost: 30,
-    text: 'Keeps you cool for twice as long. Lava worlds are closed without it.',
+    text: 'Stay cool twice as long. Lava worlds need it.',
   },
   {
     id: 'air-tank',
     name: 'Bigger air tank',
     cost: 20,
-    text: 'More air for long dives, and more time to look at the fish that glow.',
+    text: 'More air for long dives.',
   },
   {
     id: 'strong-pulse',
     name: 'Stronger pulse',
     cost: 30,
-    text: 'It reaches farther, and creatures stay dizzy for longer.',
+    text: 'Reaches farther, and makes them dizzy for longer.',
   },
   {
     id: 'battery',
     name: 'Bigger battery',
     cost: 25,
-    text: 'Half as much energy on top, for pulses, flames and Reality View.',
+    text: 'Half as much energy on top.',
   },
   {
     id: 'extra-heart',
@@ -65,14 +65,14 @@ export const UPGRADES: readonly Upgrade[] = [
     id: 'another-heart',
     name: 'Another heart',
     cost: 30,
-    text: 'And one more. It is a very loving suit.',
+    text: 'And one more. A very loving suit.',
     after: 'extra-heart',
   },
   {
     id: 'ship-armor',
     name: 'Thicker hull',
     cost: 25,
-    text: 'Two more plates for the ship, against all the bumps on the way.',
+    text: 'Two more plates for your ship.',
   },
 ];
 

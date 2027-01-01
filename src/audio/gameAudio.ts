@@ -4,7 +4,7 @@ import type { Planet } from '../data/types';
 export type Ground = Planet['terrain'];
 
 /** Music and background sound of a place. They change with a slow crossfade. */
-export type Ambience = Ground | 'title' | 'space' | 'flight' | 'ending' | 'finale' | 'silence';
+export type Ambience = Ground | 'title' | 'space' | 'flight' | 'ending' | 'reunion' | 'finale' | 'silence';
 
 /** Short sounds that belong to danger, missions and treasure. */
 export type AdventureSound =
@@ -14,7 +14,11 @@ export type AdventureSound =
   | 'stun'
   | 'too-tired'
   | 'shard'
-  | 'crawler-warning'
+  | 'wishling-wakes'
+  | 'wishling-warning'
+  | 'wishling-burst'
+  /** Many seeds fly up, or you catch one of them. The strength says how high it sounds. */
+  | 'seeds'
   | 'moth-warning'
   | 'skater-warning'
   | 'leaper-warning'
@@ -55,10 +59,50 @@ export type AdventureSound =
   | 'mission-step'
   | 'mission-done';
 
+/** The sounds of the opening, before there is any music. */
+export type OpeningSound =
+  | 'deep-hum'
+  | 'ship-passes'
+  /** One of her lights goes on. `notes` says which one. */
+  | 'her-light'
+  /** One of them goes out. The strength says how deep it sounds. */
+  | 'light-out'
+  | 'rush'
+  | 'title-drop';
+
+/** The flight to a planet: the engine charges, the jump, a sun that races past, and the stop. */
+export type WarpSound = 'warp-charge' | 'warp-jump' | 'warp-pass' | 'warp-exit';
+
 /** Short sounds, played once. */
 export type Sound =
   | AdventureSound
+  | OpeningSound
+  | WarpSound
   | 'click'
+  /** You pass a button. The strength says how high it sounds. */
+  | 'hover'
+  /** A switch goes on (strength 1) or off (0). */
+  | 'toggle'
+  /** A page is turned. */
+  | 'page'
+  /** Somebody takes a photo. */
+  | 'shutter'
+  /** A wrench on metal. */
+  | 'tap'
+  /** The hatch of the ship opens or closes. */
+  | 'hatch'
+  /** Something small brushes your legs. At strength 1 it is as stiff as glass, and at 0 it is soft grass. */
+  | 'rustle'
+  /** Small animals: many wings at once, somebody is surprised, or somebody hops along. */
+  | 'flutter'
+  | 'squeak'
+  | 'hop'
+  /** A lid, a bit of water, and a small flame: somebody makes tea. */
+  | 'kettle'
+  /** Something finds its place on a shelf. The strength says how high it sounds. */
+  | 'give-back'
+  /** Something was built in the workshop. */
+  | 'built'
   | 'open'
   | 'close'
   | 'step'
@@ -70,16 +114,21 @@ export type Sound =
   | 'reality-off'
   | 'suit-warning'
   | 'back-to-ship'
-  | 'travel'
   | 'touchdown'
   | 'bump'
   | 'star-map-secret'
+  /** The note of a planet. A long year sounds low, and a short one high. */
+  | 'orbit'
   | 'name-appears'
+  /** The song of the nine lights, with the notes that are known so far. */
+  | 'limas-song'
+  /** One word of hers. You read what she says, and hear only how it sounds. */
+  | 'lima-speaks'
   /** Only for players without music. Otherwise, the orchestra answers. */
   | 'stone';
 
 /** Sounds that keep going and follow a level between 0 and 1. */
-export type Loop = 'scan' | 'thruster' | 'crystals' | 'geyser' | 'lava' | 'avalanche';
+export type Loop = 'glide' | 'scan' | 'thruster' | 'crystals' | 'geyser' | 'lava' | 'avalanche';
 
 export interface SoundOptions {
   /** 0 to 1. For example how hard a landing was. */
@@ -90,6 +139,10 @@ export interface SoundOptions {
   side?: number;
   /** 1 is right here, and 0 is almost too far away to hear. */
   nearness?: number;
+  /** Only for the song: which of its notes to play, by number. */
+  notes?: readonly number[];
+  /** Only for a planet: how many days its year has. */
+  year?: number;
 }
 
 /** What the music knows about the player. All of it opens or closes extra voices. */
@@ -143,6 +196,15 @@ export interface GameAudio {
    * @param isChorus true when it is the last one, and all of them answer
    */
   singStone(voice: number, isChorus: boolean): void;
+  /**
+   * Somebody drinks tea at a camp of Lima. The music of the planet waits, and her song plays instead.
+   * @param isTogether true if she sits there, too. Then there are two players.
+   */
+  setTea(on: boolean, isTogether?: boolean): void;
+
+  /** Somebody talks. The music steps back a little, so that every word can be heard. */
+  setHush(on: boolean): void;
+
   /** How strongly the wind blows, from 0 to 1. Call as often as you like. */
   setWind(gust: number): void;
   play(sound: Sound, options?: SoundOptions): void;

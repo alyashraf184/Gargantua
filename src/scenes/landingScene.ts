@@ -6,6 +6,8 @@ import type { Planet } from '../data/types';
 import { Cockpit } from '../landing/cockpit';
 import { openBumpCard, openDownBanner, openSkipHint } from '../landing/landingCards';
 import { LandingHud } from '../landing/landingHud';
+import { landingGoal } from '../logic/goal';
+import { GoalBar } from '../ui/goalBar';
 import { LandingSounds } from '../landing/landingSounds';
 import { LandingWorld, type ShipPose } from '../landing/landingWorld';
 import { liftPose } from '../landing/liftPose';
@@ -15,6 +17,7 @@ import { Descent } from '../logic/descent';
 import { relativeGravity } from '../logic/gravity';
 import { landingId, wasLandedOn } from '../logic/flight/saved';
 import { isUnderControl, landingAdvice, startHeight, type LandingFault, type Touchdown } from '../logic/lander';
+import { isNewLesson, openLesson } from '../ui/lessonCard';
 import { openPauseMenu } from '../ui/pauseMenu';
 import type { MenuHandle } from '../ui/uiLayer';
 import { BaseScene, SCENES } from './baseScene';
@@ -30,6 +33,9 @@ type Stage =
   | 'lifting'
   /** Safely down. Next stop: the surface. */
   | 'down';
+
+/** The picture comes first, and then the words. */
+const FIRST_LESSON_MS = 1100;
 
 export class LandingScene extends BaseScene {
   /** Remembers which controls you know, for as long as the game is open. */
@@ -71,6 +77,10 @@ export class LandingScene extends BaseScene {
     this.world = new LandingWorld(this, this.planet, startHeight(this.gravity), isCalm);
     this.hud = new LandingHud(ui, this.planet.name, this.gravity, this.maySkip ? () => this.skip() : undefined);
     this.sounds = new LandingSounds(audio, this.planet, save);
+    const goal = new GoalBar(ui, 'landing');
+    // The ship begins at the upper edge, so nothing may stand in front of it.
+    goal.set({ ...landingGoal(this.planet, save.steps), isSoft: true });
+    this.onEnd(() => goal.destroy());
     this.world.draw(this.flyingPose(), 0, Infinity);
 
     const pauseWhenAway = (): void => {
@@ -88,6 +98,17 @@ export class LandingScene extends BaseScene {
     this.reveal();
     // Somebody may have gone to another window while the land was being painted.
     if (!document.hasFocus()) pauseWhenAway();
+    if (isNewLesson(this.app, 'landing')) this.time.delayedCall(FIRST_LESSON_MS, () => this.teach());
+  }
+
+  /** The very first landing. The ship hangs in the sky until you know how to steer. */
+  private teach(): void {
+    if (this.pauseMenu?.isOpen || this.card || this.cockpit.isAutopilot || this.app.curtain.isBusy) return;
+    const { x, y } = this.world.shipOnScreen;
+    this.sounds.engineOff();
+    this.app.keys.releaseAll();
+    this.scene.pause();
+    this.pauseMenu = openLesson(this.app, 'landing', { x, y, radius: 95 }, undefined, () => this.scene.resume());
   }
 
   override update(_time: number, delta: number): void {
@@ -155,6 +176,7 @@ export class LandingScene extends BaseScene {
     const { safe, fallSpeed, faults } = touchdown;
     this.sounds.touchDown(safe, fallSpeed);
     this.world.touchGround(lander.x, fallSpeed, !safe);
+    this.app.pad.rumble(safe ? 0.3 : 0.9, safe ? 0.15 : 0.3);
     this.hud.setQuiet(true);
     this.closeCard();
     this.bounce = new Bounce(lander, this.gravity);
@@ -247,7 +269,8 @@ export class LandingScene extends BaseScene {
   /** The ship is safely down, or the autopilot is about to manage that. */
   private stepOutside(): void {
     this.app.save.finishStep(landingId(this.planet.id));
-    this.goTo(SCENES.surface, { planetId: this.planet.id });
+    const { x, y } = this.world.shipOnScreen;
+    this.goTo(SCENES.surface, { planetId: this.planet.id }, { x, y: y - 60 });
   }
 
   private pause(reason?: 'away'): void {

@@ -1,4 +1,5 @@
 import type { Skater } from '../../logic/adventure/skater';
+import { canSee } from '../../view';
 import { DEPTH, type ArtKit, type Moment } from '../kit';
 import type { Puffs } from '../puffs';
 import { Figure } from './figure';
@@ -29,10 +30,11 @@ export class SkaterArt {
     this.signs = new MoodSigns(kit);
   }
 
-  update({ seconds, time, scrollX }: Moment): void {
+  update(moment: Moment): void {
+    const { seconds, time } = moment;
     const { skater, kit } = this;
     const { x, y, size, facing, mood, since } = skater;
-    const isInView = x > scrollX - 120 && x < scrollX + 1400;
+    const isInView = canSee(moment, x, 120);
     this.signs.update(x, y - size, time, isInView && mood === 'aiming', isInView ? skater.stunnedFor : 0);
     if (!isInView) {
       for (const part of [this.ball, this.head, ...this.feet]) part.hide();

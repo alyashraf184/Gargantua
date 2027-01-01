@@ -1,9 +1,10 @@
 import type Phaser from 'phaser';
 import type { Loop } from '../audio/gameAudio';
-import type { Adventure } from '../data/adventure';
+import type { Adventure, HandsOn } from '../data/adventure';
 import type { Planet, ScanTarget } from '../data/types';
 import type { Terrain } from '../logic/terrain';
 import type { Stage } from '../surface/stage';
+import { onScreen } from '../view';
 import type { Point } from './field';
 import type { Pictures } from './pictures';
 import type { Puffs } from './puffs';
@@ -35,8 +36,12 @@ export interface Moment {
   /** Top left corner of the view. */
   scrollX: number;
   scrollY: number;
+  /** How far the view has stepped back. See view.ts. */
+  back: number;
   /** How far the view is along the world: 0 at the left end, 1 at the right. */
   along: number;
+  /** How dark a big moment of the sky makes the painted world, from 0 to 1. */
+  dusk: number;
   /** The wind, from 0 (calm) to 1 (a strong gust). Always calm for less motion. */
   gust: number;
   explorer: {
@@ -44,7 +49,30 @@ export interface Moment {
     y: number;
     /** True at the moment a boot touches the ground. */
     stepped: boolean;
+    /** Pixels per second. Both are 0 if left out, and `facing` is 1. */
+    vx?: number;
+    vy?: number;
+    facing?: -1 | 1;
+    /** True while the explorer sits at one of Lima's camps. */
+    isAtTea?: boolean;
   };
+  /** What the hands work on right now, as long as the key is held. */
+  hands?: Handling | undefined;
+  /** Something big is happening right here. The background steps back, so that nobody gets confused. */
+  isTense?: boolean;
+  /** Only in the moment when something sudden happens: a pulse, or a heavy landing. */
+  fright?: { x: number; y: number; reach: number } | undefined;
+}
+
+/** Somebody repairs a machine, turns something, or reads it with the scanner. */
+export interface Handling {
+  does: HandsOn;
+  /** From 0 to 1. It falls back to 0 if somebody lets go. */
+  progress: number;
+  /** The number of the thing that is turned. */
+  item?: number | undefined;
+  /** The tool hits the machine in this very moment. */
+  hasHit: boolean;
 }
 
 /** A round spot on the screen, in screen pixels. */
@@ -132,7 +160,7 @@ export type DrawTarget = (site: TargetSite) => TargetView;
 
 /** The ring for something that has a fixed place in the world. */
 export function ringInWorld(x: number, y: number, radius: number): TargetView['ring'] {
-  return ({ scrollX, scrollY }) => ({ x: x - scrollX, y: y - scrollY, radius });
+  return (moment) => ({ ...onScreen(moment, x, y), radius: radius / (1 + moment.back) });
 }
 
 /** The dark of deep water swallows everything. Only what gives light stays visible in it. */

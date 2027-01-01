@@ -88,6 +88,7 @@ export const lp79118d: Planet = {
   thoughts: [
     { from: 930, to: 1080, text: 'The ground hums. Or is that my stomach?' },
     { from: 2100, to: 2280, above: 610, text: 'It smells like old eggs. I should not smell anything.' },
+    { from: 2310, to: 2500, above: 610, text: 'A toy volcano, next to a real one. That is so Lima.' },
     { from: 3050, to: 3170, text: 'Warm feet at last. Maybe a bit too warm.' },
     { from: 5560, to: 5700, text: 'So flat. Somebody must have trampled it.' },
     { from: 6640, to: 6900, above: 430, text: 'From up here, the volcano looks almost cozy.' },
@@ -179,7 +180,7 @@ export const lp79118d: Planet = {
     'Nobody has found air or volcanoes here yet. That needs a lot of time with a big space telescope.',
   ],
   artNotes: [
-    'Nobody has seen the ground here. The landscape, the volcano and the singing stones are our invention.',
+    'Nobody has seen the ground here. The landscape, the volcano, the singing stones and all animals are our invention.',
     'We drew the star and the big neighbor larger than life. In the real sky, the star would look about 9 times as wide as our Sun does from Earth.',
     'The neighbor is at its closest when it stands on the other side of the sky than the star. So you could see both of them only from the edge between day and night. That is where we have landed.',
   ],

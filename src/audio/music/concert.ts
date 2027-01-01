@@ -3,6 +3,7 @@ import { glide } from '../voice';
 import type { Mood } from '../gameAudio';
 import { Desk } from './desk';
 import { Guests } from './guests';
+import { ladderIn } from './ladder';
 import { readHarmony, type Chord } from './notation';
 import type { Orchestra } from './orchestra';
 import { replyTo, type Cue, type Occasion } from './replies';
@@ -99,6 +100,12 @@ export class Concert {
     if (!cue || !this.piece.answers) return false;
     this.guests.play(replyTo(occasion, cue, voice), now);
     return true;
+  }
+
+  /** The notes that small sounds may use right now, so that they belong to the music. */
+  ladder(): readonly number[] | undefined {
+    const cue = this.cueAt(this.studio.context.currentTime);
+    return cue ? ladderIn(cue) : undefined;
   }
 
   /**

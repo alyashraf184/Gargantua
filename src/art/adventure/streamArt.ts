@@ -1,5 +1,5 @@
 import type Phaser from 'phaser';
-import { VIEW } from '../../config/tuning';
+import { canSee } from '../../view';
 import { css, rgb } from '../color';
 import { addTagged } from '../honest';
 import { DEPTH, type Living, type Moment, type PictureKit } from '../kit';
@@ -86,10 +86,11 @@ export class StreamArt implements Living {
     });
   }
 
-  update({ time, scrollX }: Pick<Moment, 'time' | 'scrollX'>): void {
+  update(moment: Pick<Moment, 'time' | 'scrollX'> & Partial<Pick<Moment, 'back'>>): void {
+    const { time } = moment;
     for (const stream of this.streams) {
       const { x, width, isOn } = stream.place;
-      const isInView = x + width > scrollX && x - width < scrollX + VIEW.width && isOn?.() !== false;
+      const isInView = canSee(moment, x, width) && isOn?.() !== false;
       if (isInView) this.flow(stream, time);
       if (isInView === stream.isShown) continue;
       stream.isShown = isInView;

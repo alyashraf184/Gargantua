@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import type { Point } from '../../logic/lens';
+import { canSee } from '../../view';
 import { makeCrystal, paintCrystal, traceCrystals, type CrystalLook } from '../crystal';
 import { createGlow } from '../glow';
 import { DEPTH, type Living, type Moment, type PictureKit } from '../kit';
@@ -56,13 +57,14 @@ export class ShardArt implements Living {
     this.burst = { x: shard.x, y: shard.y, age: 0 };
   }
 
-  update({ seconds, time, scrollX }: Pick<Moment, 'seconds' | 'time' | 'scrollX'>): void {
+  update(moment: Pick<Moment, 'seconds' | 'time' | 'scrollX'> & Partial<Pick<Moment, 'back'>>): void {
+    const { seconds, time } = moment;
     const isStill = this.kit.isStill();
     this.shards.forEach((shard, i) => {
       const { figure, glow, x, y } = shard;
       if (shard.goneFor !== undefined) shard.goneFor += seconds;
       const gone = Math.min(1, (shard.goneFor ?? 0) / FAREWELL_SECONDS);
-      const isInView = x > scrollX - 60 && x < scrollX + 1340;
+      const isInView = canSee(moment, x, 60);
       if (gone === 1 || !isInView) {
         figure.hide();
         glow.setVisible(false);
@@ -107,6 +109,7 @@ function addShard(kit: PictureKit, random: Random): Figure {
     depth: DEPTH.targets + 2,
     outline,
     net,
+    isSelfLit: true,
     draw: (context) => crystals.forEach((crystal) => paintCrystal(context, crystal, LOOK)),
   });
 }

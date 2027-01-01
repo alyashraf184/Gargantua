@@ -5,7 +5,7 @@ import { planetById, PLANETS } from '../src/data/planets';
 import { FIRST_SCARF, scarfOf, SCARVES } from '../src/data/scarves';
 import { upgradeById, UPGRADES, type UpgradeId } from '../src/data/upgrades';
 import { AdventureRun, buildTerrain } from '../src/logic/adventure/adventureRun';
-import { Crawler } from '../src/logic/adventure/crawler';
+import { Wishling } from '../src/logic/adventure/wishling';
 import { FIRST_GEAR, gearOf, protectionFrom } from '../src/logic/adventure/gear';
 import { shardsEarned, shardsLeft, stateOf } from '../src/logic/adventure/purse';
 import { shardId, stepId } from '../src/logic/adventure/saved';
@@ -198,14 +198,13 @@ describe('a stronger pulse', () => {
     const terrain = buildTerrain(e.layout, adventure);
     const stunnedBy = (built: UpgradeId[]): number => {
       const run = new AdventureRun(adventure, e.layout, terrain, { gear: gearOf(new Set(built)) });
-      const crawler = run.creatures.find((it) => it instanceof Crawler)!;
-      const walker = createWalker(terrain, crawler.x + (PULSE.reach + reach) / 2 + crawler.size);
+      const wishling = run.creatures.find((it) => it instanceof Wishling)!;
+      const walker = createWalker(terrain, wishling.x + (PULSE.reach + reach) / 2 + wishling.size);
       const press = (pulse: boolean): void =>
         void run.tick(walker, { direction: 0, jump: false, holdsJump: false, isHonest: false, pulse }, bodyFor(e), TICK);
       press(false);
-      crawler.mood = 'digging';
       press(true);
-      return crawler.stunnedFor;
+      return wishling.stunnedFor;
     };
     expect(stunnedBy([])).toBe(0);
     expect(stunnedBy(['strong-pulse'])).toBeCloseTo(stunSeconds, 1);

@@ -789,3 +789,600 @@ a planet the ship says one short sentence. The pause menu has the rest: the plan
 counters and the last words of the ship.
 
 **Why:** the danger should be exciting, not the reading.
+
+## 93. A dizzy creature is a toy
+
+On TRAPPIST-1 e, you can jump on every creature that sees stars. A crawler is a trampoline and
+slips away after each bounce, so the next one needs a new aim. A moth wakes up below you and
+carries you for a few seconds. Bounces and rides without touching the ground make a chain. Every
+link sounds a step higher, and the fifth one wins a shard, once per game. After that it gives a
+heart and energy. The rules are in `src/logic/adventure/toys.ts`, and `hasToys` switches them on
+for a planet.
+
+On every visit, an arrow shows where to jump until you have done it. There is no text and no
+counter.
+While a chain lasts, the view looks further down, because you have to see where you will land.
+
+**Why:** creatures were only something to avoid. The pulse now starts the fun and does not end it.
+It is only on one planet until blob has played it and says that it is fun.
+
+## 94. The star map card starts small
+
+The card shows the name, one line and the buttons. The mission, the dangers, the medals and the
+counters wait behind "More". Once opened, it stays open from planet to planet.
+
+**Why:** the card showed about twenty things at once, and you only need one of them to choose.
+
+## 95. The sky has big moments
+
+(Since entry 101, the first two of these moments are a reward of the mission. They only come by themselves
+after it.)
+
+On TRAPPIST-1 e, after about 20 seconds, something big happens in the sky. Two things take
+turns. A planet crosses the star, everything gets dark, and a ring of light appears around the
+star. Or it rains stars, and some of them are shards that you can catch. Every catch sounds a step
+higher and leaves a little light that circles around you, so nothing has to count on the screen.
+Five of them count as extra shards, and after that every third one mends a heart.
+
+- The rules are in `src/logic/skyShow.ts` and `src/logic/adventure/meteors.ts`, the pictures in
+  `src/art/grandSky`, and `src/surface/skyWatch.ts` connects them. A planet gets a big sky with
+  `grandSky` in its data file.
+- It begins at the first calm moment, and never while something hunts you or a message is on the
+  screen. Creatures and flares wait until it is over. If you have to run anyway, it ends within
+  two seconds.
+- At first only calm seconds counted, and the robot, which hurries from goal to goal, saw nothing
+  at all. Now the clock always runs, and the robot checks that it sees something.
+- The light always changes slowly. A test checks that, because sudden flashes can harm people.
+- With less motion, the planet stands still, nothing rushes by, and the shards just appear.
+- In calm mode there is everything to see and nothing to catch.
+
+**What is real:** the planets d, c and b really pass between e and its star, and their size in
+front of it is right. Reality View shows that crossing with its true, small dimming, and names
+the planet. A real crossing takes about half an hour (31 to 41 minutes, calculated from the
+measured orbits, and a test repeats that). The dark sky, the ring and the falling shards are
+invented, and the logbook says so.
+
+**One planet at a time:** the first idea was three planets at once. The planets move in a fixed
+rhythm, and by our own calculation two of them never stand in front of the star together, seen from
+e. No astronomer has checked that, so the game does not claim it anywhere. It just shows one.
+
+## 96. The view steps back for big moments
+
+The view opens slowly on three high places of TRAPPIST-1 e, during a big moment of the sky, and
+right after you arrive. It never starts or ends in the middle of a jump, and in danger it closes
+quickly, because the distance to a ledge must not change while you are on your way to it.
+
+The star and the sky keep their size, and only the land gets smaller. That is what happens if you
+really walk backwards. With a simple zoom, the star would shrink as well, and the sky would look
+like a picture on a wall. With less motion, the view stays as it is.
+
+## 97. Shards, gates and bounces fit the music
+
+They used to play fixed notes, and some of those rubbed against the chord of the music. Now they
+only use notes that are in the chord you hear at that moment (`src/audio/music/ladder.ts`). There
+are no new sounds. Without music, they use a plain ladder of notes that always fits together.
+
+**Why:** blob liked the idea that moves become notes, but wanted it to be subtle.
+
+## 98. One story holds everything together
+
+blob played stage 10 and said: "I feel like I'm playing aimlessly. It's just a bunch of stuff mashed
+together with no clear purpose." More effects would not have helped. What was missing was a reason.
+
+Forty years ago, Lima flew out here alone and built nine machines, so that nobody after her would be
+lost. Then her lights went out. Tonight, one of them blinked. Every machine that you repair plays
+one message of hers, which says where she flew next, and turns on one of nine lights. The trail ends
+at the black hole. There she still waits, because time runs slower that close to it. For her, only one
+afternoon has passed, and her tea is still warm.
+
+- All words are in `src/data/story.ts`. A test checks that every message names the next planet, and that
+  nothing before the ending gives the end away.
+- The nine broken machines, the order of the planets and the black hole were already there. The story
+  only explains them, so no saved game breaks.
+- The nine lights look like stars that somebody connected with lines. Only when all of them are on can
+  you see what they are: a cup of tea. (Entry 128 made a spiral of them.)
+- The song of the lights has nine notes, one for every machine (`src/data/song.ts`). It has gaps until
+  the end.
+- A game from before the story shows the opening once, after "Continue". Whoever has already seen the old
+  ending has not met her yet, so the map sends them there again and does not say "You found Lima".
+- While she talks, nothing can hurt you, and the suit recovers. In the pictures of the robot, an explorer on
+  55 Cancri e burned up while listening to her. Nobody should have to choose between the story and staying
+  alive.
+- Enter goes on while she talks: first to the end of the line, and then to the next one. Nobody has to
+  choose between waiting and missing it. Everything she said is in the logbook, too.
+
+**What is real:** time really runs slower where gravity is stronger. In 2010, scientists at NIST in the
+USA raised a clock by 33 cm, and it ran a tiny bit faster. The final card says so, with its source. Lima,
+her tea, and a ship that could stay at such a place are imagined, and the card says that, too. In Reality
+View, her lights are gone and her ship is only lines.
+
+## 99. There is always exactly one goal on the screen
+
+`src/logic/goal.ts` answers one question for every screen of the game: what do I do right now? A new goal
+stands big in the middle for two seconds. Then it moves to the upper edge and stays there. The small line
+above it says what it is good for. An arrow at the edge of the screen shows the way, with the distance.
+
+It replaces the mission box and the line of nine stones on the map, so there is one box less than before.
+The counters for discoveries and shards moved to the upper right corner. On the left they covered the goal,
+and with larger text they nearly always did. `tools/playtest/goals.play.ts` measures that every goal of the
+game has enough room, in both text sizes.
+
+Big words stand on a band of dusk that goes from edge to edge. Before, they had a small dark shadow, and on a
+bright sky that looked like a stain.
+
+**Why:** blob asked for it: "Like at any given moment, the next goal is displayed somewhere."
+
+## 100. Every errand has its own trick
+
+Each planet asked you to find three things that simply lay there. Now eight of them have a way of their
+own (`ItemWay` in `src/data/adventure.ts`): mirrors that you turn, blades in the wind, a light that you
+follow, sails that open with a pulse, cells that melt, bells to jump against, horns that you find by
+their sound, and cups that fly in circles. The first planet stays simple, because everything is new there.
+
+A simulated player finishes all of them in the tests. One of these tests found that the new way made
+TRAPPIST-1 g too harmless: a careless player was hit once or not at all. Two moths live next to the new
+places now.
+
+## 101. Big moments in the sky are a reward
+
+They used to come by themselves, after some time. Now the first one is Lima's favorite part: the sky goes
+dark while you hear her voice for the first time. The rain of stars is the thank-you for the finished
+mission. Only after that do they come by themselves, for whoever stays.
+
+Nobody begins to talk while a planet crosses the star. There is one exception: the line about something that
+you have just discovered. An answer to what you did has to come at once.
+
+**Why:** a surprise without a reason looks like a test of effects. This replaces a part of entry 95.
+
+## 102. A robot also plays the finished game
+
+The big robot plays on the dev server, because it has to look inside the game. But there, the browser does
+not follow our security rules (see `vite.config.ts`). One of these rules allows styles only from our own
+style files. The nine lights of Lima broke it. Everything looked right during the work, all tests passed, and
+on the website the lights would have moved all at once and in the wrong direction. It was found by reading the
+code, and not by any check.
+
+So there are two new checks:
+
+- `tools/playtest/finished.play.ts` builds the game exactly as for the website, and plays it from the
+  opening to the credits. It takes two minutes. It fails as soon as the browser complains about anything. We
+  put the old mistake back in to see whether it notices, and it did.
+- `el()` and `svg()` do not accept a "style" any more. So this mistake is already marked in red while
+  somebody writes it.
+
+Another check came out of the same work. `tools/playtest/sounds.play.ts` plays every short sound without
+speakers and measures it. Lima's voice was almost silent, because the code took the number of a piano key for
+a pitch. Nobody can hear that a sound is missing if they have never heard it. The check fails if a sound is
+nearly silent or distorted. Whether it is beautiful, only a person can say.
+
+Once, the big robot crashed three times in a row on 55 Cancri e. The game was fine. The robot is supposed to
+react after 0.15 seconds, like a person, but it counted its looks at the gauges and not the seconds. On a busy
+computer every look takes longer, so it became slower and slower. Now it has a real clock. We tried both on
+purpose with looks that took 37 milliseconds: the old one crashed in three of three landings, and the new
+one in none.
+
+With `npm run playtest:pictures`, the robots also keep a picture of every few seconds. A robot only notices
+what it was told to look for. A person sees what looks wrong.
+
+## 103. The fast test level was fun, but it was a different game
+
+Before changing a whole planet, we built one small level in `lab/`: fast, with a timer, and with a switch
+between two worlds in the middle of a jump. blob played it: "this test is fun but it's completely different
+from what we have already, much faster paced and i don't think fits our game."
+
+So the switch came into the real game, and the speed did not. The test level is not part of the finished
+game. It stays in `lab/` only as a note to ourselves.
+
+**Why:** a test that is thrown away after one evening is much cheaper than a planet that has to be thrown away.
+
+## 104. Two worlds share one place, and you can take your time
+
+On TRAPPIST-1 e, Reality View does not use up energy any more (`isLookFree` in its adventure). In the painted
+world you can stand on dream stones. In the truth, they are gone, but there are golden paths that carry you
+slowly, like a cable car. Two power cells can only be reached with both: ride the light up, switch back, and
+stand on the dream.
+
+Nothing in there needs quick fingers. Whoever lets go lands on the ground and tries again. A test proves that
+the two high cells cannot be reached in one world alone, and that a careless player still gets both.
+
+The other eight planets stay as they were. First we want to know whether this one is fun.
+
+## 105. The golden paths are real curves
+
+They are not just pretty lines. `src/logic/lightCurves.ts` draws the orbit of the planet (almost a perfect
+circle, and that was measured), the shape of a flare (a formula from 885 real flares of another red dwarf,
+Davenport and others 2014), and the small dip in the light when the planet passes its star. We drew them very
+large, and the logbook says so.
+
+## 106. Every piece of music on TRAPPIST-1 e exists twice
+
+One version for the painted world, and a thinner one for the truth. Both play all the time on the same clock,
+and only one can be heard (`src/audio/music/duet.ts`). So the switch is instant, and the music never stumbles.
+
+## 107. Reality View says less
+
+Before, up to seven name tags were on the screen together with a legend. Now there are at most four, each one
+fades after a few seconds and stays away for the rest of the visit, and the legend only comes the first three
+times.
+
+## 108. Menus answer
+
+Every button has a light that follows the mouse, a soft tick, and a ripple when you press it. Key caps on the
+screen go down together with the real keys. All of this is in one place (`src/ui/feel.ts`), so a new button
+gets it for free. With reduced motion, all of it is still.
+
+Between two screens, a circle closes around the explorer and opens around the planet on the map.
+
+## 109. The hill on the title fills up
+
+On a new journey, the explorer sits there alone. For every planet whose machine works again, a friend from
+there joins. Nobody explains it. Nearly everything in the picture can be touched, and the sky is a harp.
+
+The creatures are the same ones as on the planets. `src/art/actors.ts` gives them an empty stage of their own
+and then moves and shrinks them, so there is no second drawing of anything.
+
+## 110. The star map is alive, and it is right
+
+Your ship circles the planet that you picked. On every orbit runs a small light, as fast as the real planet
+compared with all others: one day is 1.6 seconds. For the small neighbors, nobody gave us a year, so we
+calculate it from their distance (Kepler's third law). A test checks that rule against the measured years, and
+it is never more than 2% off.
+
+Every planet has a note, and it comes from its year: a long year sounds low, a short one high. Then the note
+moves to the closest one that fits the music. For TRAPPIST-1 that changes little, because its planets really
+are in tune with each other.
+
+## 111. The workshop shows, and does not tell
+
+Point at something, and your explorer shows you what it does. So the texts could be half as long.
+
+## 112. The logbook is an album
+
+It was correct, but it looked like homework. Now every planet has a globe that you can spin and a row with its
+five discoveries. Empty places make you want to fill them. All long texts are still there, but folded.
+
+The globe uses the same recipe as the planets on the map. Browsers only allow a few such drawings at the same
+time, so there is a single one that moves from page to page.
+
+## 113. Most of what lives here does not care about you
+
+Grass bends, dust swirls, your footprints stay for a while. Small animals have an opinion about you, and every
+planet has its own kind: birds that fly up, fish that get curious when you rest, somebody in a hole, a
+snowball that only follows while you look away, and pebbles with legs. Giants walk over the horizon, and a
+moment after a pulse they answer.
+
+None of it hurts, helps, or asks for anything. The rules are in `src/logic/life/`, without pictures, and tests
+make sure that no animal ever stands in lava, in the water or on a cliff. All of it together needs 0.1 to 0.2
+milliseconds per picture.
+
+All of it is made up, so Reality View does not show it, and the logbook says so. While you calm a guardian, the
+giants on the horizon step back. On 55 Cancri e there were suddenly three worms on the screen, and only one of
+them mattered.
+
+## 114. Every photo is honest
+
+In photo mode (P), the world waits and the camera is free. Every saved picture carries a line that says that
+the planet is real and the landscape is not. A picture travels without its game, and somebody could take it
+for a real photo.
+
+## 115. A controller pretends to be a keyboard
+
+The game only knows keys. So a controller presses keys, and nothing else in the game had to change
+(`src/logic/pad.ts` says which ones). Every key cap on the screen knows both names and shows the one for what
+you hold in your hands. Up on the stick never jumps, because that happens by accident.
+
+## 116. If the game breaks, it says so
+
+Before, a serious mistake in our code would only have frozen the picture. Now a page says sorry, tells you
+that your progress is safe, and starts again with one click. It only appears if no picture was finished for
+almost a second after an error. Small mistakes stay invisible.
+
+We tested it by breaking the game on purpose. That was a good idea: the first version counted the wrong thing,
+and would never have shown anything.
+
+## 117. A check mark is a promise
+
+When a goal is done, it gets a check mark and flies away. At first, that happened whenever the words changed.
+But a chase that goes wrong leads one step *back*, and then the check mark was a lie. Now a goal knows how far
+the mission is, and only a step forward counts.
+
+This was found by reading the code after everything worked and all tests were green. So was a hole in the
+workshop: while the shards were flying, somebody could buy a second thing with the same shards, but only with
+the keyboard. Reading everything once more is slow and boring, and it pays off every time.
+
+## 118. The same words once are enough
+
+Reality View puts a name tag on things and says how sure we are. While you rode on the golden circle, five tags
+lay on top of it: two dream stones, the sunset, "You", and the circle itself. The most beautiful moment of the
+game was covered with words.
+
+Three rules fixed it. Two things with the same name share one tag, and the closer one gets it. Whoever is
+carried by light only sees the name of that light. And that name stands next to the circle and is short: "This
+planet's orbit" instead of "Its orbit: almost a perfect circle".
+
+All tests and robots were happy with the old version. It was found while taking pictures for the README, because
+somebody had to look at it and think "would I show this to anybody?"
+
+## 119. A robot that reads along
+
+On the star map, the sign "Next stop" lay on top of the line "2 of 9 missions". Everybody would have seen it,
+because it happens at the third planet, and it stays there. But 2,600 tests and five robots had nothing to say
+about it. They only notice what they were told to look for, and nobody had told them to look at the picture.
+
+Now every robot has a watcher. Twice a second, it measures where every word on the screen is. If two texts lie on
+top of each other for longer than a moment, or if one sticks out of the picture, the robot says so at the end
+(`tools/playtest/wordWatch.ts`). One test checks the watcher itself: it puts two texts on top of each other, and
+the watcher has to find them. A test that cannot fail is worth nothing.
+
+What changed because of it:
+
+- The line with all missions and discoveries stands below the logbook button. The upper middle belongs to the goal.
+- When a new goal appears in the middle of the map, the names of the planets wait until it has moved away.
+
+## 120. Version 2.0.0
+
+The word "beta" is gone from the title, the page, the program and the documents. That is only a word: whether
+the game is ready is decided by people who play it, and blob decides when it goes online.
+
+## 121. Her name is Lima
+
+blob gave her a new name on 1 January 2027. It was changed everywhere: in the story, the menus, the code and the
+documents. Only one word in the saved game still has the old one (`met-mira` in `src/logic/save.ts`). Nobody ever
+sees it, and if we changed it, everybody who has already found her would have to find her again.
+
+## 122. Somebody really lived here
+
+blob asked for a game in which everything belongs together and nothing feels out of place. So we watched one whole
+playthrough in pictures, from the first screen to the credits. Two things were missing.
+
+**Lima only existed as text.** You look for her on nine planets, and there was not a single trace of her. Now each
+planet has one of her camps (`src/data/camps.ts`): a rug, a kettle, a lamp, and *two* cushions. You sit down on one of
+them, nine times, next to an empty one. At the end, it is not empty any more. That is the whole idea, and nobody in
+the game ever explains it.
+
+**The clues always said "somebody".** Somebody left a cake in the snow, somebody brought a toy volcano, a painter was
+here. It was never said who. Now the explorer finds out, one thought at a time, that it was Lima every time.
+
+- At a camp nothing can hurt you, and nobody hunts there. In an escape, or while something melts in your hands, you
+  cannot sit down.
+- The small animals are not shy while you drink tea. They come closer.
+- There is no new box on the screen and no counter. The camp shows the same small sign as everything that is new.
+- On TRAPPIST-1 h and b there is probably no air. So her footprints are still there after forty years, just like the
+  ones on our Moon. On the other planets, the wind has taken them.
+- You drink through a straw, because there is a helmet in the way.
+
+**Why:** blob's biggest complaint was that the game has no purpose, and that we should change what the player does, and
+not the words. Sitting down next to an empty place says more than another message.
+
+## 123. Inside of her ship
+
+The most important moment of the game used to be two tiny ships in front of a black circle, and a text. Now you go in.
+Her room is one picture with a round hole (`src/art/camp/cabin.ts`). Behind the hole is the same sky as before, only
+smaller. So the view can go right through the window afterwards, without a cut.
+
+Whatever you found at her camps goes on her shelf, one thing after the other. Without any of them, the scene still works,
+and nobody says that you missed something. Then you sit down, and the game waits until *you* want to go on.
+
+Whoever lands on a planet after that finds Lima at the camp, on her own cushion.
+
+## 124. A song that waits for an answer
+
+The nine lights always had nine notes. Now they are the beginning of a real piece (`src/audio/music/pieces/tea.ts`).
+At the camps, one instrument plays them, and then there are four bars with nothing in them but soft chords. She tries
+the first two notes again. Nobody answers. In her ship, the cello does, and its answer is the main theme of the whole
+game. It was always the other half of her song.
+
+- Every planet has its own instrument for it. A test checks that the camps stay without an answer, and that the ship
+  has one.
+- The empty bars were too loud at first: only 2 decibels below the song. We measured that, and now it is 5 to 6.
+- When all five stones of a planet sing, they sing the shape of her song. She says so herself: "I sang to myself. And
+  something in the dark sang back."
+- While she talks, the music steps back a little.
+
+Nobody has listened to any of this yet. It was written, measured and tested, and only a person can say whether it is
+beautiful.
+
+## 125. What we found by reading everything again
+
+- After the ending, every flight and every planet still said "Find Lima". Now it says "You found Lima".
+- Thoughts got lost while there was something to scan, because the hint about the key was in the way. Now they wait.
+- Somebody who switched calm mode on during a cup of tea would have heard her song forever.
+- From the window of her ship, you could see her ship.
+- A robot kept getting lost on its third planet, and for a while we looked for the mistake in the game. The pictures showed
+  the reason: a real controller was plugged into the computer, and it was steering the robot's game too. Robots now
+  ignore controllers.
+- The Windows program closed itself when a test pressed Enter on the title. The mouse was resting in the middle of the
+  screen, the menu opened below it, and the browser reported that as a movement. So "Quit" was chosen, and not "New
+  Game". Now only a mouse that really moves can choose a button (`src/logic/realMouse.ts`).
+
+## 126. The opening is one real camera shot
+
+blob said that the old opening feels like a puppet show, and that was true: a small painted ship was pulled along straight
+lines in front of a flat picture. Now everything in it is in real space, with a camera that can fly (`src/logic/voyage.ts`).
+For every pixel, the graphics card follows a ray and looks what it hits: ground, air, a star, or nothing
+(`src/space/opening/voyageGlsl.ts`). So shadows, sizes and edges are right by themselves, as in a photo.
+
+- It is one shot without a cut: a sunrise above TRAPPIST-1 e, her ship right above your head, the way back past all nine
+  planets, the dark, one blink, and the rush to it.
+- You can look around a little with the mouse.
+- The nine planets hang in space one far behind the other. Only from one single place do they look like a spiral, and the
+  camera ends exactly there.
+- There is no music in the first half minute, only a hum, her engine, nine notes, and the lamps that go out. Then it
+  is really silent. The music begins with the name of the game.
+- It looks like a photo, and the rest of the game like a picture book. That is on purpose: this is the one part that
+  somebody remembers, and not the part that you play.
+- With less motion, there are four still pictures with a short darkness between them.
+
+**What a test found:** for one frame, the camera flew straight through TRAPPIST-1 b. Now a test measures the distance to every
+planet in every single frame.
+
+## 127. The name of the game comes last
+
+At the end of the opening, there was "Find Lima" in big letters. blob wanted the name of the game there, as a title drop.
+Now the sun breaks over the edge of the planet, and GARGANTUA stands in front of it: first only as a hot wire, and then
+the light climbs up the letters. They throw real shadows into the haze (`src/space/opening/titleGlsl.ts`). The goal "Find
+Lima" is still at the top of the screen while you play.
+
+## 128. Nine lights that wind around nothing
+
+The nine lights used to draw a cup of tea, with straight lines. It was a nice joke, but it looked like a bent wire, and it said
+nothing. Now they are a spiral around one dark spot (`src/logic/spiral.ts`). That is what Lima says about them: "All nine
+point to the same spot. There is nothing there." In her ship, they wind around the black hole in the window.
+
+It is the same shape everywhere: in the opening, in the sky while she talks, on the title, in the logbook, at the end,
+and on the map that she has drawn herself.
+
+**The star map had to move for it.** Her path ran straight through stars, planets and names. But around TRAPPIST-1, she
+first flew to the outermost planet and then always one step closer to the star. That is a spiral already. So TRAPPIST-1
+went to the left, and the other four stars stand in a ring around her last signal. Now the path is one line that never
+crosses itself, and it ends in the dark spot (`src/logic/route.ts`). Tests check that it never touches a star or a wrong
+planet. The orbits, their order and the sizes of the planets are still the measured ones. Only the places of the stars in the
+picture were always ours.
+
+## 129. Less at once, and time to read
+
+blob played the new version and said: "I feel like there's a lot happening at the same time", and that something could
+hurt you while you read. Both were true.
+
+- **The world waits.** While you hold the key to read something or to repair something, time stands still
+  (`AdventureRun.isTimeStill`). Only an escape goes on, because otherwise nobody would have to run.
+- **Words are safe.** While a message is on the screen that is worth reading, nothing begins to hunt you.
+- **A moment to find yourself again.** After any window is closed, nothing can hurt you for 1.6 seconds.
+- **One after the other.** At most one creature hunts you at a time. A flare waits for the end of a hunt, and creatures
+  stay at home while a flare burns.
+
+## 130. The planets open one after the other
+
+Before, you could fly anywhere at any time. But on every planet, Lima says where she flew next. Somebody who began with the
+sixth planet heard the sixth sentence first. Now a planet opens when everything before it is done
+(`isOpen` in `src/logic/trip.ts`). The others are dark on the map, with a small lock, and their card says which planet comes
+first. When you come back with a finished planet, the light runs along the path and wakes up the next one.
+
+Nobody loses anything: a planet where you have already found or done something stays open.
+
+## 131. Wishlings instead of crawlers
+
+The crawlers came out of the floor and could hurt you almost at once. Dizzy ones were trampolines. blob did not like
+either of them, so they are gone.
+
+A **wishling** is a dandelion on two feet. You see it from far away, long before it does anything. If you come close, it
+wakes up, holds its breath, and swells for a while with a ring on the ground that shows how far it will reach. Only then
+it bursts. And it is always slower than you. A pulse makes it blow all its seeds into the air instead. Then it is your
+friend, and stays one, and you can catch a seed and float with it for a while (`src/logic/adventure/wishling.ts`).
+
+So the same key does something nicer now: the pulse turns a danger into a way up. Tests measure that there are always
+seconds to react, and that a wishling never sleeps in front of something that you want to read or repair.
+
+## 132. The first time with everything is explained
+
+blob: "the first time I'm trying to face through a wall with the reality view, it tells me to do that. I don't have to
+figure it out on my own, at least the first time."
+
+So everything new gets one short lesson at the moment when you need it (`src/data/lessons.ts`). The world stands still and
+gets dark, a ring of light shows the new thing, and there are one or two sentences and the key. Pressing that key goes on
+and does it right away. Each lesson comes once per saved game. They never come two at a time: after one lesson, there is a
+break. Only a danger, or a wall in your way, may be quicker.
+
+The old rule was to show everything in tiny hints at the edge. Those are still there for later.
+
+## 133. Hands that do something
+
+Before, you held a key, a ring filled up, and that was it. Now the explorer has hands (`Hands` in `src/art/astronaut.ts`):
+
+- **Read:** the scanner opens a fan of light, and a bright line looks at the thing from top to bottom. What you find is
+  written into a small book. And when you open the logbook, the big window unfolds out of that small book.
+- **Repair:** down on one knee, with a wrench and sparks. The parts that you found fly out of the backpack and into the
+  machine, one after the other. If you let go too early, they fly back. At the end, light spreads out from the machine.
+- **Pick up:** one hand reaches out, and the thing jumps up and lands in the backpack.
+- **Turn and pull:** mirrors, levers and bells need both hands. The mirror turns while you hold the key.
+- **Touch a stone, send a pulse, switch on Reality View:** each has its own movement.
+- **The ship:** you climb out of the hatch after a landing, and hop back in before you leave.
+- **Waking up:** first on the knees, and then slowly on both feet. Whoever wants to walk right away gets up faster.
+
+Repairing takes a bit longer than before (2.4 seconds instead of 1.2), so that there is something to see. That is fair,
+because nothing can hurt you in that time.
+
+## 134. A first menu with almost nothing in it
+
+The old title was a hill full of friends, with a box of buttons. After the new opening, it looked like a different game.
+Now the title is the last picture of the opening: the dark side of a planet, the name as a thin glowing wire, and one row of
+quiet words. Nothing else. But it remembers you: for every light that you have lit, a lamp goes on down there, and the
+sun comes a bit higher. "Continue" flies away from there.
+
+## 135. A line without corners
+
+In the opening, the line through the nine planets was made of many short pieces, and you could see where they met, above all
+when the camera was fast. Now it is a single ribbon (`src/logic/ribbon.ts`) with soft edges. It fades in behind the
+camera and not in front of it, and the camera itself flies a softer curve.
+
+## 136. A flight at warp speed
+
+The old trip was a small ship in front of stars that got longer. blob wanted it "much much more immersive and
+realistic". Now it is a camera right behind the ship (`src/logic/warp.ts`, `src/space/warp/`):
+
+1. The engine charges, and a thin bubble closes around the ship.
+2. The ship tears away into lines of light. A moment later, the camera is pulled after it.
+3. The tunnel. Every star is a real point in space that we fly past, and it draws a line because the camera needs a moment for
+   each photo. The way is curved, and the ship leans into it. Three suns race past.
+4. Everything stops. The planet is only a dot, rushes up at you, and then it is huge.
+
+- Ahead of us, light gets bluer, and behind us redder. That is real. Traveling faster than light is not, and nobody
+  knows how it would look.
+- It comes before every flight now. If you steer yourself, it ends a bit too far out, where the rocks are.
+- Any key skips it. With less motion, there are two still pictures.
+- There are only two soft flashes, and a test counts them. Quick flashing can be dangerous for some people.
+
+**What we found:** the graphics card needed 1.6 seconds to get ready for this picture, and the whole game stood still for
+that long. Now it gets ready in the background while you look at the map (`src/space/warp/warmUp.ts`).
+
+## 137. The end of a flight is an arrival
+
+blob said that the background looks "a bit off" before the ship reaches the planet, like something that gets squeezed. It
+was true. The old sky made its speed lines by pulling the whole picture apart sideways. When the ship stopped, all of it
+went back together, like an accordion.
+
+Now the stars stay where they are, and fine dust draws the lines (`src/flight/speedLines.ts`). When the ship slows
+down, the lines just get shorter. And the planet does what a real one would do: there is only one number, how far away it
+still is, and everything else follows from that (`src/logic/flight/approach.ts`). So it is a dot for a long time, then it
+swells faster and faster, and its star ends up right at its edge, where the light breaks over it. The ship swings below
+your words into an orbit and becomes a tiny light in front of a huge world. The picture then closes around that light.
+
+## 138. You decide how fast you fly
+
+Before, the rocks always came at the same speed. Now the place of the ship is its throttle: far to the left it
+takes its time, and at the right edge it is almost twice as fast (`src/logic/flight/pace.ts`).
+
+- **The view looks ahead.** A fast ship needs to see farther, so the picture moves on by up to 250 pixels. Even at full
+  speed, you see a rock one second before you meet it. That is a test.
+- **Flares stay fair.** The giants that give you shade stand at a fixed place. So a fast ship brakes harder, and ends up
+  behind them just like a slow one. That is a test, too.
+- Nobody gets a prize for it. Flying fast is its own reward, and flying slowly is fine.
+
+## 139. Ranger 01
+
+The ship was called "Lima 01". But Lima is the one that we are looking for. Now it says "Ranger 01" on the hull. NASA
+gave that name to its first probes that reached the moon.
+
+## 140. One file, and you play
+
+The Windows program used to be a folder with 20 files. Now it is a single `Gargantua.exe`
+(`tools/desktop/oneFile.nsi`). The first time, it unpacks itself into your private folder, and after that it starts in a
+second. It needs no rights and changes nothing in Windows. The saved game stays in the same place as before.
+
+GitHub builds it, and not our own computer (`.github/workflows/release.yml`). So everybody can see which code is in it.
+It becomes a draft first: somebody plays it, and only then it is published.
+
+## 141. The program can update itself, and trusts nobody
+
+"Update" in the menu asks GitHub for the newest release, gets it, and starts the game again with it. A program that
+replaces itself is the most dangerous thing in this whole project, so it is very strict (`desktop/updates.ts`):
+
+- It only uses the internet when somebody presses the button. The game itself still has no internet at all. The updater
+  has a line of its own, and that line only reaches four addresses of GitHub.
+- It only takes one file with one name, from our own project, and never an older version.
+- It measures the fingerprint of the file. If one letter of it is different, the file is thrown away.
+- The old file is replaced in one step at the very end. So there is a whole game at every moment.
+- The page can only ask for an update. It cannot say from where.
+
+**What is left:** whoever gets into our GitHub account could publish a bad version, and its fingerprint would be right. A paid
+signature would help against that. Until then, the account needs two-factor login, and a good password.

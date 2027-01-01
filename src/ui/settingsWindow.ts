@@ -61,6 +61,8 @@ function levelRow(app: Services, { name, label, hint }: (typeof LEVELS)[number])
     const change: Partial<Settings> = { [name]: slider.valueAsNumber / 100 };
     app.settings.change(change);
     show();
+    // Every step sounds a little higher, so you hear how far you have come.
+    app.audio.play('hover', { strength: slider.valueAsNumber / 125 });
   });
   // "change" fires when the slider is let go, so you hear the new volume once.
   slider.addEventListener('change', () => app.audio.play('click'));
@@ -84,7 +86,7 @@ function switchRow(
   };
   box.addEventListener('change', () => {
     set(box.checked);
-    app.audio.play('click');
+    app.audio.play('toggle', { strength: Number(box.checked) });
     onFlip(box.checked);
   });
   return { element: row(name, label, hint, box, state), set };

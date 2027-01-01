@@ -33,6 +33,8 @@ export interface PauseActions {
   onResume(): void;
   /** Leave out where there is no logbook. The pause menu stays open below it. */
   onLogbook?(): void;
+  /** Only on a planet. The pause menu closes first. */
+  onPhoto?(): void;
   onLeave(): void;
   leaveLabel: string;
   /** Needed to offer "Reset save" in the settings while playing. */
@@ -62,6 +64,7 @@ function onFoot({ canSwim, canFly, hasJetpack }: Moves, isDangerous: boolean, ca
       ...(isDangerous
         ? [{ keys: ['F'], does: 'Pulse' }, reality, { keys: ['E'], does: 'Hold to scan or use' }, logbook]
         : [{ keys: ['E'], does: 'Hold to scan' }, logbook, reality]),
+      { keys: ['P'], does: 'Take a picture' },
       ...(canFlyHome ? [{ keys: ['Enter'], does: 'Fly home (mission done)' }] : []),
     ],
   };
@@ -153,7 +156,7 @@ function placeWords({ name, mission, counts }: NonNullable<PauseActions['about']
 }
 
 export function openPauseMenu(app: Services, actions: PauseActions): MenuHandle {
-  const { doing, reason, about, lastRadio, onLogbook, onSaveErased } = actions;
+  const { doing, reason, about, lastRadio, onLogbook, onPhoto, onSaveErased } = actions;
   const title = reason === 'away' ? 'Paused while you were away' : 'Paused';
   const closeThen = (then: () => void) => (): void => {
     handle.close();
@@ -174,6 +177,7 @@ export function openPauseMenu(app: Services, actions: PauseActions): MenuHandle 
         { className: 'menu', attributes: { 'aria-label': 'Pause menu' } },
         button('Resume', resume, 'button button--main'),
         onLogbook && button('Logbook', onLogbook),
+        onPhoto && button('Photo mode', closeThen(onPhoto)),
         button('Settings', () => openSettings(app, { onSaveErased })),
         button(actions.leaveLabel, closeThen(actions.onLeave)),
       ),
@@ -183,7 +187,7 @@ export function openPauseMenu(app: Services, actions: PauseActions): MenuHandle 
       'div',
       { className: 'pause__controls' },
       ...controlsFor(actions, !app.settings.values.calmMode).map(controlList),
-      el('p', { className: 'pause__tip', text: 'The arrow keys work too.' }),
+      el('p', { className: 'pause__tip', text: 'The arrow keys work too, and so does a controller.' }),
     ),
   );
 

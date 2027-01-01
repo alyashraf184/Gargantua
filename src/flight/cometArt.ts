@@ -45,14 +45,15 @@ export class CometArt {
   }
 
   /**
+   * @param distance how far the ship has come. Their places are measured from there
    * @param scrollX left edge of the view
    * @param lead seconds since the last tick of the rules
    */
-  update(comets: readonly Comet[], scrollX: number, lead: number, time: number): void {
+  update(comets: readonly Comet[], distance: number, scrollX: number, lead: number, time: number): void {
     this.flyers.forEach((flyer, i) => {
       const comet = comets[i];
       this.showWarning(flyer, comet, scrollX, time);
-      this.showComet(flyer, comet, scrollX, lead);
+      this.showComet(flyer, comet, distance, lead);
     });
   }
 
@@ -73,7 +74,7 @@ export class CometArt {
     }
   }
 
-  private showComet({ tail, head, glow }: Flyer, comet: Comet | undefined, scrollX: number, lead: number): void {
+  private showComet({ tail, head, glow }: Flyer, comet: Comet | undefined, distance: number, lead: number): void {
     const isFlying = comet?.hasStarted ?? false;
     glow.setVisible(isFlying);
     if (!comet || !isFlying) {
@@ -81,7 +82,7 @@ export class CometArt {
       head.hide();
       return;
     }
-    const x = scrollX + comet.x - COMET.speed * lead;
+    const x = distance + comet.x - COMET.speed * lead;
     const { y, age } = comet;
     // Away from the star also means a bit up or down.
     const turn = (this.star().y - y) / 1500;

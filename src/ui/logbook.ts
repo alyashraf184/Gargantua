@@ -4,7 +4,8 @@ import type { Services } from '../services';
 import '../styles/logbook.css';
 import { agateSlice, STONE } from './agate';
 import { button, el } from './dom';
-import { planetPage } from './logbookPage';
+import { Globe } from './globe';
+import { planetPage, type PageTools } from './logbookPage';
 import type { MenuHandle } from './uiLayer';
 import { windowSheet } from './window';
 
@@ -31,13 +32,31 @@ interface Page {
   short: string;
   star?: string;
   progress: string;
+  /** Something new was found there. */
+  isNew: boolean;
   stone: SVGSVGElement;
   build(): HTMLElement;
 }
 
+/** The only globe of the game. It is made as soon as somebody opens the logbook. */
+let globe: Globe | undefined;
+
 function allPages(app: Services, extraPages: LogbookOptions['extraPages'] = []): Page[] {
-  const { scans } = app.save;
-  const { calmMode } = app.settings.values;
+  const { scans, unread } = app.save;
+  const isStill = (): boolean => app.settings.values.reducedMotion;
+  globe ??= new Globe(
+    isStill,
+    ({ yearDays }, strength) => app.audio.play('orbit', { year: yearDays.value, nearness: 0.4 + 0.6 * strength }),
+  );
+  const ours = globe;
+  const tools: PageTools = {
+    get globe() {
+      return ours.works ? ours : undefined;
+    },
+    isCalm: app.settings.values.calmMode,
+    isStill,
+    onPick: () => app.audio.play('page'),
+  };
   return [
     ...PLANETS.map((planet) => {
       const star = systemOf(planet).name;
@@ -48,14 +67,16 @@ function allPages(app: Services, extraPages: LogbookOptions['extraPages'] = []):
         short: planet.name.replace(star, '').trim(),
         star,
         progress: `${countFound(planet, scans)}/${planet.targets.length}`,
+        isNew: planet.targets.some(({ id }) => unread.has(id)),
         stone: agateSlice(STONE[planet.terrain], planet.visitOrder * 1.9),
-        build: () => planetPage(planet, app.save, calmMode),
+        build: () => planetPage(planet, app.save, tools),
       };
     }),
     ...extraPages.map((page) => ({
       ...page,
       short: page.label,
       progress: '',
+      isNew: false,
       stone: agateSlice(STONE.plain, 2.6),
     })),
   ];
@@ -96,8 +117,11 @@ export function openLogbook(app: Services, options: LogbookOptions): MenuHandle 
   const show = (index: number): void => {
     const page = pages[index];
     if (!page || index === current) return;
-    if (current !== -1) app.audio.play('click');
+    if (current !== -1) app.audio.play('page');
+    // Like paper: the next page comes from the right, and the one before from the left.
+    paper.style.setProperty('--from', current === -1 ? '0px' : index > current ? '56px' : '-56px');
     current = index;
+    tabs[index]?.classList.remove('logbook__tab--new');
     tabs.forEach((tab, i) => tab.setAttribute('aria-selected', String(i === index)));
     paper.setAttribute('aria-label', page.label);
     paper.replaceChildren(page.build());
@@ -108,7 +132,7 @@ export function openLogbook(app: Services, options: LogbookOptions): MenuHandle 
     el(
       'button',
       {
-        className: 'logbook__tab',
+        className: page.isNew ? 'logbook__tab logbook__tab--new' : 'logbook__tab',
         attributes: {
           type: 'button',
           role: 'tab',
@@ -149,7 +173,9 @@ export function openLogbook(app: Services, options: LogbookOptions): MenuHandle 
       { className: 'logbook__keys' },
       keyHint(['←', '→'], 'turn the page'),
       keyHint(['↑', '↓'], 'read on'),
-      keyHint(['Tab'], 'jump to the links'),
+      keyHint(['Tab'], 'open things'),
+      // Nobody should read in a hurry.
+      el('span', { className: 'logbook__waits', text: 'The world waits while you read.' }),
     ),
   );
 

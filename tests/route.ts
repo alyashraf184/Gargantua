@@ -283,5 +283,5 @@ export function routerFor(planet: Planet, adventure?: Adventure, gale?: Gale): R
   return router;
 }
 
-const isWalk = ({ runUp, falls, swims, rides }: Move): boolean =>
-  runUp === undefined && !falls && !swims && !rides;
+const isWalk = ({ runUp, falls, swims, rides, glides }: Move): boolean =>
+  runUp === undefined && !falls && !swims && !rides && !glides;

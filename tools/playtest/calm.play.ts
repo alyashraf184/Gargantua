@@ -1,9 +1,10 @@
 import type { Page } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { planetById } from '../../src/data/planets';
-import { startGame, type Game } from './browser';
+import { planetById, PLANETS } from '../../src/data/planets';
+import type { Planet } from '../../src/data/types';
+import { startGame, waitForGame, type Game } from './browser';
 import { waitForScene } from './peek';
-import { click, expectNoSpoiler, flipCalmMode, flyUntilDown, lookAround, note, read, textOf, walkAndScan } from './playerSteps';
+import { click, expectNoSpoiler, flipCalmMode, flyUntilDown, lookAround, note, read, textOf, waitForLessons, walkAndScan } from './playerSteps';
 import { WalkRobot } from './walkRobot';
 
 /**
@@ -16,7 +17,7 @@ let game: Game;
 let page: Page;
 
 beforeAll(async () => {
-  game = await startGame(import.meta.env.MODE === 'show');
+  game = await startGame('calm');
   page = game.page;
 });
 afterAll(() => game.close());
@@ -30,12 +31,33 @@ it('can be turned on before the first trip', async () => {
   await flipCalmMode(page);
   await page.keyboard.press('Escape');
   await click(page.getByRole('button', { name: 'New Game' }));
+  await waitForScene(page, 'Opening');
+  await lookAround();
+  await page.keyboard.press('Enter');
   await waitForScene(page, 'StarMap');
   expect(await page.locator('.star-map__workshop').count()).toBe(0);
 });
 
+/** The planets open one after the other, and this robot has no time for the ones in between. */
+async function pretendToHaveSeen(planets: readonly Planet[]): Promise<void> {
+  if (planets.length === 0) return;
+  const scans = planets.flatMap(({ targets }) => targets.map(({ id }) => id));
+  await page.evaluate((ids) => {
+    const { save } = window.gargantua.services as unknown as { save: { addScan(id: string): void } };
+    for (const id of ids) save.addScan(id);
+  }, scans);
+  await page.reload();
+  await waitForGame(page);
+  await waitForScene(page, 'Title');
+  await lookAround();
+  await page.keyboard.press('Enter');
+  await waitForScene(page, 'StarMap');
+}
+
 describe.each(['trappist-1e', '55-cancri-e'].map(planetById))('$name in calm mode', (planet) => {
   it('is open, and the ship flies there on its own', async () => {
+    await pretendToHaveSeen(PLANETS.filter(({ visitOrder }) => visitOrder < planet.visitOrder));
+    await waitForLessons(page);
     await click(page.locator('.spot', { hasText: planet.name }).first());
     const card = await textOf(page, '.star-map__card');
     expect(card).toContain(planet.name);
@@ -62,4 +84,8 @@ describe.each(['trappist-1e', '55-cancri-e'].map(planetById))('$name in calm mod
     await page.keyboard.up('KeyE');
     await expectNoSpoiler(page);
   });
+});
+
+it('never shows words on top of other words', () => {
+  expect(game.crossedWords).toEqual([]);
 });

@@ -41,6 +41,8 @@
 }
 
 .logbook__tab {
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
   gap: 0.45em;
@@ -55,7 +57,7 @@
   font-size: 0.94em;
   font-weight: 600;
   white-space: nowrap;
-  cursor: pointer;
+  cursor: var(--press);
 }
 
 .logbook__tab .agate-slice {
@@ -71,6 +73,28 @@
 
 .logbook__tab:hover {
   color: var(--ink);
+}
+
+.logbook__tab .agate-slice {
+  transition: transform 0.45s var(--swing);
+}
+
+.logbook__tab:hover .agate-slice,
+.logbook__tab[aria-selected='true'] .agate-slice {
+  transform: scale(1.18) rotate(70deg);
+}
+
+/* Something new was found there. */
+.logbook__tab--new::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
 }
 
 /* The thick line on top shows the open page without relying on color. */
@@ -136,4 +160,8 @@
 
 .logbook__keys kbd {
   margin-right: 0.35em;
+}
+
+.logbook__waits {
+  margin-left: auto;
 }

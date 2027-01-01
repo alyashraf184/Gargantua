@@ -1,4 +1,4 @@
-import { BODY, MOTH } from '../../config/adventureTuning';
+import { BODY, MOTH, RIDE } from '../../config/adventureTuning';
 import type { Terrain } from '../terrain';
 import type { Creature, CreatureNews, Prey } from './creature';
 
@@ -10,7 +10,9 @@ export type MothMood =
   | 'diving'
   | 'returning'
   /** On its back in the dust. */
-  | 'stunned';
+  | 'stunned'
+  /** Somebody sits on its back. */
+  | 'carrying';
 
 /** Moths do not swim. */
 const floorOrWater = (terrain: Terrain, x: number): number => Math.min(terrain.floorY(x), terrain.sea ?? Infinity);
@@ -36,6 +38,8 @@ export class Moth implements Creature {
   private bed = 0;
   private stunSeconds = 0;
   private calmFor = 0;
+  /** How long it will rest once it is home. */
+  private tiredFor = 0;
   private dive: Dive | undefined;
   /** Where it is on its circle. */
   private angle: number;
@@ -81,15 +85,19 @@ export class Moth implements Creature {
       case 'returning':
         if (this.glideTo(this.circle, seconds, MOTH.returnSpeed) > 4) return undefined;
         this.enter('circling');
-        this.calmFor = MOTH.calmSeconds;
+        this.calmFor = Math.max(MOTH.calmSeconds, this.tiredFor);
+        this.tiredFor = 0;
         return undefined;
       case 'stunned':
         return this.lieDown(seconds);
+      case 'carrying':
+        // Whoever sits on it says where to go.
+        return undefined;
     }
   }
 
   stun(terrain: Terrain, seconds: number): boolean {
-    if (this.mood === 'stunned') return false;
+    if (this.mood === 'stunned' || this.mood === 'carrying') return false;
     this.vy = -90;
     this.bed = terrain.sky ? this.y + MOTH.sinks : floorOrWater(terrain, this.x) - this.size * 0.7;
     this.stunSeconds = seconds;
@@ -97,10 +105,25 @@ export class Moth implements Creature {
     return true;
   }
 
+  /** It flies with somebody on its back. */
+  carryTo(x: number, y: number, facing: -1 | 1): void {
+    if (this.mood !== 'carrying') this.enter('carrying');
+    this.x = x;
+    this.y = y;
+    this.facing = facing;
+  }
+
+  /** Nobody sits on it any more. It flies home and has a rest. */
+  letGo(): void {
+    this.enter('returning');
+    this.tiredFor = RIDE.calmSeconds;
+  }
+
   reset(): void {
     this.x = this.home.x;
     this.y = this.home.y;
     this.calmFor = MOTH.calmSeconds;
+    this.tiredFor = 0;
     this.enter('circling');
   }
 

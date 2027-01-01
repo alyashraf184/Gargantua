@@ -17,7 +17,8 @@ export const HEARTS = {
   dazedSeconds: 0.22,
   /** Nothing hurts for this long after Reality View goes off. */
   graceSeconds: 0.45,
-  /** The same after waking up at a checkpoint. */
+  /** The same after a window was closed, and after waking up at a checkpoint. */
+  resumeSeconds: 1.6,
   restartSeconds: 2.5,
   /** Creatures wait this long for somebody who wakes up and reads first. */
   wakingSeconds: 8,
@@ -80,22 +81,79 @@ export const BODY = {
   halfWidth: 10,
 } as const;
 
-/** It digs through the ground, comes up below you, and is then very tired. */
-export const CRAWLER = {
-  /** Half its width. */
-  size: 24,
-  /** It feels steps on the ground from this far away. */
-  notices: 300,
-  digSpeed: 158,
-  /** This close below you it stops and gets ready. The ground shakes. */
-  attacksWithin: 42,
-  warningSeconds: 0.62,
-  leapSpeed: 400,
-  leapGravity: 860,
-  tiredSeconds: 1.5,
-  digSeconds: 0.5,
+/**
+ * A dandelion on two feet. Everything about it is slow on purpose: from the moment when it opens its
+ * eyes until it hurts, there are more than three seconds, and you walk three times as fast.
+ */
+export const WISHLING = {
+  /** Radius of its head, and how high the middle of it is. */
+  size: 22,
+  height: 50,
+  /** It hears steps from this far away. */
+  notices: 205,
+  wakingSeconds: 1.6,
+  speed: 58,
+  /** It is not very good at this, so it soon gives up. */
+  givesUpBeyond: 330,
+  givesUpAfter: 7,
+  /** This close, it takes a deep breath. */
+  swellsWithin: 74,
+  swellSeconds: 1.5,
+  /** So far fly the seeds, and only in this moment they hurt. */
+  burstReach: 80,
+  burstSeconds: 0.14,
+  baldSeconds: 3,
+  settleSeconds: 0.7,
   /** Then it leaves you alone for a while. */
-  calmSeconds: 1.6,
+  calmSeconds: 5,
+  /** All seeds grow back in this time. A pulse needs at least this many of them. */
+  regrowSeconds: 7,
+  enoughFluff: 0.6,
+  /** After a pulse, the seeds hang in the air for at least this long. */
+  seedsFor: 5,
+} as const;
+
+/** Whoever catches one of its seeds floats away with it. It feels the same on every planet. */
+export const SEED = {
+  seconds: 4.8,
+  /** First it goes up, and then slowly down. */
+  risesFor: 1.35,
+  up: 118,
+  sinks: 44,
+  across: 190,
+  /** Without any key, it drifts along a little. */
+  drifts: 36,
+  /** How quickly it speeds up and turns around. */
+  power: 460,
+  /** Nobody lets go by accident in the first moment. Jumping off is a small hop, and then your hands need a moment. */
+  holdsFor: 0.35,
+  nextAfter: 0.5,
+  hopSpeed: 300,
+  /** Where the seeds are, compared with the wishling: to both sides, and above the ground. */
+  reach: 84,
+  lowest: 26,
+  highest: 250,
+} as const;
+
+/** A dizzy moth wakes up below you and carries you for a while. */
+export const RIDE = {
+  seconds: 3.6,
+  across: 265,
+  up: 105,
+  /** How quickly it speeds up and turns around. */
+  power: 720,
+  /** In the last moments it gets tired and sinks. */
+  tiredSeconds: 0.8,
+  sinks: 45,
+  /** Jumping off its back. */
+  hopSpeed: 420,
+  reach: 34,
+  /** The middle of the moth is this far below your boots. */
+  sitsAbove: 9,
+  /** It never flies lower than this with somebody on its back. */
+  aboveGround: 34,
+  /** Afterwards it needs a rest. */
+  calmSeconds: 5,
 } as const;
 
 /** It loves the light of your helmet and swoops down to get it. */
@@ -413,11 +471,37 @@ export const SHARDS = {
   height: 34,
 } as const;
 
+/** Shards that fall out of the sky while it rains stars. */
+export const METEORS = {
+  /** How long one is on its way, and how fast that is, in pixels per second. */
+  fallSeconds: 2.3,
+  speedX: -170,
+  speedY: 310,
+  /** Seconds between two of them. */
+  every: [1.5, 2.3],
+  /** They come down this far from the explorer. */
+  away: [70, 290],
+  /** Somebody who runs is this many seconds farther when it lands. */
+  looksAhead: 1.1,
+  /** Then it lies there this high above the ground, and glows for a while. */
+  rests: 30,
+  glowSeconds: 4.5,
+  reach: 50,
+  edge: 130,
+  /** So many of them are real shards on every planet. After that, every third one helps you rest. */
+  prizes: 5,
+  mendsEvery: 3,
+  /** With this many, the last note of the ladder is reached. */
+  highest: 8,
+} as const;
+
 export const MISSION = {
   /** How close you must be to pick something up, and to use a machine. */
   itemReach: 42,
   useReach: 64,
   arriveReach: 90,
+  /** A bell that hangs up high is this tall, so nobody can jump past it. */
+  bellHeight: 90,
 } as const;
 
 /** In adventure mode, an empty comfort meter does not end the walk. It hurts. */

@@ -1,10 +1,12 @@
 // First, so that every other style file can build on it.
 import './styles/base.css';
+import './styles/padCaps.css';
 import Phaser from 'phaser';
 import { WebAudio } from './audio/webAudio';
 import { VIEW } from './config/tuning';
 import { desktopApp } from './desktopApp';
 import { Keys } from './input/keys';
+import { Pad } from './input/pad';
 import { SaveStore } from './logic/save';
 import { SettingsStore } from './logic/settings';
 import { PaceWatch, sharpnessFor } from './logic/sharpness';
@@ -13,12 +15,15 @@ import { BETWEEN_SCENES } from './scenes/baseScene';
 import { EndingScene } from './scenes/endingScene';
 import { FlightScene } from './scenes/flightScene';
 import { LandingScene } from './scenes/landingScene';
+import { OpeningScene } from './scenes/openingScene';
 import { StarMapScene } from './scenes/starMapScene';
 import { SurfaceScene } from './scenes/surfaceScene';
 import { TitleScene } from './scenes/titleScene';
 import { TravelScene } from './scenes/travelScene';
 import { provideServices, services } from './services';
+import { watchForCrashes } from './ui/crashScreen';
 import { Curtain } from './ui/curtain';
+import { Feel } from './ui/feel';
 import { askForKeyboard, needsKeyboard } from './ui/needsKeyboard';
 import { canPaint, explainNoPicture } from './ui/noPicture';
 import { hideIdleMouse } from './ui/shyMouse';
@@ -50,11 +55,14 @@ settings.watch(({ volume, music, sounds, largerText, reducedMotion }) => {
 provideServices({
   ui,
   keys: new Keys(() => ui.isMenuOpen || ui.isAsleep),
-  curtain: new Curtain(pageElement('stage')),
+  curtain: new Curtain(pageElement('stage'), () => settings.values.reducedMotion),
   audio,
   save: new SaveStore(storage),
   settings,
+  pad: new Pad(pageElement('ui'), ui),
 });
+
+new Feel(pageElement('ui'), audio, () => settings.values.reducedMotion, () => ui.newestSince);
 
 const unlockAudio = (): void => audio.unlock();
 window.addEventListener('keydown', unlockAudio, { once: true, capture: true });
@@ -100,9 +108,14 @@ function startGame(): void {
       autoCenter: Phaser.Scale.CENTER_BOTH,
       ...pictureSize(sharpnessOfScreen()),
     },
-    scene: [TitleScene, StarMapScene, TravelScene, FlightScene, LandingScene, SurfaceScene, EndingScene],
+    scene: [TitleScene, OpeningScene, StarMapScene, TravelScene, FlightScene, LandingScene, SurfaceScene, EndingScene],
   });
 
+  // Only finished pictures count. If something breaks, Phaser tries again and again, but never gets here.
+  let finished = 0;
+  game.events.on(Phaser.Core.Events.POST_RENDER, () => finished++);
+  watchForCrashes(pageElement('stage'), () => finished);
+  game.events.once(Phaser.Core.Events.POST_RENDER, () => document.getElementById('loading')?.remove());
   game.events.once(Phaser.Core.Events.READY, () => {
     const fit = (): void => ui.fitTo(game.canvas);
     fit();

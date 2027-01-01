@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { VIEW } from '../config/tuning';
+import { onScreen } from '../view';
 import { css, rgb } from './color';
 import type { ArtKit, Moment } from './kit';
 import { Random } from './random';
@@ -34,7 +35,15 @@ interface Mote {
   closeness: number;
   pace: number;
   phase: number;
+  /** How far somebody has pushed it away, and how fast it still flies. */
+  offX: number;
+  offY: number;
+  speedX: number;
+  speedY: number;
 }
+
+/** Dust swirls around whoever moves through it: so close, this strongly, and it calms down this quickly. */
+const SWIRL = { reach: 78, drag: 3.1, side: 95, calms: 1.5, returns: 0.42, shock: 300 };
 
 /** Room around the view, so motes leave the picture before they come back. */
 const EDGE = 20;
@@ -76,24 +85,34 @@ export class Motes {
         closeness: 0.5 + near * 0.7,
         pace: random.between(0.6, 1.4),
         phase: random.between(0, Phaser.Math.TAU),
+        offX: 0,
+        offY: 0,
+        speedX: 0,
+        speedY: 0,
       });
     }
   }
 
-  update({ seconds, scrollX, scrollY, gust }: Moment): void {
+  update({ seconds, scrollX, scrollY, back, gust, explorer, fright }: Moment): void {
     if (!this.isStill()) this.time += seconds;
     this.blown += gust * this.look.gustSpeed * seconds;
     const { drift, sway, opacity, within } = this.look;
     const { time } = this;
-    for (const { image, x, y, closeness, pace, phase } of this.motes) {
+    const isStill = this.isStill();
+    const body = onScreen({ scrollX, scrollY, back }, explorer.x, explorer.y - 34);
+    const shock = fright && { ...onScreen({ scrollX, scrollY, back }, fright.x, fright.y), reach: fright.reach };
+    const { vx = 0, vy = 0 } = explorer;
+    for (const mote of this.motes) {
+      const { image, x, y, closeness, pace, phase } = mote;
       const swing = Math.sin(time * 0.5 * pace + phase);
       image.setPosition(
         wrap(
-          x + drift.x * pace * time + this.blown * closeness + swing * sway - scrollX * closeness,
+          x + mote.offX + drift.x * pace * time + this.blown * closeness + swing * sway - scrollX * closeness,
           VIEW.width,
         ),
-        wrap(y + drift.y * pace * time + swing * sway * 0.3 - scrollY * closeness, VIEW.height),
+        wrap(y + mote.offY + drift.y * pace * time + swing * sway * 0.3 - scrollY * closeness, VIEW.height),
       );
+      if (!isStill) swirl(mote, body, { vx, vy }, shock, Math.min(seconds, 0.05));
       const twinkle = 0.5 + 0.5 * Math.sin(time * 1.3 * pace + phase * 3);
       const y0 = image.y + scrollY;
       const room = within ? Math.min(y0 - within.top, within.bottom - y0) / FADE : 1;
@@ -101,6 +120,41 @@ export class Motes {
       image.setAlpha((opacity[0] + (opacity[1] - opacity[0]) * twinkle) * visible);
     }
   }
+}
+
+/** Whoever runs through dust drags it along, and leaves small whirls behind. */
+function swirl(
+  mote: Mote,
+  body: { x: number; y: number },
+  { vx, vy }: { vx: number; vy: number },
+  shock: { x: number; y: number; reach: number } | undefined,
+  seconds: number,
+): void {
+  const { image } = mote;
+  const [dx, dy] = [image.x - body.x, image.y - body.y];
+  const away = Math.hypot(dx, dy) || 1;
+  if (away < SWIRL.reach && Math.abs(vx) + Math.abs(vy) > 30) {
+    const near = 1 - away / SWIRL.reach;
+    // Along with the runner, and at the same time around the runner.
+    const turn = Math.sign(vx || 1) * (dy < 0 ? 1 : -1);
+    mote.speedX += (vx * SWIRL.drag + (-dy / away) * SWIRL.side * turn) * near * seconds;
+    mote.speedY += (vy * SWIRL.drag * 0.6 + (dx / away) * SWIRL.side * turn - 40) * near * seconds;
+  }
+  if (shock) {
+    const [sx, sy] = [image.x - shock.x, image.y - shock.y];
+    const far = Math.hypot(sx, sy) || 1;
+    if (far < shock.reach) {
+      const strength = SWIRL.shock * (1 - far / shock.reach) + 40;
+      mote.speedX += (sx / far) * strength;
+      mote.speedY += (sy / far) * strength;
+    }
+  }
+  const calm = Math.exp(-SWIRL.calms * seconds);
+  mote.speedX *= calm;
+  mote.speedY *= calm;
+  const home = Math.exp(-SWIRL.returns * seconds);
+  mote.offX = mote.offX * home + mote.speedX * seconds;
+  mote.offY = mote.offY * home + mote.speedY * seconds;
 }
 
 /** Leaving on one side means coming back on the other. */

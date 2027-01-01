@@ -1,6 +1,7 @@
 import type { Adventure } from '../../data/adventure';
 import type { Ledge } from '../../data/types';
 import type { Wall } from '../../logic/terrain';
+import { canSee } from '../../view';
 import { areaAround, type Point } from '../field';
 import { createGlow } from '../glow';
 import { HONEST } from '../honest';
@@ -35,10 +36,11 @@ export class PhantomArt implements Living {
     for (const wall of kit.terrain.walls) this.add(monolith(wall, random), DEPTH.targets - 6, random);
   }
 
-  update({ time, scrollX }: Moment): void {
+  update(moment: Moment): void {
+    const { time } = moment;
     const isStill = this.kit.isStill();
     for (const { images, sparks, area, phase } of this.stones) {
-      const isInView = area.x + area.width > scrollX - 60 && area.x < scrollX + 1340;
+      const isInView = canSee(moment, area.x + area.width / 2, area.width / 2 + 60);
       for (const image of images) {
         const shimmer = isStill ? 0.9 : 0.86 + 0.1 * Math.sin(time * 1.7 + phase);
         image.setVisible(isInView).setAlpha(shimmer);

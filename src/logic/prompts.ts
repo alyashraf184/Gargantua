@@ -22,6 +22,18 @@ export interface Practice {
   dived: boolean;
   /** Jumped out of the water. */
   leaped: boolean;
+  /** Was carried by a golden path. */
+  glided: boolean;
+  /** Went from a golden path straight back onto a dream stone. */
+  steppedIntoDream: boolean;
+  /** Has picked up a shard, and a thing for a mission. */
+  tookShard: boolean;
+  tookItem: boolean;
+  /** Has scanned something, and sat at a camp. */
+  scanned: boolean;
+  hadTea: boolean;
+  /** Has floated away with a seed. */
+  floated: boolean;
 }
 
 /** What is after the player right now. */
@@ -46,9 +58,11 @@ export type Peril =
 export interface Situation {
   /** Scans on all planets together. */
   totalScans: number;
-  nearby: 'new-target' | 'known-target' | 'ship' | 'machine' | undefined;
+  nearby: 'new-target' | 'known-target' | 'ship' | 'machine' | 'camp' | undefined;
   /** What holding the key does to the machine next to you. */
   machineHint?: string;
+  /** What else helps with the thing to find next to you, such as a pulse or a jump. */
+  errand?: Prompt;
   peril?: Peril;
   /** True in Reality View. A pulse only works in the imagined world. */
   isHonest?: boolean;
@@ -80,6 +94,14 @@ export interface Situation {
   weather?: 'heat' | 'cold';
   /** Standing on something imagined, Reality View would let you fall. */
   isOnDream?: boolean;
+  /** A wall right ahead that is only a dream, and on which side of you it is. */
+  wall?: 'left' | 'right';
+  /** Something to pick up is right here. */
+  treasure?: 'shard' | 'item';
+  /** Seeds of a wishling fly around here. */
+  seeds?: 'below' | 'here';
+  /** Looking closely would show a golden path right here, or it carries you over a dream stone right now. */
+  light?: 'shimmers' | 'above-dream';
 }
 
 /**
@@ -106,7 +128,7 @@ export type HintKind = 'danger' | 'handy' | 'lesson';
 export function chooseHint(situation: Situation, practice: Practice): { kind: HintKind; prompt: Prompt | null } {
   const danger = dangerPrompt(situation);
   if (danger) return { kind: 'danger', prompt: danger };
-  const handy = handyPrompt(situation);
+  const handy = wallPrompt(situation) ?? handyPrompt(situation, practice) ?? seedPrompt(situation, practice) ?? lightPrompt(situation, practice);
   // Everybody starts next to the ship. That must not keep the first message waiting.
   if (handy) return { kind: situation.nearby === 'ship' ? 'lesson' : 'handy', prompt: handy };
   return { kind: 'lesson', prompt: lessonPrompt(situation, practice) };
@@ -137,12 +159,39 @@ function dangerPrompt({ water, weather, isFlying, peril, isHonest }: Situation):
   return peril === 'guardian' ? { keys: [], text: 'Dodge it until it gets dizzy.' } : null;
 }
 
+/** A wall that is not really there. Nobody should have to guess that, however often it happens. */
+function wallPrompt({ wall, isHonest }: Situation): Prompt | null {
+  if (!wall) return null;
+  return isHonest
+    ? { keys: [wall === 'left' ? 'A' : 'D'], text: 'Walk right through it' }
+    : { keys: ['R'], text: 'This wall is only a dream. Look at the truth!' };
+}
+
+/** Two keys for one flight: first a jump, and then a hand that reaches for a seed. */
+function seedPrompt({ seeds, isHonest, isEscaping }: Situation, { floated }: Practice): Prompt | null {
+  if (!seeds || floated || isHonest || isEscaping) return null;
+  return { keys: ['Space'], text: seeds === 'here' ? 'Now, again! Catch a seed.' : 'Jump into the seeds' };
+}
+
 /** What you can do right here. It comes before the lessons, because it is why you came. */
-function handyPrompt({ nearby, machineHint, isEscaping }: Situation): Prompt | null {
+function handyPrompt({ nearby, machineHint, errand, isEscaping }: Situation, { scanned, hadTea }: Practice): Prompt | null {
   if (nearby === 'machine' && machineHint) return { keys: ['E'], text: machineHint };
+  if (errand) return errand;
   if (isEscaping) return null;
-  if (nearby === 'new-target') return { keys: ['E'], text: 'Hold to scan' };
+  if (nearby === 'new-target') return { keys: ['E'], text: scanned ? 'Hold to scan' : 'Hold to scan. The world waits while you read.' };
+  if (nearby === 'camp') return { keys: ['E'], text: hadTea ? 'Hold to sit down' : 'Hold to sit down. Nothing can hurt you here.' };
   return nearby === 'ship' ? { keys: ['E'], text: 'Hold to fly back to the star map' } : null;
+}
+
+/** Two worlds, and one key between them. Whoever has done it once knows how it works. */
+function lightPrompt({ light, isHonest, isEscaping }: Situation, practice: Practice): Prompt | null {
+  if (isEscaping) return null;
+  if (light === 'shimmers' && !isHonest && !practice.glided) {
+    return { keys: ['R'], text: 'Something shimmers here. Look closely!' };
+  }
+  return light === 'above-dream' && isHonest && !practice.steppedIntoDream
+    ? { keys: ['R'], text: 'Switch back, and stand on the dream' }
+    : null;
 }
 
 function lessonPrompt(situation: Situation, practice: Practice): Prompt | null {
@@ -152,12 +201,14 @@ function lessonPrompt(situation: Situation, practice: Practice): Prompt | null {
     totalScans >= from && totalScans <= to;
 
   if (peril === 'creature' && !practice.usedPulse && !isHonest) {
-    return { keys: ['F'], text: 'Send out a pulse to stun it' };
+    return { keys: ['F'], text: 'Send out a pulse' };
   }
   if (peril === 'creature' && !practice.usedReality && !isOnDream) {
     return { keys: ['R'], text: 'Look at it honestly. It is only imagined.' };
   }
   if (isTimeFor(LESSONS.basics) && !practice.walked && !water) return { keys: ['A', 'D'], text: 'Walk' };
+  if (situation.treasure === 'item' && !practice.tookItem) return { keys: [], text: 'There it is! Walk into it to take it.' };
+  if (situation.treasure === 'shard' && !practice.tookShard) return { keys: [], text: 'Crystal shards! Collect them for the workshop.' };
   if (isFlying && !practice.dived) return { keys: ['Space', 'S'], text: 'Fly up and down', isLesson: true };
   if (water && !practice.dived) return { keys: ['Space', 'S'], text: 'Swim up and down', isLesson: true };
   if (water?.canLeap && !practice.leaped) return { keys: ['Space'], text: 'Jump out of the water', isLesson: true };

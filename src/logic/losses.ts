@@ -1,4 +1,5 @@
 import { adventureOf } from '../data/adventures';
+import { keepsakesIn } from '../data/camps';
 import type { Planet } from '../data/types';
 import { shardsLeft } from './adventure/purse';
 import { isMissionDone } from './adventure/saved';
@@ -31,6 +32,8 @@ export function warningBeforeErasing(planets: readonly Planet[], save: Progress)
     count(missions.length, 'finished mission', 'finished missions'),
     count(save.upgrades.size, 'upgrade', 'upgrades'),
     count(stones, 'singing stone', 'singing stones'),
+    // Lima will never forgive anybody who loses her hat.
+    count(keepsakesIn(save.steps).length, 'thing that belongs to Lima', 'things that belong to Lima'),
     save.endingOpen && 'the way to the ending',
   ].filter((loss) => loss !== false);
 

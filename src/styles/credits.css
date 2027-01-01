@@ -1,0 +1,55 @@
+.credits-window {
+  width: 34em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.9em;
+  padding: 44px 52px 36px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.credits-window__name {
+  width: 15em;
+  margin-bottom: 0.6em;
+  color: #fbeedd;
+}
+
+.credits-window .button {
+  margin-top: 0.8em;
+}
+
+.credits__maker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.1em 0.45em;
+  margin-bottom: 8px;
+  font-size: 1.25em;
+}
+
+.credits__maker strong {
+  color: var(--accent);
+  font-family: var(--serif);
+  font-size: 1.35em;
+}
+
+.credits__maker a {
+  flex-basis: 100%;
+  color: var(--ink-soft);
+  font-size: 0.78em;
+  text-decoration-color: rgba(255, 193, 135, 0.5);
+  text-underline-offset: 0.25em;
+}
+
+.credits__maker a:is(:hover, :focus-visible) {
+  color: var(--accent);
+}
+
+.credits__thanks {
+  margin: 10px 0 14px;
+  font-family: var(--serif);
+  font-size: 1.3em;
+  font-style: italic;
+}

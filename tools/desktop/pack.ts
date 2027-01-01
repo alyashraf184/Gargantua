@@ -16,11 +16,18 @@ const { version, description, devDependencies } = JSON.parse(await readFile('pac
   devDependencies: Record<string, string>;
 };
 
+/*
+ * The fingerprints of all files of this Electron version. They came with npm, which has
+ * already checked them. So nobody can slip us a changed Electron, and once the file is on
+ * this computer, the program can be built without internet.
+ */
+const checksums = JSON.parse(await readFile('node_modules/electron/checksums.json', 'utf8')) as Record<string, string>;
+
 await rm(`${PARTS}/game`, { recursive: true, force: true });
 await cp('dist', `${PARTS}/game`, { recursive: true });
 // This picture is only for links to the website.
 await rm(`${PARTS}/game/preview.jpg`, { force: true });
-// No "Beta" in this name: the saved game is stored in a folder that is called the same.
+// Never change this name: the saved game is stored in a folder that is called the same.
 const about = { name: 'gargantua', productName: 'Gargantua', version, description, type: 'module', main: 'main.js' };
 await writeFile(`${PARTS}/package.json`, JSON.stringify(about));
 
@@ -31,13 +38,14 @@ const [folder] = await packager({
   platform: 'win32',
   arch: 'x64',
   electronVersion: devDependencies.electron,
+  download: { checksums },
   icon: 'desktop/icon.ico',
   // One closed package instead of loose files.
   asar: true,
   prune: false,
   overwrite: true,
   appCopyright: `Gargantua, ${new Date().getFullYear()}`,
-  win32metadata: { FileDescription: 'Gargantua (Beta)', ProductName: 'Gargantua (Beta)', CompanyName: 'Gargantua' },
+  win32metadata: { FileDescription: 'Gargantua', ProductName: 'Gargantua', CompanyName: 'Gargantua' },
 });
 if (!folder) throw new Error('The program could not be packed.');
 

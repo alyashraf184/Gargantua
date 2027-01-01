@@ -3,7 +3,7 @@ import type { Planet } from '../../data/types';
 import { SCARVES } from '../../data/scarves';
 import { UPGRADES, type Upgrade } from '../../data/upgrades';
 import { flightShardsFound } from '../flight/saved';
-import { isMissionDone, shardsFound } from './saved';
+import { chainShardId, isMissionDone, meteorShardsFound, shardsFound } from './saved';
 
 /**
  * The purse is never saved. It is always counted again from what was found and
@@ -25,7 +25,8 @@ export function shardsEarned(planets: readonly Planet[], { shards, steps }: Belo
     const adventure = adventureOf(planet.id);
     if (!adventure) return onTheWay;
     const reward = isMissionDone(planet, adventure, steps) ? adventure.mission.reward : 0;
-    return onTheWay + shardsFound(planet, adventure, shards).length + reward;
+    const surprises = (shards.has(chainShardId(planet.id)) ? 1 : 0) + meteorShardsFound(planet.id, shards);
+    return onTheWay + shardsFound(planet, adventure, shards).length + surprises + reward;
   }, 0);
 }
 

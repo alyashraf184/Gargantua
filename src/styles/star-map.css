@@ -6,6 +6,37 @@
   pointer-events: auto;
 }
 
+/* The picture leans and comes closer, and the names go along with it. See mapCamera.ts. */
+.star-map__places {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+}
+
+/* The ship takes off: names fade, and the boxes slide out of the picture. */
+.star-map--leaves > * {
+  pointer-events: none;
+}
+
+.star-map--leaves > .star-map__places {
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.star-map--leaves > .star-map__card,
+.star-map--leaves > .star-map__top {
+  opacity: 0;
+  transition: opacity 0.3s ease, transform 0.45s cubic-bezier(0.5, 0, 0.9, 0.4);
+}
+
+.star-map--leaves > .star-map__card {
+  transform: translateY(80px);
+}
+
+.star-map--leaves > .star-map__top {
+  transform: translateY(-50px);
+}
+
 /* While the secret appears, all words step back. */
 .star-map > * {
   transition: opacity 1.2s ease;
@@ -15,36 +46,35 @@
   opacity: 0.12;
 }
 
+/* First the goal, big and alone. The names of the planets come when it flies up to its place. */
+#ui:has(> .goal--big) .star-map__places {
+  opacity: 0;
+}
+
 .star-map__top {
   position: absolute;
   top: 26px;
   left: 40px;
   right: 40px;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  display: flex;
   align-items: start;
-  gap: 18px;
+  justify-content: space-between;
   pointer-events: none;
 }
 
-.star-map__middle {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-}
-
-.star-map__top > nav {
-  pointer-events: auto;
-}
-
+/* Below the logbook, because that is where all discoveries are. */
 .star-map__total {
+  margin-top: 0.75em;
   color: var(--ink-soft);
+  font-size: 0.88em;
   font-weight: 600;
+  text-align: right;
 }
 
 .star-map__nav {
   display: flex;
   gap: 10px;
+  pointer-events: auto;
 }
 
 .star-map__nav--right {
@@ -55,6 +85,23 @@
   display: flex;
   align-items: center;
   gap: 0.45em;
+}
+
+/* Something new was found, and nobody has read it yet. */
+.star-map__logbook--news {
+  overflow: visible;
+}
+
+.star-map__logbook--news::after {
+  content: '';
+  position: absolute;
+  top: -3px;
+  right: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 9px var(--accent);
 }
 
 /* There are enough shards for something new. */
@@ -68,21 +115,110 @@
 .spot {
   position: absolute;
   padding: 0;
-  border: 1.5px solid transparent;
+  border: 0;
   border-radius: 50%;
   background: none;
   color: var(--ink);
   font: inherit;
   transform: translate(-50%, -50%);
-  cursor: pointer;
+  cursor: var(--press);
 }
 
-.spot:hover {
+/* The planets appear one after the other, together with the painted ones below. */
+.star-map__places > .spot {
+  animation: spot-arrives 0.5s calc(0.36s + var(--turn, 4) * 0.05s) ease backwards;
+}
+
+@keyframes spot-arrives {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The ring around a planet. It grows together with the planet. */
+.spot::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1.5px solid transparent;
+  border-radius: 50%;
+}
+
+.spot::before,
+.spot .progress-ring {
+  transition: transform 0.4s var(--swing), border-color 0.2s ease;
+}
+
+.spot:hover::before {
+  border-color: var(--line);
+  transform: scale(1.12);
+}
+
+.spot[aria-pressed='true']::before {
+  border-color: var(--accent);
+  transform: scale(1.08);
+}
+
+.spot:active::before {
+  transform: scale(1.02);
+}
+
+.spot:hover .progress-ring {
+  transform: scale(1.12);
+}
+
+.spot[aria-pressed='true'] .progress-ring {
+  transform: scale(1.08);
+}
+
+/* Its time has not come yet. The planet below is only a shadow. */
+.spot__lock {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  fill: rgba(248, 236, 222, 0.62);
+  fill-rule: evenodd;
+  filter: drop-shadow(0 0 5px var(--night));
+  transition: fill 0.25s ease;
+}
+
+.spot--locked:hover .spot__lock,
+.spot--locked[aria-pressed='true'] .spot__lock {
+  fill: var(--ink);
+}
+
+.spot--locked .spot__name {
+  opacity: 0.5;
+}
+
+.spot--locked[aria-pressed='true']::before {
   border-color: var(--line);
 }
 
-.spot[aria-pressed='true'] {
-  border-color: var(--accent);
+/* Her machine works again here. */
+.spot__done {
+  position: absolute;
+  top: 14.6%;
+  left: 85.4%;
+  width: 19px;
+  height: 19px;
+  margin: -9.5px 0 0 -9.5px;
+  fill: #ffd98a;
+  stroke: rgba(7, 6, 13, 0.85);
+  stroke-width: 2.4;
+  paint-order: stroke;
+  filter: drop-shadow(0 0 5px rgba(255, 200, 110, 0.8));
+  animation: done-star 0.7s 1s var(--swing) backwards;
+}
+
+@keyframes done-star {
+  from {
+    opacity: 0;
+    transform: scale(0) rotate(-140deg);
+  }
 }
 
 .spot__name {
@@ -100,6 +236,12 @@
   text-shadow: 0 0 5px var(--night), 0 0 10px var(--night), 0 0 16px var(--night);
   white-space: nowrap;
   transform: translateX(-50%);
+  transition: color 0.2s ease;
+}
+
+.spot:hover .spot__name,
+.spot[aria-pressed='true'] .spot__name {
+  color: #ffe2bd;
 }
 
 .spot__next {
@@ -116,6 +258,14 @@
   font-weight: 600;
   white-space: nowrap;
   transform: translateX(-50%);
+  animation: next-stop 1.9s ease-in-out infinite;
+}
+
+/* A little nod: this way! */
+@keyframes next-stop {
+  50% {
+    transform: translate(-50%, -5px);
+  }
 }
 
 .spot__next::after {
@@ -126,6 +276,52 @@
   border: 5px solid transparent;
   border-top-color: var(--accent);
   transform: translateX(-50%);
+}
+
+/* Her nine lights. Nobody can go there before all of them are on. */
+.spot--signal .lima-lights {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 132px;
+  transform: translate(-50%, -50%);
+  animation: signal 3.2s ease-in-out infinite;
+}
+
+/* So small, thin outlines would be hard to see. */
+.spot--signal .lima-lights__core {
+  r: 4.4px;
+  stroke-width: 2;
+}
+
+.spot--signal .spot__name {
+  color: #ffd98a;
+}
+
+.spot--signal:disabled {
+  color: var(--ink);
+  cursor: var(--point);
+}
+
+@keyframes signal {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.signal-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 34px;
+  animation: card-in 0.25s ease both;
+}
+
+.signal-card__count {
+  color: #ffd98a;
+  font-size: 1.5em;
+  font-weight: 700;
+  white-space: nowrap;
 }
 
 .spot--secret {
@@ -147,6 +343,9 @@
 /* ---- The card at the bottom ---- */
 
 .star-map__card {
+  /* The color of the air of this planet. See airColorOf in marble.ts. */
+  --planet: 255 178 122;
+  background: radial-gradient(52% 190% at 0% 50%, rgb(var(--planet) / 0.24), transparent), var(--panel);
   position: absolute;
   left: 40px;
   right: 40px;
@@ -164,6 +363,36 @@
   left: 24px;
   min-height: 9.4em;
   padding: 8px 20px;
+}
+
+/* Every part of the card comes in after the one before it. */
+.star-map__card > * > * {
+  animation: card-part 0.42s var(--glide) backwards;
+}
+
+.star-map__card > * > :nth-child(2) { animation-delay: 0.05s; }
+.star-map__card > * > :nth-child(3) { animation-delay: 0.1s; }
+.star-map__card > * > :nth-child(4) { animation-delay: 0.15s; }
+
+@keyframes card-part {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+}
+
+/* Only a name, one line and the buttons. */
+.star-map__card--short,
+.larger-text .star-map__card--short {
+  right: 160px;
+  left: 160px;
+  min-height: 0;
+  padding: 16px 28px;
+}
+
+/* Larger words next to three buttons need all the room there is. */
+.larger-text .star-map__card--short {
+  right: 40px;
 }
 
 .planet-card {

@@ -6,6 +6,8 @@ import type { Services } from '../services';
 /** Lets the tall stones of a planet wake up, sing, and stay awake. */
 export class Singers {
   private readonly touch: StoneTouch;
+  /** How much of the sky the stones have won, from 0 to 1. */
+  private won = 0;
   private readonly app: Pick<Services, 'audio' | 'save'>;
 
   /** @param think says what the explorer thinks about it. */
@@ -40,15 +42,19 @@ export class Singers {
     audio.singStone(index, isLast);
     if (isLast) {
       planet.layout.stones.forEach((_, other) => this.world.stones.sing(other));
-      this.think('All of them. They were waiting for each other.');
+      this.think('All five! And they are singing the song of Lima.');
     }
   }
 
-  /** The sky slowly answers once all stones are awake. Call every frame. */
-  update(seconds: number): void {
-    const { chorus } = this.world;
+  /**
+   * The sky slowly answers once all stones are awake. Call every frame.
+   *
+   * @param dusk in the dark of a big moment, everybody sees a part of that answer
+   */
+  update(seconds: number, dusk = 0): void {
     const goal = isChorus(this.kit.planet, this.app.save.stones) ? 1 : 0;
     const step = seconds / STONES.chorusSeconds;
-    chorus.strength += Math.max(-step, Math.min(step, goal - chorus.strength));
+    this.won += Math.max(-step, Math.min(step, goal - this.won));
+    this.world.chorus.strength = Math.max(this.won, dusk * STONES.inTheDark);
   }
 }

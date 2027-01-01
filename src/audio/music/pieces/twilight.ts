@@ -204,3 +204,36 @@ export const twilight: Piece = {
   breath: 0.03,
   answers: true,
 };
+
+/** Which tune belongs to which section, in the same order as above. */
+const TUNES: readonly (string | undefined)[] = [
+  undefined, SUNSET_TUNE, HOME_TUNE, WANDERING_TUNE, HOME_TUNE, undefined, SPARSE_TUNE, DUSK_TUNE, HOME_TUNE, undefined,
+];
+
+/** No warm strings, and no thumbs on wood. Only glass, bowls, and a lot of room between the notes. */
+const clear = (tune: string | undefined): readonly Part[] => [
+  { play: 'bass', on: 'basses', gain: 0.4 },
+  { play: 'chords', on: 'halo', voicing: 'high', gain: 0.34 },
+  { play: 'pattern', on: 'bowls', steps: 1, order: [0, 2, 1, 3], gain: 0.34 },
+  { play: 'pattern', on: 'harp', steps: 6, order: [0, null, 2, null, 4, null], shift: 12, gain: 0.3, walks: true, from: 0.2 },
+  { play: 'pattern', on: 'bells', steps: 6, order: [null, 3, null, null, 5, null], shift: 12, gain: 0.12, from: 0.4 },
+  { play: 'chords', on: 'choir', voicing: 'high', gain: 0.13, tone: 3600, from: 0.6 },
+  ...(tune
+    ? ([
+        { play: 'tune', on: 'bells', notes: tune, shift: 12, gain: 0.5 },
+        { play: 'tune', on: 'piano', notes: tune, gain: 0.5, from: 0.8 },
+      ] as const)
+    : []),
+  { play: 'sparkle', on: 'bells', perBar: 1, shift: 24, gain: 0.1 },
+  { play: 'pattern', on: 'bowls', steps: 2, order: [4, 3, 5, 4], shift: 12, gain: 0.16, from: 1 },
+  ...danger,
+];
+
+/**
+ * The same song as you hear it in Reality View. It has the same chords, the same tune and the
+ * same clock, so both can play at the same time, and the key R only decides which one you hear.
+ */
+export const twilightTruth: Piece = {
+  ...twilight,
+  sections: sections.map((section, i) => ({ ...section, parts: clear(TUNES[i]) })),
+};

@@ -1,22 +1,23 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CRAWLER, ENERGY, FLARE, HEARTS, MISSION, MOTH, PULSE, SHARDS, SKYFALL,
+  WISHLING, ENERGY, FLARE, HEARTS, MISSION, MOTH, PULSE, SHARDS, SKYFALL,
 } from '../src/config/adventureTuning';
 import type { Adventure } from '../src/data/adventure';
 import { adventureOf } from '../src/data/adventures';
 import { planetById, PLANETS, SOURCES } from '../src/data/planets';
 import { isInReach } from '../src/logic/adventure/adventureRun';
 import { findAdventureProblems, spotsOf } from '../src/logic/adventure/check';
-import { Crawler } from '../src/logic/adventure/crawler';
+import { Wishling } from '../src/logic/adventure/wishling';
 import type { Creature } from '../src/logic/adventure/creature';
 import { gearOf } from '../src/logic/adventure/gear';
 import { heightOf } from '../src/logic/adventure/missionRun';
+import { isHunting } from '../src/logic/adventure/creature';
 import { Moth } from '../src/logic/adventure/moth';
 import { Rhythm } from '../src/logic/adventure/rhythm';
 import { Skyfall } from '../src/logic/adventure/skyfall';
 import { Vitals } from '../src/logic/adventure/vitals';
 import { explore, Land, spotsWithWayBack } from './explorer';
-import { terrainFor, TICK } from './helpers';
+import { bodyFor, terrainFor, TICK } from './helpers';
 import { countHits, Hero } from './hero';
 import { fixed, startAdventure } from './playground';
 
@@ -32,6 +33,17 @@ describe('hearts and energy', () => {
     vitals.step(HEARTS.safeSeconds, false);
     expect(vitals.hurt()).toBe(true);
     expect(vitals.hearts).toBe(HEARTS.atStart - 2);
+  });
+
+  it('looks hurt only after a real hit, and not after a window was closed', () => {
+    const vitals = new Vitals();
+    vitals.protect(1);
+    expect([vitals.isSafe, vitals.isShaken]).toEqual([true, false]);
+    vitals.step(1.1, false);
+    vitals.hurt();
+    expect([vitals.isSafe, vitals.isShaken]).toEqual([true, true]);
+    vitals.step(HEARTS.safeSeconds + 0.1, false);
+    expect([vitals.isSafe, vitals.isShaken]).toEqual([false, false]);
   });
 
   it('is down without hearts, and full again after a refill', () => {
@@ -95,31 +107,31 @@ function watch(creature: Creature, x: number, seconds: number, isFair = true) {
 }
 
 describe('creatures', () => {
-  const crawler = (): Crawler => new Crawler({ from: 3300, to: 3700 });
+  const wishling = (): Wishling => new Wishling({ from: 3300, to: 3700 });
   const moth = (): Moth => new Moth({ x: 3500, y: 560 });
 
   it.each([
-    ['crawler', crawler, CRAWLER.warningSeconds],
+    ['wishling', wishling, WISHLING.swellSeconds],
     ['moth', moth, MOTH.aimSeconds],
   ] as const)('a %s always warns before it strikes', (_name, make, seconds) => {
-    const log = watch(make(), 3600, 60);
+    const log = watch(make(), 3550, 90);
     const strikes = log.filter(({ what }) => what === 'strikes');
-    expect(strikes.length).toBeGreaterThan(3);
+    expect(strikes.length).toBeGreaterThan(2);
     for (const { at } of strikes) {
       const warning = log.filter((it) => it.what === 'warns' && it.at < at).at(-1);
       expect(at - (warning?.at ?? at)).toBeGreaterThan(seconds - 0.05);
     }
   });
 
-  it.each([['crawler', crawler], ['moth', moth]] as const)(
+  it.each([['wishling', wishling], ['moth', moth]] as const)(
     'a %s leaves somebody alone who cannot be found',
     (_name, make) => {
       expect(watch(make(), 3600, 20, false)).toEqual([]);
     },
   );
 
-  it('a crawler never leaves its stretch', () => {
-    const creature = crawler();
+  it('a wishling never leaves its stretch', () => {
+    const creature = wishling();
     const terrain = terrainFor(planet);
     for (let t = 0; t < 40; t += TICK) {
       const x = 3500 + Math.sin(t) * 400;
@@ -129,7 +141,44 @@ describe('creatures', () => {
     }
   });
 
-  it.each([['crawler', crawler], ['moth', moth]] as const)(
+  it('a wishling is never a surprise: it needs seconds, and everybody is faster', () => {
+    const terrain = terrainFor(planet);
+    const creature = wishling();
+    const ground = terrain.groundY(3550);
+    let noticedAt: number | undefined;
+    for (let t = 0; t < 30; t += TICK) {
+      const what = creature.step(TICK, { x: 3550, y: ground, isOnGround: true, isFair: true }, terrain);
+      if (what === 'notices') noticedAt ??= t;
+      // It is always in the picture, never below the ground.
+      expect(creature.y).toBeLessThan(terrain.groundY(creature.x) - creature.size * 0.9 + (creature.isDangerous ? 99 : 0));
+      if (!creature.isDangerous) continue;
+      expect(t - noticedAt!).toBeGreaterThan(3);
+      break;
+    }
+    expect(creature.isDangerous).toBe(true);
+    const escape = bodyFor(planet).walkSpeed * WISHLING.swellSeconds;
+    expect(escape).toBeGreaterThan(WISHLING.burstReach * 2.5);
+    expect(WISHLING.speed).toBeLessThan(bodyFor(planet).walkSpeed / 3);
+  });
+
+  it('a wishling that has felt a pulse is a friend, and stays one', () => {
+    const terrain = terrainFor(planet);
+    const creature = wishling();
+    watch(creature, 3500, 0.5);
+    expect(creature.stun(terrain, PULSE.stunSeconds)).toBe(true);
+    expect(creature.hasSeedsInTheAir).toBe(true);
+    expect(creature.stun(terrain, PULSE.stunSeconds)).toBe(false);
+    const log = watch(creature, 3510, 60);
+    expect(log).toEqual([]);
+    expect(creature.mood).toBe('friend');
+    // Its seeds have grown back, so somebody can fly with them again.
+    expect(creature.fluff).toBe(1);
+    expect(creature.stun(terrain, PULSE.stunSeconds)).toBe(true);
+    creature.reset();
+    expect(watch(creature, 3510, 30)).toEqual([]);
+  });
+
+  it.each([['moth', moth]] as const)(
     'a stunned %s is harmless for the promised time and then goes home',
     (_name, make) => {
       const creature = make();
@@ -145,6 +194,89 @@ describe('creatures', () => {
       expect(creature.mood).not.toBe('stunned');
     },
   );
+});
+
+describe('one thing after the other', () => {
+  /** Two wishlings and a moth, all of them hungry for company, and a flare that wants to come, too. */
+  const crowd = () =>
+    startAdventure(planet.id, {
+      changes: {
+        creatures: [
+          { kind: 'wishling', roams: { from: 3330, to: 3480 } },
+          { kind: 'wishling', roams: { from: 3400, to: 3560 } },
+          { kind: 'moth', x: 3440, y: 560 },
+        ],
+        flares: { first: 4, every: 6, from: 'left', slope: 0.45 },
+      },
+    });
+
+  it('never lets two creatures hunt at the same time', () => {
+    const { put, play, run } = crowd();
+    put(3440);
+    let hunts = 0;
+    play(90, {}, () => {
+      run.vitals.hearts = 5;
+      const busy = run.creatures.filter(isHunting);
+      hunts = Math.max(hunts, busy.length);
+    });
+    expect(hunts).toBe(1);
+  });
+
+  it('keeps all creatures at home while a flare burns, and the flare waits for a hunt to end', () => {
+    const { put, play, run, events } = crowd();
+    put(3440);
+    play(90, {}, () => {
+      run.vitals.hearts = 5;
+      const flare = events.at(-1);
+      // Whoever was hunting already may finish, but nobody begins.
+      if (flare?.kind === 'flare' && flare.stage === 'warning') expect(run.hunter).toBeUndefined();
+    });
+    const begins = events.flatMap((it, i) => (it.kind === 'creature' && it.what === 'warns' ? [i] : []));
+    expect(begins.length).toBeGreaterThan(0);
+  });
+});
+
+describe('time to read', () => {
+  it('stands still while your hands are busy, whatever is right next to you', () => {
+    const { put, play, run, kinds } = startAdventure(planet.id);
+    put(3450);
+    run.isTimeStill = true;
+    play(40);
+    expect(kinds()).toEqual([]);
+    expect(run.vitals.hearts).toBe(HEARTS.atStart);
+    run.isTimeStill = false;
+    play(25);
+    expect(kinds()).toContain('hurt wishling');
+  });
+
+  it('does not stand still in an escape, because then nobody would ever have to run', () => {
+    const { run, put, play, kinds } = startAdventure(planet.id, { stepsDone: 4 });
+    put(6220);
+    run.isTimeStill = true;
+    play(40);
+    expect(kinds().some((it) => it.startsWith('down'))).toBe(true);
+  });
+
+  it('is peaceful while there are words on the screen', () => {
+    const { put, play, run, kinds } = startAdventure(planet.id);
+    put(3450);
+    play(60, {}, () => void (run.isReading = true));
+    expect(kinds().filter((it) => /hurt|flare|strikes/.test(it))).toEqual([]);
+  });
+
+  it('gives you a moment after a window was closed', () => {
+    const { put, run, play, walker, kinds } = startAdventure(planet.id);
+    put(3450);
+    const [wishling] = run.creatures as [Wishling];
+    run.resume();
+    Object.assign(wishling, { x: walker.x, mood: 'bursting', since: 0 });
+    play(0.1);
+    expect(kinds()).not.toContain('hurt wishling');
+    play(HEARTS.resumeSeconds);
+    Object.assign(wishling, { x: walker.x, mood: 'bursting', since: 0 });
+    play(0.1);
+    expect(kinds()).toContain('hurt wishling');
+  });
 });
 
 describe('falling rocks', () => {
@@ -180,7 +312,7 @@ describe('the whole adventure', () => {
     const { put, play, kinds } = start();
     put(3450);
     play(25);
-    expect(kinds()).toContain('hurt crawler');
+    expect(kinds()).toContain('hurt wishling');
     const under = start();
     under.put(4300);
     under.play(12);
@@ -197,7 +329,7 @@ describe('the whole adventure', () => {
     expect(kinds().filter((it) => it.startsWith('hurt'))).toEqual(
       expect.arrayContaining(['hurt flare']),
     );
-    expect(kinds()).not.toContain('hurt crawler');
+    expect(kinds()).not.toContain('hurt wishling');
   });
 
   it('is safe from a flare in the shadow', () => {
@@ -216,11 +348,12 @@ describe('the whole adventure', () => {
 
   it('takes imagined platforms away in Reality View, and gives them back', () => {
     const { walker, put, play, terrain } = start();
-    const first = planet.layout.ledges.length;
-    put(1140, 325);
-    walker.standingOn = first;
+    // This one is not next to a golden path, so nothing else catches you.
+    const stone = adventure.phantoms.findIndex(({ x }) => x === 1960);
+    put(2005, 680);
+    walker.standingOn = planet.layout.ledges.length + stone;
     play(0.5);
-    expect(walker.y).toBe(325);
+    expect(walker.y).toBe(680);
     play(1.5, { isHonest: true });
     expect(walker.y).toBeCloseTo(terrain.groundY(walker.x), 0);
     play(0.1);
@@ -240,8 +373,13 @@ describe('the whole adventure', () => {
     expect(isOutside).toBe(true);
   });
 
-  it('uses energy for Reality View and says when it is empty', () => {
-    const { put, play, kinds, run } = start();
+  it('uses energy for Reality View and says when it is empty, unless looking is free', () => {
+    const free = start();
+    free.put(2000);
+    free.play(30, { isHonest: true });
+    expect(free.kinds()).not.toContain('energy-empty');
+    expect(free.run.vitals.energy).toBe(ENERGY.full);
+    const { put, play, kinds, run } = start({ isLookFree: undefined });
     put(2000);
     play(ENERGY.full / ENERGY.realityPerSecond - 1, { isHonest: true });
     expect(kinds()).not.toContain('energy-empty');
@@ -259,7 +397,7 @@ describe('the whole adventure', () => {
     const { energy } = run.vitals;
     play(TICK, { pulse: true, isHonest: true });
     expect(events.filter(({ kind }) => kind === 'pulse')).toHaveLength(1);
-    expect(run.vitals.energy).toBeLessThan(energy);
+    expect(run.vitals.energy).toBeLessThanOrEqual(energy);
   });
 
   it('never moves somebody who stands still in the wind, but carries jumps', () => {
@@ -286,7 +424,7 @@ describe('the whole adventure', () => {
       put(3450);
       play(1);
     }
-    expect(kinds()).toContain('down crawler');
+    expect(kinds().some((it) => it.startsWith('down'))).toBe(true);
     run.restart();
     expect(run.vitals.hearts).toBe(HEARTS.atStart);
     expect(run.taken.size).toBe(taken);

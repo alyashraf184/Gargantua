@@ -29,6 +29,7 @@ precision highp float;
 
 uniform float uTime;
 uniform float uFade;
+uniform float uDusk;
 uniform float uRoom;
 uniform float uSoftness;
 uniform vec3 uMiddle;
@@ -88,12 +89,16 @@ void main ()
   vec3 disc = mix(uEdge, uMiddle, warmth) * light * 1.08;
   disc = mix(disc, uEdge * 0.72, spot * 0.7);
 
+  // Dimmed, it glows like the last piece of coal in a fire, and its pattern comes out.
+  vec3 ember = uEdge * vec3(0.62, 0.34, 0.42) * (0.35 + 1.1 * boil) * (0.5 + 0.5 * height);
+  disc = mix(disc, ember, uDusk);
+
   float inside = 1.0 - smoothstep(1.0 - uSoftness, 1.0 + uSoftness, r);
   float outside = max(0.0, r - 1.0);
   float halo = exp(-outside * 6.0) * 0.5 + exp(-outside * 1.6) * 0.45;
   // The glow has to reach zero before the picture ends.
   halo *= (1.0 - smoothstep(uRoom * 0.24, uRoom * 0.5, r)) * uGlowStrength;
-  halo *= 0.97 + 0.03 * sin(uTime * 0.7);
+  halo *= (0.97 + 0.03 * sin(uTime * 0.7)) * (1.0 - 0.86 * uDusk);
 
   vec3 color = disc * inside + uGlow * halo * (1.0 - inside);
   float opacity = max(inside, halo * 0.35 * (1.0 - inside));
@@ -105,6 +110,8 @@ export class Star {
   readonly shape: Phaser.GameObjects.Shader;
   /** 0 is invisible, 1 is normal. Phaser's own setAlpha has no effect here. */
   opacity = 1;
+  /** 0 is its usual light. At 1 it only glows like embers. */
+  dusk = 0;
 
   constructor(scene: Phaser.Scene, look: StarLook, isStill: () => boolean) {
     const size = look.radius * 2 * (ROOM / 2);
@@ -126,6 +133,7 @@ export class Star {
         setupUniforms: (setUniform: (name: string, value: unknown) => void) => {
           setUniform('uTime', isStill() ? 40 : 40 + (scene.time.now / 1000) % 5000);
           setUniform('uFade', this.opacity);
+          setUniform('uDusk', this.dusk);
         },
       },
       0,

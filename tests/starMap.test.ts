@@ -4,6 +4,7 @@ import { PLANETS, SYSTEMS } from '../src/data/planets';
 import type { Planet, StarSystem } from '../src/data/types';
 import type { Point } from '../src/logic/lens';
 import { starColor } from '../src/logic/starColor';
+import { routeOf, seenBesideNames } from '../src/logic/route';
 import { layoutSystem, quietSpot, roomAround, type SystemSpot } from '../src/logic/starMapLayout';
 
 const away = (a: Point, b: Point): number => Math.hypot(a.x - b.x, a.y - b.y);
@@ -87,8 +88,8 @@ describe('the star map', () => {
     const extra: Planet = {
       ...model,
       id: 'made-up',
-      name: 'TRAPPIST-1 g',
-      orbitAu: { ...model.orbitAu, value: 0.04683 },
+      name: 'TRAPPIST-1 d',
+      orbitAu: { ...model.orbitAu, value: 0.02227 },
     };
     const planets = [...PLANETS, extra];
     expectGoodMap(SYSTEMS.map((system) => layoutSystem(system, planets)), planets);
@@ -107,7 +108,7 @@ describe('the star map', () => {
         { name: 'b', orbitAu: 0.4, radiusEarths: 1 },
         { name: 'c', orbitAu: 6, radiusEarths: 11 },
       ],
-      map: { x: 220, y: 415, widest: 110 },
+      map: { x: 1096, y: 410, widest: 100 },
     };
     const planet: Planet = {
       ...model,
@@ -121,6 +122,59 @@ describe('the star map', () => {
     const all = systems.map((system) => layoutSystem(system, planets));
     expectGoodMap(all, planets);
     for (const { orbit } of all.flatMap(({ dots }) => dots)) expect(orbit).toBeLessThan(320);
+  });
+});
+
+describe('the trip of Lima on the map', () => {
+  const systems = SYSTEMS.map((system) => layoutSystem(system, PLANETS));
+  const spot = quietSpot(systems);
+  const stops = [...PLANETS].sort((a, b) => a.visitOrder - b.visitOrder).map(({ id }) => id);
+  const ways = routeOf(systems, stops, spot, 132);
+  const places = systems.flatMap(({ planets }) => planets);
+
+  it('goes from planet to planet, and ends at her signal', () => {
+    expect(ways).toHaveLength(stops.length);
+    ways.forEach((way, index) => {
+      const from = places.find(({ planet }) => planet.id === stops[index])!;
+      expect(away(way[0]!, from)).toBeLessThan(1);
+      const to = places.find(({ planet }) => planet.id === stops[index + 1]);
+      if (to) expect(away(way.at(-1)!, to)).toBeLessThan(1);
+      else expect(away(way.at(-1)!, spot)).toBeLessThan(80);
+    });
+  });
+
+  it('never runs through a star, or through a planet on the way to another one', () => {
+    ways.forEach((way, index) => {
+      for (const point of way) {
+        for (const star of systems) expect(away(point, star)).toBeGreaterThan(star.starSize + 4);
+        for (const place of places) {
+          if (place.planet.id === stops[index] || place.planet.id === stops[index + 1]) continue;
+          expect(away(point, place)).toBeGreaterThan(place.size + 4);
+        }
+        expect(point.x).toBeGreaterThan(40);
+        expect(point.x).toBeLessThan(1240);
+        expect(point.y).toBeGreaterThan(sky.top);
+        expect(point.y).toBeLessThan(sky.bottom);
+      }
+    });
+  });
+
+  it('is one spiral that never crosses itself', () => {
+    const line = ways.flatMap((way, index) => (index === 0 ? way : way.slice(1)));
+    const side = (a: Point, b: Point, c: Point): number => Math.sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
+    const crosses = (i: number, j: number): boolean => {
+      const [a, b, c, d] = [line[i]!, line[i + 1]!, line[j]!, line[j + 1]!];
+      return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
+    };
+    for (let i = 0; i < line.length - 1; i++) {
+      for (let j = i + 2; j < line.length - 1; j++) expect(crosses(i, j), `${i} and ${j}`).toBe(false);
+    }
+  });
+
+  it('hides behind the names, and only there', () => {
+    const [place] = places;
+    expect(seenBesideNames({ x: place!.x, y: place!.y + place!.size + 16 }, places)).toBe(0);
+    expect(seenBesideNames(spot, places)).toBe(1);
   });
 });
 

@@ -1,9 +1,14 @@
-import { MOVE, SCAN, SHIP } from '../config/tuning';
+import { MOVE, SCAN, SHIP, TEA } from '../config/tuning';
+import { campOf, type Camp } from '../data/camps';
 import type { Planet, ScanTarget } from '../data/types';
 import type { Terrain } from './terrain';
 
 /** Something the player can hold the key for. */
-export type Nearby = { kind: 'target'; target: ScanTarget } | { kind: 'ship' };
+export type Nearby =
+  | { kind: 'target'; target: ScanTarget }
+  | { kind: 'ship' }
+  /** One of Lima's camps. Two cushions, and one of them is for you. */
+  | { kind: 'camp'; camp: Camp };
 
 /** Height of the spot from which a target is scanned. */
 export function targetY(target: ScanTarget, terrain: Terrain): number {
@@ -34,6 +39,10 @@ export function findNearby(
   const { shipX } = planet.layout;
   if (Math.abs(terrain.groundY(shipX) - y) <= SCAN.reachUpAndDown) {
     consider({ kind: 'ship' }, Math.abs(shipX - x), SHIP.reach);
+  }
+  const camp = campOf(planet.id);
+  if (camp && Math.abs(terrain.groundY(camp.x) - y) <= TEA.stepsUp) {
+    consider({ kind: 'camp', camp }, Math.abs(camp.x - x), TEA.reach);
   }
   return best;
 }

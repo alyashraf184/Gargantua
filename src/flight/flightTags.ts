@@ -34,10 +34,11 @@ export class FlightTags {
 
     // Below the ship, where it can never cover it.
     add('ship', 'Your ship', 'imagined', ship.x, ship.y + 98);
+    const left = scrollX - run.distance;
     run.comets.flying.forEach(({ x, y, hasStarted }, i) => {
-      if (hasStarted) add(`comet-${i}`, 'Comet', 'imagined', x, y - COMET.radius);
+      if (hasStarted) add(`comet-${i}`, 'Comet', 'imagined', x - left, y - COMET.radius);
     });
-    run.jellies.swimming.forEach(({ x, y }, i) => add(`jelly-${i}`, 'Space jelly', 'imagined', x, y - JELLY.radius));
+    run.jellies.swimming.forEach(({ x, y }, i) => add(`jelly-${i}`, 'Space jelly', 'imagined', x - left, y - JELLY.radius));
     run.course.streams.forEach(({ from, to }, i) => add(`stream-${i}`, 'Star wind', 'imagined', (from + to) / 2 - scrollX, 170));
     const stone = run.course.beacons.findIndex(({ x }) => x > scrollX && x < scrollX + VIEW.width);
     if (stone >= 0) add('stone', 'Singing stone', 'imagined', run.course.beacons[stone].x - scrollX, 200);

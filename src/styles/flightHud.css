@@ -43,14 +43,14 @@
   white-space: nowrap;
 }
 
-/* Below the row, and above everything that flies. */
+/* Below the row and the goal, and above everything that flies. */
 .flight-hud .hud__prompt {
-  top: 84px;
+  top: 94px;
   bottom: auto;
 }
 
 .larger-text .flight-hud .hud__prompt {
-  top: 98px;
+  top: 114px;
   max-width: 640px;
 }
 
@@ -136,7 +136,8 @@
   border: 1px solid var(--line-soft);
   border-radius: 26px;
   background: rgba(13, 11, 26, 0.8);
-  animation: fade 0.8s ease-out;
+  /* First the view, and then the words. */
+  animation: fade 1s 1.3s ease-out backwards;
 }
 
 .arrival__planet {

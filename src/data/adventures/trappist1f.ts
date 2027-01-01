@@ -7,13 +7,14 @@ export const trappist1fAdventure: Adventure = {
     difficulty: 2,
   },
   mission: {
-    title: 'The sunken lighthouse',
+    title: "Lima's lighthouse",
     steps: [
       {
         do: 'collect',
         look: 'lamp',
         spots: [{ x: 2180 }, { x: 3680 }, { x: 6100, y: 448 }],
-        text: 'Find the 3 lamps',
+        way: { is: 'guided' },
+        text: 'Follow the little light to 3 lamps',
         radio:
           'Bubbles fill up your air.',
       },
@@ -21,7 +22,7 @@ export const trappist1fAdventure: Adventure = {
         do: 'use',
         look: 'lighthouse',
         at: { x: 3420 },
-        seconds: 1.2,
+        seconds: 2.4,
         hint: 'Hold to put the lamps in',
         text: 'Bring the lamps to the lighthouse',
         radio: 'It is in the deepest part, so take a deep breath.',
@@ -38,7 +39,6 @@ export const trappist1fAdventure: Adventure = {
     ],
     reward: 10,
     swift: 170,
-    thanks: 'Now everybody down there can find the way home.',
   },
   shards: [
     // Behind the dream stone at the left end, on the hill, and above it.
@@ -54,7 +54,7 @@ export const trappist1fAdventure: Adventure = {
     { x: 5180, y: 1040, isFlying: true }, { x: 5820, y: 536 }, { x: 6440 },
   ],
   creatures: [
-    { kind: 'crawler', roams: { from: 560, to: 900 } },
+    { kind: 'wishling', roams: { from: 560, to: 900 } },
     { kind: 'skater', roams: { from: 5640, to: 6420 } },
     { kind: 'moth', x: 760, y: 420 },
     { kind: 'moth', x: 2250, y: 520 },

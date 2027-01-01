@@ -66,6 +66,8 @@ export const trappist1b: Planet = {
   thoughts: [
     { from: 150, to: 220, text: 'Shade is my new favorite color.' },
     { from: 1600, to: 1740, text: 'I can see so far. Nothing gets blurry here.' },
+    { from: 1745, to: 1830, text: 'She painted this. There was nobody to show it to.' },
+    { from: 2700, to: 2900, text: 'Her footprints again. She has walked a lot.' },
     { from: 3020, to: 3190, text: 'Something fell down here, a very long time ago.' },
     { from: 4080, to: 4300, text: 'I clap my hands, and nothing. No air, no sound.' },
     { from: 6080, to: 6300, text: 'My boots are smoking a little. Is that normal?' },
@@ -155,7 +157,7 @@ export const trappist1b: Planet = {
     'The star flares up often, and that disturbs every look at its planets. A thin layer of air could still hide here, but a thick one is very unlikely.',
   ],
   artNotes: [
-    'Nobody has seen the ground here. The landscape and its singing stones are our invention.',
+    'Nobody has seen the ground here. The landscape, its singing stones and all of its animals are our invention.',
     'We drew the star larger than life. In the real sky it would look about 10 times as wide as our Sun does from Earth.',
     'Without air you would not hear anything at all. The few sounds that you hear come through your boots and your suit.',
   ],

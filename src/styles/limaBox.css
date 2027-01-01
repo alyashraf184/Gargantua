@@ -1,0 +1,109 @@
+/* What Lima says. Wide and warm, in the middle of the lower edge. */
+.lima {
+  position: absolute;
+  bottom: 26px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  width: 700px;
+  min-height: 104px;
+  padding: 0.7em 1.4em 0.8em 1em;
+  border: 1px solid rgba(255, 217, 138, 0.5);
+  border-radius: 20px;
+  background: rgba(22, 14, 30, 0.9);
+  opacity: 0;
+  transform: translate(-50%, 10px);
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.lima--on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Next to the legend of Reality View. */
+.lima--aside {
+  left: 58%;
+  width: 640px;
+}
+
+.lima__portrait {
+  flex: none;
+  width: 4em;
+  height: 4em;
+}
+
+.lima__portrait svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.lima__name {
+  color: #ffd98a;
+  font-size: 0.8em;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.lima[data-who='ship'] .lima__name,
+.lima[data-who='you'] .lima__name {
+  color: var(--ink-soft);
+}
+
+.lima__words {
+  font-family: var(--serif);
+  font-size: 1.2em;
+  line-height: 1.38;
+}
+
+/* Enter goes on. It sits on the edge of the box, so it takes no room from the words. */
+.lima__key {
+  position: absolute;
+  right: 26px;
+  bottom: -0.75em;
+  background: #241832;
+  font-size: 0.72em;
+}
+
+/* It takes its room from the beginning, so no word ever jumps to the next line. */
+.lima__unsaid {
+  visibility: hidden;
+}
+
+/* Her lights in the sky, while she talks. */
+.lima-sky {
+  position: absolute;
+  z-index: -1; /* in front of the planet, but behind all boxes */
+  top: 92px;
+  left: 50%;
+  width: 330px;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 1.4s ease;
+}
+
+.lima-sky--on {
+  opacity: 1;
+}
+
+/* The sky of some planets is bright. So night falls from above while she talks. */
+.lima-sky::before {
+  position: absolute;
+  z-index: -1;
+  top: -92px;
+  left: 50%;
+  width: 1280px;
+  height: 600px;
+  background: linear-gradient(rgba(16, 9, 40, 0.88), rgba(16, 9, 40, 0.74) 45%, rgba(16, 9, 40, 0.3) 78%, transparent);
+  content: '';
+  transform: translateX(-50%);
+}
+
+/* They are imagined, so they are not there for somebody who looks closely. */
+.lima-sky--honest {
+  opacity: 0;
+}

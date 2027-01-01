@@ -7,23 +7,38 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  gap: 4px;
-  padding-bottom: 34px;
-  text-shadow: 0 0 8px var(--night), 0 0 16px var(--night);
+  padding-bottom: 30px;
+  text-shadow: 0 0 8px var(--night), 0 0 18px var(--night);
   pointer-events: auto;
 }
 
-.travel__goal {
-  font-family: var(--serif);
-  font-size: 1.3em;
-}
-
+/* It is there in the middle of the flight, and not while something big happens. */
 .travel__fact {
-  font-size: 0.95em;
+  font-size: 1.02em;
+  letter-spacing: 0.03em;
+  opacity: 0;
+  transition: opacity 0.5s ease;
 }
 
+.travel__fact--on {
+  opacity: 0.92;
+}
+
+/* Only for a moment, at the beginning. */
 .travel__hint {
-  margin-top: 6px;
+  margin-top: 8px;
   color: var(--ink-soft);
-  font-size: 0.82em;
+  font-size: 0.8em;
+  opacity: 0;
+  animation: travel-hint 3.4s 0.5s ease both;
+}
+
+@keyframes travel-hint {
+  0%, 100% { opacity: 0; }
+  18%, 70% { opacity: 0.75; }
+}
+
+.reduced-motion .travel__hint {
+  animation: none;
+  opacity: 0.75;
 }

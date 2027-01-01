@@ -10,6 +10,7 @@ export type Action =
   | 'reality'
   | 'pulse'
   | 'skip'
+  | 'photo'
   | 'pause';
 
 /**
@@ -34,6 +35,9 @@ const BINDINGS: Readonly<Record<string, readonly Action[]>> = {
   Enter: ['skip'],
   NumpadEnter: ['skip'],
   Escape: ['pause'],
+  KeyP: ['photo'],
+  // The stick of a controller. Up flies up, but it never jumps by accident. See logic/pad.ts.
+  PadUp: ['thrust'],
 };
 
 /** What you hold down for as long as you want it. */
@@ -77,6 +81,11 @@ export class Keys {
   /** True once per press. Asking again returns false until the next press. */
   takePress(action: Action): boolean {
     return this.fresh.delete(action);
+  }
+
+  /** As if somebody had just pressed a key for it. A window may have used the real one. */
+  press(action: Action): void {
+    this.fresh.add(action);
   }
 
   releaseAll(): void {

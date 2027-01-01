@@ -1,4 +1,5 @@
 import { FINALE } from '../data/finale';
+import { MESSAGES } from '../data/story';
 import type { Planet } from '../data/types';
 import { systemOf } from '../data/planets';
 import { formatCelsius, formatDistance, formatKelvin, formatTimesEarth } from '../logic/format';
@@ -85,6 +86,17 @@ export function planetCard(
   );
 }
 
+/** The place of her last signal, as long as nobody can go there. */
+export function signalCard(found: number): HTMLElement {
+  return el(
+    'div',
+    { className: 'signal-card' },
+    el('h2', { className: 'heading', text: 'Her last signal' }),
+    el('p', { text: 'Each of her nine machines knows a part of the way.' }),
+    el('p', { className: 'signal-card__count', text: `${found} of ${MESSAGES.length}` }),
+  );
+}
+
 /** For the place without a name. It says nothing, on purpose. */
 export function secretCard(wasSeen: boolean, onTravel: () => void): HTMLElement {
   const travel = button(wasSeen ? 'Fly there again' : 'Go there', onTravel, 'button button--main');
@@ -94,5 +106,28 @@ export function secretCard(wasSeen: boolean, onTravel: () => void): HTMLElement 
     { className: 'planet-card planet-card--secret' },
     el('h2', { className: 'heading', text: wasSeen ? FINALE.title : '?' }),
     travel,
+  );
+}
+
+/** For a planet whose time has not come yet. */
+export function lockedCard(planet: Planet, next: Planet, onNext: () => void): HTMLElement {
+  const go = button(`Show ${next.name}`, onNext, 'button button--main');
+  go.dataset['travel'] = '';
+  return el(
+    'div',
+    { className: 'briefing briefing--short briefing--locked' },
+    el(
+      'div',
+      { className: 'briefing__place' },
+      el('h2', { className: 'heading', text: planet.name }),
+      el('p', { className: 'planet-card__nickname', text: 'not yet' }),
+    ),
+    el(
+      'div',
+      { className: 'briefing__line' },
+      el('p', { text: 'Lima flew here later' }),
+      el('p', { className: 'briefing__hint', text: `First comes ${next.name}. Her message there tells you more.` }),
+    ),
+    el('div', { className: 'briefing__buttons' }, go),
   );
 }

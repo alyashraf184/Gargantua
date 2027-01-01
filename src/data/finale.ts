@@ -25,6 +25,10 @@ export const FINALE_SOURCES: Readonly<Record<string, Source>> = {
     name: 'Gaia Collaboration, Mazeh et al. 2026, accepted by Astronomy & Astrophysics',
     url: 'https://arxiv.org/abs/2612.04279',
   },
+  nist2010: {
+    name: 'NIST 2010, two clocks show how gravity changes time',
+    url: 'https://www.nist.gov/news-events/news/2010/09/nist-pair-aluminum-atomic-clocks-reveal-einsteins-relativity-personal',
+  },
 };
 
 /** One half of the final card. The halves never share a tag. */
@@ -59,14 +63,16 @@ export const FINALE: Finale = {
     story: [
       'Black holes are real. Gravity pulls so hard there that not even light gets out, and telescopes have imaged the glowing ring around two of them.',
       `As of December 2026, the nearest one we know of is Gaia BH21, about ${NEAREST_BLACK_HOLE_LIGHT_YEARS} light-years away.`,
+      'Time really runs slower where gravity is stronger. In 2010, a clock that was raised by only 33 cm ran a tiny bit faster.',
     ],
-    sources: ['esoM87', 'esoSgrA', 'esaGaia', 'mazeh2026'],
+    sources: ['esoM87', 'esoSgrA', 'esaGaia', 'mazeh2026', 'nist2010'],
   },
   imagined: {
     tag: 'imagined',
     story: [
-      'This one. We made Gargantua up.',
+      'This one. We made Gargantua up, and Lima, and her tea.',
       'No black hole is known near these planets.',
+      'And no ship that we can build could stay where one afternoon lasts forty years.',
     ],
     sources: [],
   },

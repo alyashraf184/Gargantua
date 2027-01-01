@@ -46,14 +46,14 @@ export class ShadeArt {
       }));
   }
 
-  /** @param distance how far the ship has come, which is also the left edge of the view */
-  update(seconds: number, time: number, distance: number): void {
+  /** @param scrollX left edge of the view */
+  update(seconds: number, time: number, scrollX: number): void {
     this.light.update(seconds);
     const { alarm, light } = this.light;
     const isStill = this.kit.isStill();
     this.shades.forEach(({ giant, band, sign }, i) => {
       const { radius } = giant.plan;
-      const x = giant.x - distance;
+      const x = giant.x - scrollX;
       const isShown = alarm > 0.01 && x > -radius && x < LENGTH;
       band
         .setVisible(isShown)
@@ -65,7 +65,7 @@ export class ShadeArt {
       const bob = isStill ? 0 : Math.sin(time * 3 + i) * 5;
       sign
         .setVisible(isShown && signX > 40)
-        .setPosition(distance + signX, giant.y + bob)
+        .setPosition(scrollX + signX, giant.y + bob)
         .setAlpha(Math.min(1, alarm * 1.6));
     });
   }

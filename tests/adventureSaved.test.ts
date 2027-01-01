@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HEARTS, MISSION } from '../src/config/adventureTuning';
+import { HEARTS, MISSION, WISHLING } from '../src/config/adventureTuning';
 import { adventureOf } from '../src/data/adventures';
 import { planetById, PLANETS, SOURCES } from '../src/data/planets';
 import { AdventureRun, buildTerrain, type AdventureOptions } from '../src/logic/adventure/adventureRun';
@@ -32,9 +32,9 @@ function start(options: AdventureOptions = {}) {
 describe('waking up at a stone', () => {
   it('leaves you alone until you move, because nobody is ready yet', () => {
     const { run, walker, wait } = start();
-    const crawler = run.creatures.find(({ kind }) => kind === 'crawler')!;
+    const wishling = run.creatures.find(({ kind }) => kind === 'wishling')!;
     const next = (): void => {
-      const x = crawler.x + 30;
+      const x = wishling.x + 30;
       Object.assign(walker, createWalker(buildTerrain(planet.layout, adventure), x));
     };
     run.restart();
@@ -90,7 +90,7 @@ describe('coming back to a mission later', () => {
 
   it('does not ask for a power cell that you already have', () => {
     const { run, wait } = start({ stepsDone: 1, items: [0, 1] });
-    expect(run.mission.goalFrom(planet.layout.shipX)).toBe(5850);
+    expect(run.mission.goalFrom(planet.layout.shipX)).toBe(5900);
     wait(1);
     expect(run.mission.collected.size).toBe(2);
   });
@@ -163,6 +163,9 @@ describe('knowing what is after you', () => {
     const { run, walker, wait, put } = start();
     put(3450);
     wait(0.5);
+    // It has only opened its eyes. There is no reason to be afraid yet.
+    expect(perilAt(run, walker.x, walker.y)).toBeUndefined();
+    wait(WISHLING.wakingSeconds);
     expect(perilAt(run, walker.x, walker.y)).toBe('creature');
   });
 });

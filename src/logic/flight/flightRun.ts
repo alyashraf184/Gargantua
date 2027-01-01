@@ -8,6 +8,7 @@ import { Comets } from './comets';
 import { pushAt, type Course } from './course';
 import { FlareWatch } from './flareWatch';
 import { Jellies } from './jellies';
+import { brakeFor, leadAt, paceAt } from './pace';
 import { RockField, type Rock } from './rockField';
 
 /** What can damage the ship. */
@@ -83,6 +84,8 @@ export class FlightRun {
   private radioHeard = 0;
   private isInStream = false;
   private gatesPassed = 0;
+  /** How hard it brakes for the flare that is coming. */
+  private brake: number = FLIGHT.throttle;
   private sinceNearMiss = Infinity;
   private events: FlightEvent[] = [];
 
@@ -110,6 +113,11 @@ export class FlightRun {
     return Math.min(1, this.distance / this.course.length);
   }
 
+  /** How far the view is ahead of the ship. Everything in the picture moves to the left by this much. */
+  get lead(): number {
+    return leadAt(this.speed / this.course.speed);
+  }
+
   /** Everything that happened since the last call. */
   takeEvents(): FlightEvent[] {
     const { events } = this;
@@ -126,8 +134,9 @@ export class FlightRun {
     this.dazedFor = Math.max(0, this.dazedFor - seconds);
     this.grace = Math.max(0, this.grace - seconds);
 
-    const wanted = this.flares.stage === 'quiet' ? this.course.speed : FLIGHT.flareSpeed;
-    this.speed += (wanted - this.speed) * (1 - Math.exp(-FLIGHT.throttle * seconds));
+    const isQuiet = this.flares.stage === 'quiet';
+    const wanted = isQuiet ? this.course.speed * paceAt(this.ship.x) : FLIGHT.flareSpeed;
+    this.speed += (wanted - this.speed) * (1 - Math.exp(-(isQuiet ? FLIGHT.throttle : this.brake) * seconds));
     this.distance += this.speed * seconds;
     this.steer(keys, seconds);
     // The pulse belongs to the imagined world, just like the rocks.
@@ -207,9 +216,10 @@ export class FlightRun {
   private moveEverything(seconds: number): void {
     const { distance, ship, events } = this;
     this.rocks.step(seconds, distance);
-    this.jellies.step(seconds, distance, this.speed, ship);
-    for (const what of this.comets.step(seconds, distance, ship)) events.push({ kind: 'comet', what });
+    this.jellies.step(seconds, distance, this.speed, ship, this.lead);
+    for (const what of this.comets.step(seconds, distance, ship, this.lead)) events.push({ kind: 'comet', what });
     const stage = this.flares.step(seconds, distance);
+    if (stage === 'warning') this.brake = brakeFor(this.speed, this.course.speed);
     if (stage) events.push({ kind: 'flare', stage });
     const { radio } = this.course;
     while (this.radioHeard < radio.length && radio[this.radioHeard].at <= distance) {

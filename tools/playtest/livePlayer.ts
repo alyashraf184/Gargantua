@@ -87,6 +87,9 @@ function brainFor(planetId: string): HeroBrain {
   return new HeroBrain(planetById(planetId), adventure, explorer.walker, quest.run);
 }
 
+/** After this long, something is really wrong. Counting tries would not be fair: a try can be over in a moment. */
+const PATIENCE_MS = 120_000;
+
 /** Tries again after every hit, until the discovery is saved. */
 async function scan(planetId: string, targetId: string): Promise<void> {
   const target = planetById(planetId).targets.find(({ id }) => id === targetId);
@@ -94,7 +97,8 @@ async function scan(planetId: string, targetId: string): Promise<void> {
   const brain = brainFor(planetId);
   const { scans } = surface().app.save;
   const isFound = (): boolean => scans.has(targetId);
-  for (let i = 0; i < 20 && !isFound(); i++) await play(brain.scan(target), isFound);
+  const start = performance.now();
+  while (!isFound() && performance.now() - start < PATIENCE_MS) await play(brain.scan(target), isFound);
   if (!isFound()) throw new Error(`The robot could not scan ${targetId}.`);
 }
 

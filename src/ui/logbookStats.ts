@@ -49,7 +49,7 @@ export function statsFor(planet: Planet): Stat[] {
       label: 'Gravity',
       value: formatGravity(gravity),
       notes: [
-        `Earth pulls with 1 g. Here you would have ${formatWeight(gravity)}. We calculated this from the mass and the radius below.`,
+        `Earth pulls with 1 g. Here you would have ${formatWeight(gravity)}. We calculated this from its mass and its radius.`,
       ],
       tag: 'measured',
       source: massEarths.source,

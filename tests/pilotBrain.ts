@@ -45,6 +45,8 @@ export interface PilotRules {
   sight?: number;
   /** Makes it dream sometimes, and then its fingers just stay where they are. From 0 to 1. */
   dreams?: { share: number; random: () => number };
+  /** Where it likes to be in the picture. Farther to the right is faster. */
+  place?: number;
 }
 
 /** The first bad thing on the way that it has chosen. */
@@ -67,11 +69,13 @@ export class PilotBrain {
   private readonly usesTools: boolean;
   private readonly reaction: number;
   private readonly steps: number;
+  private readonly place: number;
 
   constructor(
     private readonly run: FlightRun,
-    { usesTools = true, reaction = 0.16, sight = 2.4, dreams }: PilotRules = {},
+    { usesTools = true, reaction = 0.16, sight = 2.4, dreams, place = FLIGHT.startX }: PilotRules = {},
   ) {
+    this.place = place;
     this.dreams = dreams;
     this.usesTools = usesTools;
     this.reaction = reaction;
@@ -96,7 +100,7 @@ export class PilotBrain {
     const { ship } = this.run;
     const rocks = this.rocksAhead();
     const { moves, danger } = this.findWay(rocks);
-    const across = ship.x > FLIGHT.startX + 25 ? -1 : ship.x < FLIGHT.startX - 25 ? 1 : 0;
+    const across = ship.x > this.place + 25 ? -1 : ship.x < this.place - 25 ? 1 : 0;
     const tools = this.chooseTool(rocks, this.lookRightAhead(rocks) ?? danger);
     moves.slice(0, STEPS_PER_THOUGHT).forEach((upDown, i) => {
       const pulse = tools.pulse && i === 0;

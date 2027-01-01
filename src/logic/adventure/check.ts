@@ -1,9 +1,10 @@
 import { BODY, GLASS, LANTERN } from '../../config/adventureTuning';
 import { COMFORT } from '../../config/tuning';
 import type {
-  Adventure, CreaturePlace, FloePlan, GuardianPlan, Mission, MissionStep, ShardSpot, Spot, Updraft,
+  Adventure, CreaturePlace, FloePlan, GuardianPlan, ItemWay, Mission, MissionStep, ShardSpot, Spot, Updraft,
 } from '../../data/adventure';
 import type { Layout, Planet, Source, Stretch } from '../../data/types';
+import { jumpHeight, relativeGravity } from '../gravity';
 import { isOverLedge, ledgeY, type Terrain } from '../terrain';
 import { buildTerrain } from './adventureRun';
 import { Cover } from './cover';
@@ -32,9 +33,12 @@ export function findAdventureProblems(
   roofs.forEach((roof) => checkStretch(place, 'a roof', roof));
   winds.forEach((wind) => checkStretch(place, 'a wind', wind));
   creatures.forEach((creature) => checkCreature(place, creature));
+  checkSleepers(place, adventure, planet.targets);
   checkFloes(place, adventure.floes ?? []);
   if (guardian) checkGuardian(place, guardian);
   checkMission(place, mission, guardian !== undefined);
+  const jump = jumpHeight(relativeGravity(planet.massEarths.value, planet.radiusEarths.value));
+  mission.steps.forEach((step) => void (step.do === 'collect' && checkItems(place, step.spots, step.way, jump)));
   checkStorm(place, adventure);
   checkLight(place, adventure);
   checkVolcano(place, adventure);
@@ -83,6 +87,21 @@ function checkShard(place: Place, name: string, spot: ShardSpot): void {
 function checkUpdraft({ layout, terrain, say }: Place, { x, width, top }: Updraft): void {
   if (x - width / 2 <= 0 || x + width / 2 >= layout.width) say(`the rising air at x = ${x} is outside the world.`);
   else if (terrain.groundY(x) - top < 200) say(`the rising air at x = ${x} ends too close to the ground.`);
+}
+
+/** Nobody should wake somebody up only because they read a sign or repair a machine. In pixels. */
+const SLEEPS_AWAY_FROM = { machine: 100, target: 60 };
+
+function checkSleepers({ say }: Place, { creatures, mission }: Adventure, targets: Planet['targets']): void {
+  const machines = mission.steps.flatMap((step) => (step.do === 'use' ? [step.at.x] : []));
+  for (const creature of creatures) {
+    if (creature.kind !== 'wishling') continue;
+    const at = creature.sleeps ?? (creature.roams.from + creature.roams.to) / 2;
+    if (at < creature.roams.from || at > creature.roams.to) say(`the wishling at x = ${at} sleeps outside of its own place.`);
+    const isInTheWay = (spots: readonly number[], room: number): boolean => spots.some((x) => Math.abs(x - at) < room);
+    if (isInTheWay(machines, SLEEPS_AWAY_FROM.machine)) say(`the wishling at x = ${at} sleeps in front of a machine.`);
+    if (isInTheWay(targets.map(({ x }) => x), SLEEPS_AWAY_FROM.target)) say(`the wishling at x = ${at} sleeps in front of a discovery.`);
+  }
 }
 
 function checkStorm({ say }: Place, { storm, creatures, mission }: Adventure): void {
@@ -254,13 +273,36 @@ function checkGuardian(place: Place, { arena, home, rounds, floats }: GuardianPl
   if (Math.max(...heights) - Math.min(...heights) > 8) say('the place of the guardian is not flat.');
 }
 
+/** Whoever jumps against something that hangs should not need a perfect jump. */
+const EASY_JUMP = 0.7;
+
+/** Every errand has its own way to find things, and each of them can go wrong in its own way. */
+function checkItems(place: Place, spots: readonly Spot[], way: ItemWay | undefined, jump: number): void {
+  const { say, terrain } = place;
+  if (way?.is === 'blown') {
+    if (way.to.length !== spots.length) say('the wind has to know where to blow each of the things.');
+    way.to.forEach((spot) => checkSpot(place, 'a place where the wind blows something', spot));
+  }
+  if (way?.is === 'hanging' && way.height > jump * EASY_JUMP) say('something hangs too high to jump against it.');
+  if (way?.is === 'hidden' && way.seenFrom >= way.heardFrom) say('something can be seen before it can be heard.');
+  if (way?.is !== 'circling') return;
+  for (const { x, y = 0 } of spots) {
+    const isFree = [-1, -0.5, 0, 0.5, 1].every((side) =>
+      isOpen(terrain, x + side * way.width, y - way.height - BODY.height, y + way.height),
+    );
+    if (!isFree) say(`what flies in circles at x = ${x} bumps into something.`);
+  }
+}
+
 function checkMission(place: Place, { steps }: Mission, hasGuardian: boolean): void {
   const { say, terrain } = place;
   if (steps.length === 0) say('the mission has no steps.');
   if (steps.some((step) => step.do === 'calm') !== hasGuardian) say('a guardian and a step to calm it belong together.');
   steps.forEach((step, i) => {
     const name = `step ${i + 1} of the mission`;
-    for (const spot of spotsOf(step)) checkSpot(place, name, spot);
+    // Things that fly in circles never touch the ground. checkItems() looks after them.
+    const isFlying = step.do === 'collect' && step.way?.is === 'circling';
+    if (!isFlying) for (const spot of spotsOf(step)) checkSpot(place, name, spot);
     if (step.do !== 'reach') return;
     // Whoever is too late starts the escape again at this machine.
     const before = steps[i - 1];

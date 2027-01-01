@@ -79,6 +79,7 @@ export const trappist1g: Planet = {
     { from: 420, to: 640, text: 'The wind has a lot to say up here.' },
     { from: 1920, to: 2120, text: 'My laundry would land on the next planet.' },
     { from: 3240, to: 3480, above: 480, text: 'Hold on to your helmet.' },
+    { from: 5390, to: 5612, text: 'Who brings a scale to a planet like this? Lima does.' },
     { from: 5620, to: 5760, text: 'The snow looks like it is late for something.' },
     { from: 7180, to: 7320, text: 'It is singing. Or that is only my helmet.' },
   ],
@@ -168,7 +169,7 @@ export const trappist1g: Planet = {
     'Nobody knows yet if there is any air here. The Hubble telescope has only ruled out one kind: a clear sky full of hydrogen, the lightest of all gases.',
   ],
   artNotes: [
-    'Nobody has seen the ground here. The landscape and its singing stones are our invention.',
+    'Nobody has seen the ground here. The landscape, its singing stones and all of its animals are our invention.',
     'We drew the star larger than life. In the real sky it would look about two and a half times as wide as our Sun does from Earth.',
     'Planet f moves much more slowly in real life. We sped it up, and it comes by far more often.',
   ],

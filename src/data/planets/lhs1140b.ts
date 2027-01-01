@@ -87,6 +87,7 @@ export const lhs1140b: Planet = {
     { from: 420, to: 600, text: 'My boots feel like bricks. Heavy bricks.' },
     { from: 1240, to: 1390, text: 'All that ice, and then suddenly the sea.' },
     { from: 2790, to: 2920, above: 610, text: 'It is warm up here. I could take a nap.' },
+    { from: 2930, to: 3100, text: 'Lima has practiced a lot. She has also missed a lot.' },
     { from: 4700, to: 5100, text: 'The very middle of everything. It feels calm.' },
     { from: 6510, to: 6640, above: 470, text: 'So many steps, for such short jumps.' },
   ],
@@ -175,7 +176,7 @@ export const lhs1140b: Planet = {
     'Nobody knows yet if there is an ocean here. But the Webb telescope saw no sign of a thick cover of hydrogen, and that makes a world full of water more likely.',
   ],
   artNotes: [
-    'Nobody has seen the ground here. The landscape and its singing stones are our invention.',
+    'Nobody has seen the ground here. The landscape, its singing stones and all of its animals are our invention.',
     'We made the round ocean a lot smaller, so that you can hop across it.',
     'We drew the star larger than life. In the real sky it would look a bit more than twice as wide as our Sun does from Earth, and in the middle of the ocean it would stand right above you.',
   ],

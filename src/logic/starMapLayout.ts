@@ -1,6 +1,7 @@
 import { STAR_MAP } from '../config/tuning';
 import type { Planet, StarSystem } from '../data/types';
 import type { Point } from './lens';
+import { yearAt } from './orbits';
 
 /**
  * Works out where everything on the star map goes, from the data alone. A new
@@ -16,6 +17,8 @@ export interface MapSpot extends Point {
   orbit: number;
   /** Where on the orbit it sits, in radians. 0 is right, and it goes clockwise. */
   angle: number;
+  /** How long it needs for one turn around its star. */
+  yearDays: number;
 }
 
 /** A planet the player can fly to. */
@@ -45,6 +48,9 @@ function planetSizeOf({ radiusEarths }: Planet): number {
   const { planetBaseSize, planetSizePerEarth, largestPlanet } = STAR_MAP;
   return Math.min(largestPlanet, planetBaseSize + planetSizePerEarth * radiusEarths.value);
 }
+
+/** The small letter at the end of its name. */
+const letterOf = ({ name }: Planet): string => name.slice(-1);
 
 /** A rectangle on the map that nothing else should cover. */
 interface Box {
@@ -121,17 +127,24 @@ export function layoutSystem(system: StarSystem, allPlanets: readonly Planet[]):
   };
 
   // Planets you can visit are spread evenly around the star.
+  const place = (planet: Planet, angle: number): PlanetSpot => ({
+    planet,
+    name: planet.name,
+    size: planetSizeOf(planet),
+    angle,
+    yearDays: planet.yearDays.value,
+    ...onOrbit(planet.orbitAu.value, angle),
+  });
   const spread = (ring: readonly Planet[], firstAngle: number): PlanetSpot[] =>
-    ring.map((planet, index): PlanetSpot => {
-      const angle = firstAngle + (index / ring.length) * FULL_TURN;
-      return { planet, name: planet.name, size: planetSizeOf(planet), angle, ...onOrbit(planet.orbitAu.value, angle) };
-    });
+    ring.map((planet, index) => place(planet, firstAngle + (index / ring.length) * FULL_TURN));
 
-  // If a name would cover something, turn all of them, or change places, until there is room.
   const firstAngle = (STAR_MAP.firstPlanetAngle * Math.PI) / 180;
-  let planets = spread(visitable, firstAngle);
-  let room = roomAround(planets, system.map, starSize);
-  for (const ring of rings(visitable)) {
+  const chosen = visitable.map((planet) => system.map.angles?.[letterOf(planet)]);
+  const isChosen = chosen.every((angle) => angle !== undefined);
+  let planets = isChosen ? visitable.map((planet, i) => place(planet, ((chosen[i] ?? 0) * Math.PI) / 180)) : spread(visitable, firstAngle);
+  // If a name would cover something, turn all of them, or change places, until there is room.
+  let room = isChosen ? Infinity : roomAround(planets, system.map, starSize);
+  for (const ring of isChosen ? [] : rings(visitable)) {
     for (let step = 0; step < TURNING_STEPS && room < STAR_MAP.nameGap; step++) {
       const turned = spread(ring, firstAngle + (step / TURNING_STEPS) * FULL_TURN);
       const turnedRoom = roomAround(turned, system.map, starSize);
@@ -140,13 +153,15 @@ export function layoutSystem(system: StarSystem, allPlanets: readonly Planet[]):
   }
 
   const taken = new Set(planets.map(({ name }) => name));
+  // For the neighbors, one measured year around the same star is enough to know all others.
+  const known = visitable[0] && { orbitAu: visitable[0].orbitAu.value, yearDays: visitable[0].yearDays.value };
   const dots = system.planets
     .map((sibling) => ({ ...sibling, name: `${system.name} ${sibling.name}` }))
     .filter(({ name }) => !taken.has(name))
     .map(({ name, orbitAu, radiusEarths }, index): MapSpot => {
       const angle = firstAngle + (index + 1) * GOLDEN_ANGLE;
       const size = STAR_MAP.dotBaseSize + STAR_MAP.dotSizePerEarth * radiusEarths;
-      return { name, size, angle, ...onOrbit(orbitAu, angle) };
+      return { name, size, angle, yearDays: known ? yearAt(orbitAu, known) : Infinity, ...onOrbit(orbitAu, angle) };
     });
 
   const { x, y } = system.map;

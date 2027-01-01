@@ -42,12 +42,30 @@
 }
 
 .setting {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.9em;
   min-height: 3.6em;
   padding: 0.45em 0;
   border-top: 1px solid var(--line-soft);
+}
+
+/* The line that you are about to change is a little brighter. */
+.setting::before {
+  position: absolute;
+  z-index: -1;
+  inset: 3px -14px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, rgba(255, 178, 122, 0.15), rgba(255, 178, 122, 0.03));
+  opacity: 0;
+  content: '';
+  transition: opacity 0.22s ease;
+}
+
+.setting:hover::before,
+.setting:focus-within::before {
+  opacity: 1;
 }
 
 /* The line above it already belongs to the footer. */
@@ -88,7 +106,7 @@
   background: transparent;
   border-radius: 999px;
   appearance: none;
-  cursor: pointer;
+  cursor: var(--press);
 }
 
 .slider::-webkit-slider-runnable-track {
@@ -111,6 +129,17 @@
   border-radius: 50%;
   background: radial-gradient(circle, #fff0dc 18%, #8a5560 20% 34%, #ffd2a6 36% 56%, #a8553f 58%);
   appearance: none;
+  transition: transform 0.22s var(--swing), box-shadow 0.22s ease;
+}
+
+.slider:hover::-webkit-slider-thumb,
+.slider:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 5px rgba(255, 178, 122, 0.24), 0 0 18px rgba(255, 150, 92, 0.6);
+  transform: scale(1.12) rotate(40deg);
+}
+
+.slider:active::-webkit-slider-thumb {
+  transform: scale(1.26) rotate(90deg);
 }
 
 .slider::-moz-range-thumb {
@@ -132,10 +161,15 @@
   border-radius: 999px;
   background: transparent;
   appearance: none;
-  cursor: pointer;
+  cursor: var(--press);
   transition:
-    background 0.15s ease-out,
-    border-color 0.15s ease-out;
+    background 0.24s ease-out,
+    border-color 0.24s ease-out,
+    box-shadow 0.24s ease-out;
+}
+
+.switch:hover {
+  border-color: var(--accent);
 }
 
 .switch::before {
@@ -147,12 +181,22 @@
   border-radius: 50%;
   background: var(--ink-soft);
   content: '';
-  transition: transform 0.15s ease-out;
+  transition: transform 0.32s var(--swing), width 0.16s ease, left 0.16s ease, background-color 0.2s ease;
+}
+
+/* The knob is soft: it gets wider while a finger is on it. */
+.switch:active::before {
+  width: 27px;
+}
+
+.switch:checked:active::before {
+  left: -3px;
 }
 
 .switch:checked {
   border-color: var(--accent);
   background: var(--accent);
+  box-shadow: 0 0 16px rgba(255, 160, 100, 0.45);
 }
 
 .switch:checked::before {

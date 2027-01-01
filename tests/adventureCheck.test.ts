@@ -19,6 +19,8 @@ const withSteps = (steps: MissionStep[]): Partial<Adventure> => ({
 const machine = { do: 'use', look: 'telescope', at: { x: 3000 }, seconds: 1, hint: 'Hold', text: 'Use it' } as const;
 const escape = { do: 'reach', place: 'Ship', x: 640, within: 30, text: 'Run' } as const;
 
+const wishlingAt = (x: number) => ({ kind: 'wishling', roams: { from: x - 200, to: x + 200 }, sleeps: x }) as const;
+
 const MISTAKES: [string, Partial<Adventure>, string][] = [
   ['a shard in the air', { shards: [{ x: 1000, y: 500 }] }, 'shard 1 floats in the air.'],
   ['a shard outside', { shards: [{ x: 9000 }] }, 'shard 1 is outside the world.'],
@@ -27,6 +29,9 @@ const MISTAKES: [string, Partial<Adventure>, string][] = [
   ['a skater above a cliff', { creatures: [{ kind: 'skater', roams: { from: 4700, to: 5000 } }] }, 'through a cliff'],
   ['a skater at the ship', { creatures: [{ kind: 'skater', roams: { from: 700, to: 900 } }] }, 'too close to the ship'],
   ['a skater at a stone', { creatures: [{ kind: 'skater', roams: { from: 2100, to: 2350 } }] }, 'the stone at x = 2260'],
+  ['a wishling in front of a machine', { ...withSteps([machine]), creatures: [{ kind: 'wishling', roams: { from: 2800, to: 3200 } }] }, 'sleeps in front of a machine'],
+  ['a wishling in front of a discovery', { creatures: [wishlingAt(planet.targets[0].x)] }, 'sleeps in front of a discovery'],
+  ['a wishling away from home', { creatures: [{ kind: 'wishling', roams: { from: 2800, to: 3200 }, sleeps: 3300 }] }, 'outside of its own place'],
   ['a guardian without room', withGuardian({ arena: { from: 2400, to: 2800 } }), 'needs more room'],
   ['a guardian outside', withGuardian({ home: 3500 }), 'sleeps outside its place'],
   ['a lazy guardian', withGuardian({ rounds: [['slam'], []] }), 'a round without moves'],

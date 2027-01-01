@@ -11,7 +11,7 @@ function tagsAt(planetId: string, x: number, y = 560): WorldLabel[] {
   const { run, terrain } = startAdventure(planetId);
   const [scrollX, scrollY] = [x - VIEW.width / 2, y - VIEW.height / 2];
   const moment: Moment = {
-    seconds: 0, time: 0, along: 0, gust: 0, scrollX, scrollY, explorer: { x, y, stepped: false },
+    seconds: 0, time: 0, along: 0, gust: 0, back: 0, dusk: 0, scrollX, scrollY, explorer: { x, y, stepped: false },
   };
   return nameTags(run, planetById(planetId), terrain, moment);
 }
@@ -50,7 +50,7 @@ describe('name tags in Reality View', () => {
     play(1);
     const [scrollX, scrollY] = [run.chase.front! - 300, 1200];
     const moment: Moment = {
-      seconds: 0, time: 0, along: 0, gust: 0, scrollX, scrollY, explorer: { x, y: 1700, stepped: false },
+      seconds: 0, time: 0, along: 0, gust: 0, back: 0, dusk: 0, scrollX, scrollY, explorer: { x, y: 1700, stepped: false },
     };
     const chase = nameTags(run, planetById('trappist-1f'), terrain, moment).find(({ id }) => id === 'chase');
     expect(chase).toMatchObject({ text: 'Quick frost', tag: 'imagined', x: 300 });
@@ -59,7 +59,7 @@ describe('name tags in Reality View', () => {
   it('says that the glass in the wind is a theory, because it hurts in Reality View too', () => {
     const { run, terrain, play } = startAdventure('hd-189733-b', { changes: { creatures: [], guardian: undefined } });
     const moment: Moment = {
-      seconds: 0, time: 0, along: 0, gust: 0, scrollX: 0, scrollY: 0, explorer: { x: 0, y: 0, stepped: false },
+      seconds: 0, time: 0, along: 0, gust: 0, back: 0, dusk: 0, scrollX: 0, scrollY: 0, explorer: { x: 0, y: 0, stepped: false },
     };
     const tagNow = (): WorldLabel | undefined =>
       nameTags(run, planetById('hd-189733-b'), terrain, moment).find(({ id }) => id === 'glass');

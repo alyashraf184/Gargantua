@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { keepUnitsTogether } from '../src/ui/dom';
 import { letteringPaths } from '../src/ui/lettering';
+import { keepNamesTogether } from '../src/ui/planetNames';
 import { feelingWord } from '../src/ui/suitMeter';
 
 describe('our own lettering', () => {
@@ -39,6 +40,18 @@ describe('the words next to the suit meter', () => {
     expect(feelingWord(0.2, 'safe', 'heat')).toBe('Cooling down');
     expect(feelingWord(0.9, 'pool', 'heat')).toBe('Hot feet!');
     expect(feelingWord(0.9, 'pool', 'cold')).toBe('Icy water!');
+  });
+});
+
+describe('the names of planets', () => {
+  it('never break at the end of a line', () => {
+    const text = keepNamesTogether('I need some sun. TRAPPIST-1 b! And then 55 Cancri e.');
+    expect(text).toBe('I need some sun. TRAPPIST-\u20601\u00a0b! And then 55\u00a0Cancri\u00a0e.');
+  });
+
+  it('are the only thing that changes', () => {
+    const text = 'My antenna knows where I flew next. But first, look up.';
+    expect(keepNamesTogether(text)).toBe(text);
   });
 });
 

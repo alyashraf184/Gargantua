@@ -2,14 +2,12 @@ import type { Recipe } from './effectRecipes';
 import { GROUND_CONTACT } from './footsteps';
 import type { AdventureSound } from './gameAudio';
 import { bubble, choir, glass, kalimba, pad, starlight, thump } from './instruments';
-import { between, frequencyOf, type Note } from './noteMath';
+import { stepOf } from './music/ladder';
+import { between, frequencyOf, frequencyOfKey, type Note } from './noteMath';
 import { TUNES } from './tunes';
 
-/** Shards picked up quickly one after the other climb up this ladder. */
-const SHARD_LADDER: readonly Note[] = ['D5', 'E5', 'G5', 'A5', 'B5', 'D6', 'E6', 'G6'];
-
-/** Every gate on the way sounds a step higher than the one before. */
-const GATE_LADDER: readonly Note[] = ['D4', 'E4', 'G4', 'A4', 'B4', 'D5', 'E5', 'G5'];
+/** Gates and bounces climb the same ladder as the shards, but one octave lower. */
+const OCTAVE = 12;
 
 /** Everything you hear while something is after you, and when you made it. */
 export const ADVENTURE_RECIPES: Readonly<Record<AdventureSound, Recipe>> = {
@@ -75,25 +73,48 @@ export const ADVENTURE_RECIPES: Readonly<Record<AdventureSound, Recipe>> = {
     }
   },
 
-  shard(begin, { strength }) {
+  /** Shards picked up quickly one after the other climb up the ladder. */
+  shard(begin, { strength, ladder }) {
     const voice = begin({ dry: 0.8, wet: 0.45, echo: 0.2 });
-    const at = Math.round(strength * (SHARD_LADDER.length - 2));
-    const [note, next] = [SHARD_LADDER[at], SHARD_LADDER[at + 1]];
-    if (!note || !next) return;
-    glass(voice, { frequency: frequencyOf(note), gain: 0.5 }, 0.9);
-    glass(voice, { frequency: frequencyOf(next), gain: 0.45, delay: 0.07 }, 1.6);
+    glass(voice, { frequency: frequencyOfKey(stepOf(ladder, strength)), gain: 0.5 }, 0.9);
+    glass(voice, { frequency: frequencyOfKey(stepOf(ladder, strength, 1)), gain: 0.45, delay: 0.07 }, 1.6);
   },
 
-  /** The ground shakes, and it gets faster. Jump! */
-  'crawler-warning'(begin, { ground }) {
-    const voice = begin({ wet: 0.12 });
-    for (let i = 0; i < 6; i++) {
-      const delay = 0.6 * (1 - (1 - i / 6) ** 1.6);
-      thump(voice, { frequency: 78 + i * 9, gain: 0.4 + i * 0.08, delay }, 0.12);
+  /** A sleepy "hm?", and then a small, happy "oh!" */
+  'wishling-wakes'(begin) {
+    const voice = begin({ dry: 0.75, wet: 0.4 });
+    const mouth = voice.filter({ type: 'bandpass', frequency: 900, q: 0.8 });
+    const yawn = { attack: 0.12, hold: 0.06, release: 0.3 };
+    voice.tone({ type: 'triangle', frequency: 410, glideTo: 290, gain: 0.5, envelope: yawn, into: mouth });
+    voice.tone({ type: 'triangle', frequency: 420, glideTo: 690, gain: 0.6, envelope: { attack: 0.03, hold: 0.05, release: 0.16 }, delay: 0.62, into: mouth });
+    voice.hiss({ color: 'pink', filter: { type: 'bandpass', frequency: 1700, q: 0.8 }, gain: 0.16, envelope: { attack: 0.02, release: 0.14 }, delay: 0.34 });
+  },
+
+  /** One very long breath in. Everybody knows what comes after that. */
+  'wishling-warning'(begin) {
+    const voice = begin({ dry: 0.9, wet: 0.25 });
+    const envelope = { attack: 1.15, hold: 0.05, release: 0.14 };
+    voice.hiss({ color: 'pink', filter: { type: 'bandpass', frequency: 380, q: 1.1, glideTo: 1900 }, gain: 0.9, envelope });
+    const hum = voice.tone({ type: 'triangle', frequency: 190, glideTo: 560, gain: 0.3, envelope });
+    voice.sway(hum.pitch, 18, 0.07);
+  },
+
+  /** Achoo! */
+  'wishling-burst'(begin) {
+    const voice = begin({ dry: 0.95, wet: 0.35 });
+    thump(voice, { frequency: 190, gain: 0.7 }, 0.14);
+    voice.hiss({ color: 'white', filter: { type: 'bandpass', frequency: 2900, q: 0.6, glideTo: 700 }, gain: 0.9, envelope: { attack: 0.004, release: 0.34 } });
+    voice.tone({ type: 'triangle', frequency: 760, glideTo: 250, gain: 0.4, envelope: { attack: 0.006, release: 0.22 } });
+  },
+
+  /** Like blowing on a dandelion, with a few small bells in the wind. */
+  seeds(begin, { strength, ladder }) {
+    const air = begin({ dry: 0.7, wet: 0.6 });
+    air.hiss({ color: 'pink', filter: { type: 'bandpass', frequency: 700, q: 0.6, glideTo: 3400 }, gain: 0.5, envelope: { attack: 0.12, hold: 0.15, release: 1.1 } });
+    const bells = begin({ dry: 0.55, wet: 0.7, echo: 0.25 });
+    for (let i = 0; i < 5; i++) {
+      glass(bells, { frequency: frequencyOfKey(stepOf(ladder, Math.min(1, strength * 0.5 + i * 0.13))), gain: 0.34 - i * 0.03, delay: 0.06 + i * 0.1 }, 1.3);
     }
-    const envelope = { attack: 0.5, release: 0.2 };
-    voice.tone({ type: 'sawtooth', frequency: 52, glideTo: 98, gain: 0.16, envelope });
-    GROUND_CONTACT[ground](voice, 0.3);
   },
 
   /** Wings that whir faster and faster. */
@@ -473,11 +494,10 @@ export const ADVENTURE_RECIPES: Readonly<Record<AdventureSound, Recipe>> = {
     });
   },
 
-  /** Through the gate! */
-  gate(begin, { strength }) {
+  /** Through the gate! Every one on the way sounds a step higher than the one before. */
+  gate(begin, { strength, ladder }) {
     const voice = begin({ dry: 0.8, wet: 0.45, echo: 0.15 });
-    const note = GATE_LADDER[Math.round(strength * (GATE_LADDER.length - 1))];
-    if (note) kalimba(voice, { frequency: frequencyOf(note), gain: 0.55 });
+    kalimba(voice, { frequency: frequencyOfKey(stepOf(ladder, strength) - OCTAVE), gain: 0.55 });
   },
 
   /** Something jumps or dives past you. */

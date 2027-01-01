@@ -69,6 +69,7 @@ export function addSky(kit: ArtKit, plan: SkyPlan): SkyArt {
       const y = plan.heightAt?.(moment, terrain) ?? 0;
       for (const image of backdrop) image.setPosition(x, y);
       star.shape.setPosition(x + starX, y + starY);
+      star.dusk = moment.dusk;
     },
   };
 }

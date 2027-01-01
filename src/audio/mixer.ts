@@ -14,6 +14,13 @@ const REALITY_VIEW = { cutBelow: 700, loudness: 0.45, fadeSeconds: 0.9 };
 const UNDER_WATER = { cutAbove: 1500, fadeSeconds: 0.25 };
 /** While the game is paused, the world plays on behind a closed door. */
 const PAUSED = { cutAbove: 900, loudness: 0.55, fadeSeconds: 0.35 };
+/**
+ * All of our instruments are soft, and many soft things together sound a bit like wool. So the
+ * music gets a little more light above 3,600, and a little less weight around 230. In decibels.
+ */
+const MUSIC_TONE = { light: { above: 3600, boost: 3.5 }, weight: { around: 230, boost: -1.5, width: 0.8 } };
+/** While somebody talks, the music makes room for the voice. Slow enough that nobody notices it. */
+const HUSHED = { loudness: 0.58, inSeconds: 0.8, outSeconds: 2.2 };
 /** Outside of what we can hear, so normally the filters change nothing. */
 const CUT_NOTHING = { below: 10, above: 20_000 };
 
@@ -24,15 +31,16 @@ interface Lane {
   distance: GainNode;
   thin: BiquadFilterNode;
   muffle: BiquadFilterNode;
+  target: AudioNode;
 }
 
 /**
  * The mixing desk. Every sound of the game ends up here.
  *
- *   music (fader) and nature (fader) -> distance -> thin -> muffle --+
- *   effects and loops (fader) ---------------------------------------+--> volume -> limiter -> speakers
- *   a little of both                                                 |
- *     -> hall and echo ----------------------------------------------+
+ *   music (fader) and nature (fader), each -> distance -> thin -> muffle --+
+ *   effects and loops (fader) ---------------------------------------------+--> volume -> limiter -> speakers
+ *   a little of both                                                       |
+ *     -> hall and echo ----------------------------------------------------+
  */
 export class Mixer {
   /** For effects and loops. */
@@ -44,10 +52,13 @@ export class Mixer {
   /** For everything that is not music. */
   private readonly soundFader: readonly GainNode[];
   private isInReality = false;
+  /** The music has its own version for Reality View, so it stays as it is. */
+  private isMusicReady = false;
+  private isHushed = false;
   private isUnderWater = false;
   private isPaused = false;
   private readonly volume: GainNode;
-  private readonly lanes: readonly Lane[];
+  private readonly lanes: { nature: readonly Lane[]; music: readonly Lane[] };
   /** Half of the sample rate is the highest sound that an audio clock knows. */
   private readonly highest: number;
   /** The huge room that all sounds share. Silent until its echo pattern is ready. */
@@ -66,15 +77,17 @@ export class Mixer {
     this.hall.connect(this.volume);
     const speakers: Outlets = { dry: this.volume, reverb: this.hall, echo: this.makeEcho() };
 
-    const dry = this.makeLane(speakers.dry);
-    const wet = this.makeLane(speakers.reverb);
-    const echo = this.makeLane(speakers.echo);
-    this.lanes = [dry, wet, echo];
-    const world: Outlets = { dry: dry.distance, reverb: wet.distance, echo: echo.distance };
+    const lanes = (): { all: Lane[]; outlets: Outlets } => {
+      const [dry, wet, echo] = [speakers.dry, speakers.reverb, speakers.echo].map((target) => this.makeLane(target));
+      return { all: [dry, wet, echo], outlets: { dry: dry.distance, reverb: wet.distance, echo: echo.distance } };
+    };
+    const [forNature, forMusic] = [lanes(), lanes()];
+    for (const lane of forMusic.all) this.brighten(lane);
+    this.lanes = { nature: forNature.all, music: forMusic.all };
 
     const effects = this.makeFader(speakers);
-    const nature = this.makeFader(world);
-    const music = this.makeFader(world);
+    const nature = this.makeFader(forNature.outlets);
+    const music = this.makeFader(forMusic.outlets);
     [this.effects, this.nature, this.music] = [effects.outlets, nature.outlets, music.outlets];
     this.soundFader = [...effects.gains, ...nature.gains];
     this.musicFader = music.gains;
@@ -95,13 +108,25 @@ export class Mixer {
     for (const { gain } of this.soundFader) glide(gain, volumeToGain(sounds), now, VOLUME_FADE_SECONDS);
   }
 
-  setRealityView(on: boolean): void {
+  /** @param isMusicReady true if the music changes by itself, so that only nature has to step back */
+  setRealityView(on: boolean, isMusicReady = false): void {
     this.isInReality = on;
+    this.isMusicReady = isMusicReady;
     const { cutBelow, fadeSeconds } = REALITY_VIEW;
-    for (const { thin } of this.lanes) {
-      glide(thin.frequency, on ? cutBelow : CUT_NOTHING.below, this.context.currentTime, fadeSeconds);
-    }
+    const { nature, music } = this.lanes;
+    const thinOut = (lanes: readonly Lane[], isThin: boolean): void => {
+      for (const { thin } of lanes) {
+        glide(thin.frequency, isThin ? cutBelow : CUT_NOTHING.below, this.context.currentTime, fadeSeconds);
+      }
+    };
+    thinOut(nature, on);
+    thinOut(music, on && !isMusicReady);
     this.setDistance(fadeSeconds);
+  }
+
+  setHush(on: boolean): void {
+    this.isHushed = on;
+    this.setDistance(on ? HUSHED.inSeconds : HUSHED.outSeconds);
   }
 
   setUnderWater(on: boolean): void {
@@ -117,8 +142,13 @@ export class Mixer {
 
   /** Several things can make the world quieter at the same time. */
   private setDistance(fadeSeconds: number): void {
-    const level = (this.isInReality ? REALITY_VIEW.loudness : 1) * (this.isPaused ? PAUSED.loudness : 1);
-    for (const { distance } of this.lanes) glide(distance.gain, level, this.context.currentTime, fadeSeconds);
+    const { nature, music } = this.lanes;
+    const setLevel = (lanes: readonly Lane[], isFar: boolean, closeness = 1): void => {
+      const level = closeness * (isFar ? REALITY_VIEW.loudness : 1) * (this.isPaused ? PAUSED.loudness : 1);
+      for (const { distance } of lanes) glide(distance.gain, level, this.context.currentTime, fadeSeconds);
+    };
+    setLevel(nature, this.isInReality);
+    setLevel(music, this.isInReality && !this.isMusicReady, this.isHushed ? HUSHED.loudness : 1);
   }
 
   /** The same for the bright part of every sound. */
@@ -128,7 +158,9 @@ export class Mixer {
       this.isUnderWater ? UNDER_WATER.cutAbove : Infinity,
       this.isPaused ? PAUSED.cutAbove : Infinity,
     );
-    for (const { muffle } of this.lanes) glide(muffle.frequency, cutAbove, this.context.currentTime, fadeSeconds);
+    for (const { muffle } of [...this.lanes.nature, ...this.lanes.music]) {
+      glide(muffle.frequency, cutAbove, this.context.currentTime, fadeSeconds);
+    }
   }
 
   /** Three knobs that are always turned together, in front of three outlets. */
@@ -148,7 +180,16 @@ export class Mixer {
     const thin = new BiquadFilterNode(context, { type: 'highpass', frequency: CUT_NOTHING.below });
     const muffle = new BiquadFilterNode(context, { type: 'lowpass', frequency: this.highest });
     distance.connect(thin).connect(muffle).connect(target);
-    return { distance, thin, muffle };
+    return { distance, thin, muffle, target };
+  }
+
+  /** See MUSIC_TONE. It sits at the end of a lane, after everything that can change. */
+  private brighten({ muffle, target }: Lane): void {
+    const { light, weight } = MUSIC_TONE;
+    const less = new BiquadFilterNode(this.context, { type: 'peaking', frequency: weight.around, Q: weight.width, gain: weight.boost });
+    const more = new BiquadFilterNode(this.context, { type: 'highshelf', frequency: light.above, gain: light.boost });
+    muffle.disconnect();
+    muffle.connect(less).connect(more).connect(target);
   }
 
   private makeEcho(): AudioNode {

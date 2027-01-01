@@ -64,6 +64,9 @@ export class WebAudio implements GameAudio {
   private mood = NO_MOOD;
   private wind = 0;
   private realityView = false;
+  private tea = false;
+  private teaIsForTwo = false;
+  private hushed = false;
   private underWater = false;
   private paused = false;
   private readonly loops = new Map<Loop, number>();
@@ -117,6 +120,8 @@ export class WebAudio implements GameAudio {
     // A new place starts clean, so nothing from the old one can get stuck.
     for (const loop of this.loops.keys()) this.setLoop(loop, 0);
     this.setRealityView(false);
+    this.setTea(false);
+    this.setHush(false);
     this.setUnderWater(false);
     this.setPaused(false);
     this.ambienceLevel = 1;
@@ -153,6 +158,19 @@ export class WebAudio implements GameAudio {
     if (on === this.realityView) return;
     this.realityView = on;
     this.tell((engine) => engine.setRealityView(on));
+  }
+
+  setTea(on: boolean, isTogether = false): void {
+    if (on === this.tea) return;
+    this.tea = on;
+    this.teaIsForTwo = isTogether;
+    this.tell((engine) => engine.setTea(on, isTogether));
+  }
+
+  setHush(on: boolean): void {
+    if (on === this.hushed) return;
+    this.hushed = on;
+    this.tell((engine) => engine.setHush(on));
   }
 
   setUnderWater(on: boolean): void {
@@ -221,9 +239,11 @@ export class WebAudio implements GameAudio {
     engine.setBalance(this.balance.music, this.balance.sounds);
     engine.setRealityView(this.realityView);
     engine.setUnderWater(this.underWater);
+    engine.setHush(this.hushed);
     engine.setPaused(this.paused);
     engine.setMood(this.mood);
     engine.setAmbience(this.ambience, AMBIENCE_FADE_SECONDS);
+    engine.setTea(this.tea, this.teaIsForTwo);
     engine.setAmbienceLevel(this.ambienceLevel, AMBIENCE_FADE_SECONDS);
     for (const [loop, level] of this.loops) engine.setLoop(loop, level);
   }

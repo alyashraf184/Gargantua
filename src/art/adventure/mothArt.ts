@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import type { Moth } from '../../logic/adventure/moth';
+import { canSee } from '../../view';
 import { createGlow } from '../glow';
 import { DEPTH, type ArtKit, type Moment } from '../kit';
 import { MoodSigns } from './moodSigns';
@@ -22,6 +23,8 @@ export class MothArt {
     private readonly kit: ArtKit,
     private readonly moth: Moth,
     look: CreatureLook,
+    /** Should an arrow show that somebody can jump on it? */
+    private readonly invites: () => boolean = () => false,
   ) {
     const depth = DEPTH.explorer + 4;
     this.lamp = kit.stage.addPainted(
@@ -34,19 +37,20 @@ export class MothArt {
     this.flap = moth.x;
   }
 
-  update({ seconds, time, scrollX }: Moment): void {
+  update(moment: Moment): void {
+    const { seconds, time } = moment;
     const { moth, kit } = this;
     const { x, y, facing, mood, since } = moth;
-    const isInView = x > scrollX - 120 && x < scrollX + 1400;
+    const isInView = canSee(moment, x, 120);
     this.lamp.setVisible(isInView);
-    this.signs.update(x, y - 18, time, isInView && mood === 'aiming', isInView ? moth.stunnedFor : 0);
+    this.signs.update(x, y - 18, time, isInView && mood === 'aiming', isInView ? moth.stunnedFor : 0, this.invites() ? x : undefined);
     if (!isInView) {
       for (const part of [...this.wings, this.body]) part.hide();
       return;
     }
 
     const isStunned = mood === 'stunned';
-    const pace = { circling: 9, returning: 12, aiming: 30, diving: 15, stunned: 1.2 }[mood];
+    const pace = { circling: 9, returning: 12, aiming: 30, diving: 15, stunned: 1.2, carrying: 26 }[mood];
     if (!kit.isStill()) this.flap += seconds * pace;
     const beat = Math.sin(this.flap);
     const goal = mood === 'diving' ? 0.45 : isStunned ? Math.PI : 0;
@@ -59,7 +63,7 @@ export class MothArt {
     this.wings[1].place({ ...wing, scaleX: facing, scaleY: open });
     this.body.place({ x, y, turn: this.turn * facing, scaleX: facing });
 
-    const excitement = mood === 'aiming' ? Math.min(1, since) : mood === 'diving' ? 1 : 0;
+    const excitement = mood === 'aiming' ? Math.min(1, since) : mood === 'diving' ? 1 : mood === 'carrying' ? 0.6 : 0;
     const size = 90 + excitement * 90;
     this.lamp
       .setPosition(x + facing * 10, y)

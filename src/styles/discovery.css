@@ -26,6 +26,24 @@
   transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.2, 1.5, 0.4, 1), visibility 0s;
 }
 
+/* The picture of the find sits on the left end, like a stamp in a passport. */
+.discovery .framed-look {
+  margin: -1.9em -0.6em -1.9em -2.6em;
+  font-size: 0.52em;
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.6));
+}
+
+.discovery--on .framed-look {
+  animation: discovery-stamp 0.6s 0.06s cubic-bezier(0.2, 1.5, 0.4, 1) backwards;
+}
+
+@keyframes discovery-stamp {
+  from {
+    opacity: 0;
+    transform: scale(2.3) rotate(24deg);
+  }
+}
+
 .discovery__title {
   font-size: 1.05em;
   font-weight: 700;

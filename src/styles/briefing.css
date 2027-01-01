@@ -145,3 +145,54 @@
 .larger-text .briefing > * + * {
   padding-left: 16px;
 }
+
+/* The short card. */
+.briefing.briefing--short,
+.larger-text .briefing.briefing--short {
+  grid-template-columns: auto 1fr auto;
+  gap: 28px;
+}
+
+.briefing--short > * + * {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.briefing--short .planet-card__nickname {
+  margin-bottom: 0;
+}
+
+.briefing--short .briefing__line {
+  margin: 0;
+  font-size: 1.12em;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.briefing--short .briefing__hint {
+  color: var(--ink-soft);
+  font-size: 0.8em;
+  font-weight: 400;
+}
+
+.briefing__buttons {
+  gap: 12px;
+}
+
+.briefing--short > .briefing__buttons {
+  flex-direction: row;
+  align-items: center;
+}
+
+.briefing__buttons .button--main {
+  min-width: 170px;
+}
+
+.larger-text .briefing.briefing--short {
+  gap: 20px;
+}
+
+.larger-text .briefing__buttons .button--main {
+  min-width: 130px;
+}

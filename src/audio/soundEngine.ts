@@ -1,8 +1,10 @@
+import { ALL_NOTES } from '../data/song';
 import { AmbiencePlayer } from './ambience';
 import { EffectPlayer } from './effects';
 import type { Ambience, Ground, Loop, Mood, Sound, SoundOptions } from './gameAudio';
 import { LoopPlayer } from './loops';
 import { Mixer } from './mixer';
+import { PLAIN_LADDER } from './music/ladder';
 import { MusicPlayer } from './music/musicPlayer';
 import type { Orchestra } from './music/orchestra';
 import { toUnit } from './noteMath';
@@ -10,6 +12,9 @@ import { hasNature } from './places';
 import { makeStudio } from './studio';
 
 const DEFAULT_STRENGTH = 0.5;
+
+/** For a planet that nobody has told us about. */
+const SOME_YEAR = 10;
 
 /**
  * Everything we can hear, connected to one audio clock. The clock can also be a
@@ -72,6 +77,14 @@ export class SoundEngine {
     this.music.setMood(mood);
   }
 
+  setTea(on: boolean, isTogether: boolean): void {
+    this.music.setTea(on, isTogether);
+  }
+
+  setHush(on: boolean): void {
+    this.mixer.setHush(on);
+  }
+
   setWind(gust: number): void {
     this.ambience.setWind(gust);
   }
@@ -84,7 +97,8 @@ export class SoundEngine {
   }
 
   setRealityView(on: boolean): void {
-    this.mixer.setRealityView(on);
+    this.mixer.setRealityView(on, this.music.hasTruth);
+    this.music.setTruth(on);
   }
 
   setUnderWater(on: boolean): void {
@@ -96,13 +110,14 @@ export class SoundEngine {
   }
 
   play(sound: Sound, options: SoundOptions): void {
-    const { strength = DEFAULT_STRENGTH, ground = this.ground, side = 0, nearness = 1 } = options;
+    const { strength = DEFAULT_STRENGTH, ground = this.ground, side = 0, nearness = 1, notes = ALL_NOTES, year = SOME_YEAR } = options;
     // A discovery is part of the music, if there is any. Its own little tune is
     // for the case that the orchestra is not ready yet, or not wanted.
     if (sound === 'scan-done' && this.isMusicOn && this.music.answer('scan')) return;
     if (sound === 'planet-complete' && this.isMusicOn && this.music.answer('planet')) return;
     const place = { side: Math.max(-1, Math.min(1, side)), nearness: toUnit(nearness) };
-    this.effects.play(sound, { strength: toUnit(strength), ground }, place);
+    const ladder = (this.isMusicOn && this.music.ladder()) || PLAIN_LADDER;
+    this.effects.play(sound, { strength: toUnit(strength), ground, ladder, notes, year }, place);
   }
 
   hush(sound: Sound): void {

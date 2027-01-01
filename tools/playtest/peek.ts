@@ -1,6 +1,7 @@
 import type { Page } from 'playwright-core';
 import type { Place } from '../../src/logic/comfort';
 import type { Lander } from '../../src/logic/lander';
+import type { ShowKind } from '../../src/logic/skyShow';
 import type { Walker } from '../../src/logic/walker';
 
 /**
@@ -13,6 +14,14 @@ import type { Walker } from '../../src/logic/walker';
 interface SurfaceParts {
   explorer: { walker: Walker };
   suit: { level: number; place: Place };
+  sky?: { show: { seen: Record<ShowKind, number> } };
+  quest?: { run: { meteors: { caught: number } } };
+}
+
+/** What the sky has shown on this visit, since the last refresh. */
+export interface SkySeen extends Record<ShowKind, number> {
+  /** Shards that the explorer caught during the last rain. */
+  caught: number;
 }
 
 interface LandingParts {
@@ -48,6 +57,14 @@ export function lookAround(page: Page): Promise<OnSurface> {
       place: suit.place,
       isBusy: services.curtain.isBusy || services.ui.isMenuOpen,
     };
+  });
+}
+
+/** @returns undefined on planets whose sky has no big moments */
+export function skySeen(page: Page): Promise<SkySeen | undefined> {
+  return page.evaluate(() => {
+    const { sky, quest } = window.gargantua.game.scene.getScene('Surface') as SurfaceParts;
+    return sky && { ...sky.show.seen, caught: quest?.run.meteors.caught ?? 0 };
   });
 }
 

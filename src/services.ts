@@ -1,5 +1,6 @@
 import type { GameAudio } from './audio/gameAudio';
 import type { Keys } from './input/keys';
+import type { Pad } from './input/pad';
 import type { SaveStore } from './logic/save';
 import type { SettingsStore } from './logic/settings';
 import type { Curtain } from './ui/curtain';
@@ -13,6 +14,8 @@ export interface Services {
   audio: GameAudio;
   save: SaveStore;
   settings: SettingsStore;
+  /** A game controller, if there is one. */
+  pad: Pad;
 }
 
 let current: Services | undefined;

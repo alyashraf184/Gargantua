@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest';
+import { ladderIn, PLAIN_LADDER, stepOf } from '../src/audio/music/ladder';
 import { PIECES } from '../src/audio/music/musicPlayer';
-import { readHarmony, readTune } from '../src/audio/music/notation';
+import { TEA_MUSIC, together } from '../src/audio/music/pieces/tea';
+import { readHarmony, readTune, type Chord } from '../src/audio/music/notation';
 import { replyKeysOf, replyTo, type Cue, type Occasion } from '../src/audio/music/replies';
 import { clockOf } from '../src/audio/music/tempo';
 import { beatsOf, keysOf, planPart, type Part, type Piece, type Section } from '../src/audio/music/score';
 import { renderEnsemble, ENSEMBLES } from '../src/audio/workshop/ensemble';
 import { renderStruck, STRUCK } from '../src/audio/workshop/struck';
 import { renderHall } from '../src/audio/workshop/hall';
+import { keyOf } from '../src/audio/noteMath';
 import { PLANETS } from '../src/data/planets';
+import { SONG } from '../src/data/song';
 
 /** Always the same "random" numbers, so a test never fails by bad luck. */
 function fakeRandom(seed: number): () => number {
@@ -18,7 +22,9 @@ function fakeRandom(seed: number): () => number {
   };
 }
 
-const NAMES = ['theme', 'flight', 'twilight', 'ice', 'storm', 'deep', 'bare', 'lava', 'floes', 'ash', 'blue', 'approach'];
+const NAMES = ['theme', 'flight', 'twilight', 'twilight truth', 'ice', 'storm', 'deep', 'bare', 'lava', 'floes', 'ash', 'blue', 'approach', 'together', ...Object.keys(TEA_MUSIC).map((place) => `tea on ${place}`)];
+/** They do not belong to the discoveries of a planet. */
+const FOR_EVERYBODY = ['theme', 'flight', 'approach', 'together', ...NAMES.filter((name) => name.startsWith('tea'))];
 
 /** Every part of every section of every piece. */
 const allParts: { name: string; piece: Piece; section: Section; part: Part }[] = PIECES.flatMap(
@@ -109,12 +115,80 @@ describe('the pieces', () => {
   });
 
   it('gives every planet something new for every single discovery', () => {
-    const onPlanets = PIECES.filter((_, i) => !['theme', 'flight', 'approach'].includes(NAMES[i]));
-    expect(onPlanets).toHaveLength(PLANETS.length);
+    const onPlanets = PIECES.filter((_, i) => !FOR_EVERYBODY.includes(NAMES[i]!));
+    expect(onPlanets).toHaveLength(PLANETS.length + SECOND_VERSIONS.length);
     for (const { sections } of onPlanets) {
       const steps = new Set(sections.flatMap(({ parts }) => parts.map(({ from }) => from ?? 0)));
       expect([...steps].sort()).toEqual([0, 0.2, 0.4, 0.6, 0.8, 1]);
     }
+  });
+});
+
+describe('the song of Lima', () => {
+  const pieceOf = (planetId: string): Piece => TEA_MUSIC[PLANETS.find(({ id }) => id === planetId)!.terrain];
+  /** Every tune of a section, without the chords below it. */
+  const tunesOf = (section: Section, piece: Piece) =>
+    section.parts.flatMap((part) => (part.play === 'tune' || part.play === 'solo' ? [{ on: part.on as string, notes: planPart(part, section, piece) }] : []));
+
+  it('begins with the nine notes of the nine lights, on every planet', () => {
+    const nine = SONG.map(({ note }) => keyOf(note) % 12);
+    for (const { id } of PLANETS) {
+      const piece = pieceOf(id);
+      const [lead] = tunesOf(piece.sections[0]!, piece);
+      expect(lead!.notes.slice(0, 9).map(({ key }) => key % 12), id).toEqual(nine);
+    }
+  });
+
+  it('has another player on every planet', () => {
+    const players = PLANETS.map(({ id }) => JSON.stringify(pieceOf(id).sections[0]!.parts[3]));
+    expect(new Set(players).size).toBe(PLANETS.length);
+  });
+
+  it('waits for an answer at the camps, and nobody gives one', () => {
+    for (const { id } of PLANETS) {
+      const piece = pieceOf(id);
+      for (const section of piece.sections.slice(0, 2)) {
+        const tunes = tunesOf(section, piece);
+        expect(tunes).toHaveLength(1);
+        const answer = tunes[0]!.notes.filter(({ beat }) => beat >= 16);
+        // At most the first two notes once more.
+        expect(answer.length).toBeLessThanOrEqual(2);
+      }
+    }
+  });
+
+  it('is answered by somebody else as soon as you sit next to her', () => {
+    for (const section of together.sections.slice(0, 2)) {
+      const tunes = tunesOf(section, together);
+      const hers = tunes.find(({ on }) => on === 'piano')!;
+      const yours = tunes.find(({ on }) => on === 'cello')!;
+      expect(hers.notes.every(({ beat }) => beat < 16)).toBe(true);
+      expect(yours.notes.every(({ beat }) => beat >= 16)).toBe(true);
+      expect(yours.notes.length).toBeGreaterThan(5);
+    }
+  });
+});
+
+/** What you hear in Reality View, on planets that have their own music for it. */
+const SECOND_VERSIONS = NAMES.flatMap((name, i) => {
+  const first = NAMES.indexOf(name.replace(' truth', ''));
+  return name.endsWith(' truth') ? [{ name, truth: PIECES[i], dream: PIECES[first] }] : [];
+});
+
+describe.each(SECOND_VERSIONS)('the music of Reality View: $name', ({ truth, dream }) => {
+  it('has the same chords and the same clock, so both can play at the same time', () => {
+    expect(truth.sections.map(({ harmony }) => harmony)).toEqual(dream.sections.map(({ harmony }) => harmony));
+    expect(truth).toMatchObject({ beatSeconds: dream.beatSeconds, beatsPerBar: dream.beatsPerBar, repeatFrom: dream.repeatFrom });
+    truth.sections.forEach((section, i) => {
+      const [one, other] = [clockOf(section, truth), clockOf(dream.sections[i], dream)];
+      for (let beat = 0; beat <= beatsOf(section, truth); beat++) expect(one(beat)).toBe(other(beat));
+    });
+  });
+
+  it('sounds different: other instruments play the tune', () => {
+    const singers = ({ sections }: Piece): Set<string> =>
+      new Set(sections.flatMap(({ parts }) => parts.flatMap((it) => (it.play === 'tune' && !it.from ? [it.on] : []))));
+    expect([...singers(truth)].filter((it) => singers(dream).has(it))).toEqual([]);
   });
 });
 
@@ -164,7 +238,7 @@ describe('answers to the player', () => {
   });
 
   it('needs no note that was not prepared', () => {
-    expect(answering).toHaveLength(PLANETS.length + 1);
+    expect(answering).toHaveLength(PLANETS.length + SECOND_VERSIONS.length + 1);
     for (const piece of answering) {
       const prepared = new Set(replyKeysOf(piece).map(({ on, key }) => `${on} ${key}`));
       for (const { harmony } of piece.sections) {
@@ -177,6 +251,56 @@ describe('answers to the player', () => {
         });
       }
     }
+  });
+});
+
+describe('the notes of shards, gates and bounces', () => {
+  /** Every chord of the game, together with the one that follows it. */
+  const moments = PIECES.flatMap((piece) =>
+    piece.sections.flatMap(({ harmony }) => {
+      const chords = readHarmony(harmony, piece.beatsPerBar);
+      return chords.map((chord, i) => ({ chord, next: chords[(i + 1) % chords.length]! }));
+    }),
+  );
+
+  const rubs = (key: number, { bass, keys }: Chord): boolean =>
+    [bass, ...keys].some((other) => (key - other + 120) % 12 === 1);
+
+  it('never rub against the chord that sounds, in the whole game', () => {
+    for (const { chord, next } of moments) {
+      for (const key of ladderIn({ chord, next, untilNext: 1 })) expect(rubs(key, chord)).toBe(false);
+    }
+  });
+
+  it('nearly always fit the next chord, too, because glass rings for a while', () => {
+    const all = moments.flatMap(({ chord, next }) =>
+      ladderIn({ chord, next, untilNext: 1 }).map((key) => rubs(key, next)),
+    );
+    expect(all.filter(Boolean).length / all.length).toBeLessThan(0.01);
+  });
+
+  it('always climb, and stay as high as they were', () => {
+    for (const { chord, next } of moments) {
+      for (const untilNext of [0.1, 1]) {
+        const ladder = ladderIn({ chord, next, untilNext });
+        expect(ladder.length).toBeGreaterThanOrEqual(5);
+        expect(ladder[0]).toBeGreaterThanOrEqual(PLAIN_LADDER[0]!);
+        expect(ladder.at(-1)).toBeLessThanOrEqual(PLAIN_LADDER.at(-1)!);
+        ladder.slice(1).forEach((key, i) => expect(key - ladder[i]!).toBeGreaterThanOrEqual(2));
+      }
+    }
+  });
+
+  it('take the next chord if this one is almost over', () => {
+    const [chord, next] = readHarmony('G2: B3 D4 G4 | C2: Eb3 G3 C4', 4) as [Chord, Chord];
+    const ladder = ladderIn({ chord, next, untilNext: 0.1 });
+    expect(ladder.map((key) => key % 12)).toContain(keyOf('Eb5') % 12);
+  });
+
+  it('start at the bottom of the ladder and end at its top', () => {
+    expect(stepOf(PLAIN_LADDER, 0)).toBe(PLAIN_LADDER[0]);
+    expect(stepOf(PLAIN_LADDER, 1, 1)).toBe(PLAIN_LADDER.at(-1));
+    expect(stepOf([70, 72], 1, 5)).toBe(72);
   });
 });
 

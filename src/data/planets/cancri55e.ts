@@ -81,6 +81,7 @@ export const cancri55e: Planet = {
   },
   thoughts: [
     { from: 620, to: 860, text: 'Everything is heavier here. Even this thought.' },
+    { from: 1190, to: 1410, text: 'Her clock still runs. She built things to last.' },
     { from: 2040, to: 2250, text: 'Five more minutes in the shade.' },
     { from: 2760, to: 2920, text: 'It is beautiful. It would also eat my boots.' },
     { from: 3740, to: 3930, above: 345, text: 'Worth every heavy step.' },
@@ -173,7 +174,7 @@ export const cancri55e: Planet = {
     'Studies do not fully agree on how heavy this planet is. Some find up to about 9.4 Earth masses, which would make gravity about 2.7 times as strong as at home.',
   ],
   artNotes: [
-    'Nobody has seen the ground here. The landscape and its singing stones are our invention.',
+    'Nobody has seen the ground here. The landscape, its singing stones and all of its animals are our invention.',
     'We turned the light down a lot. Real starlight here would be more than 2,000 times as strong as sunlight on Earth.',
     'Astronomers know of five planets around this star. You can only visit this one.',
   ],

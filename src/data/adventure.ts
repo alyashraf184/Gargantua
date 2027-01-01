@@ -28,9 +28,11 @@ export interface ShardSpot extends Spot {
 /** Something alive. Nobody has found life out there, so we made up all of them. */
 export type CreaturePlace =
   | {
-      kind: 'crawler';
+      kind: 'wishling';
       /** It never leaves this stretch of ground. */
       roams: Stretch;
+      /** Where it sleeps, if that is not the middle. Nobody wants to wake it up by reading something. */
+      sleeps?: number;
     }
   | { kind: 'moth'; x: number; y: number }
   /** It strolls on this stretch of flat ground, and slides along it. */
@@ -187,7 +189,32 @@ export type MachineLook =
   | 'wind-meter';
 
 /** Things to find and pick up. */
+/** Work with the wrench, pull a heavy lever or turn something, or read it with the scanner. */
+export type HandsOn = 'repair' | 'pull' | 'read';
+
 export type ItemLook = 'power-cell' | 'mirror' | 'cooling-cell' | 'blade' | 'lamp' | 'foil' | 'bell' | 'horn' | 'cup';
+
+/**
+ * How the things of one errand want to be found. Every planet has its own way, so that
+ * no two errands feel the same. Without one of these, they simply lie there.
+ */
+export type ItemWay =
+  /** They stay where they are. Somebody has to hold the key next to them. */
+  | { is: 'turned'; seconds: number; hint: string }
+  /** The wind blows each of them back and forth between its spot and this one. */
+  | { is: 'blown'; to: readonly Spot[]; restSeconds: number; flySeconds: number }
+  /** They are found one after the other, and a small light swims ahead to show the way. */
+  | { is: 'guided' }
+  /** They are folded up. Only a pulse opens them. */
+  | { is: 'folded'; hint: string }
+  /** As soon as somebody has the first one, there is only this much time to use them. */
+  | { is: 'melting'; seconds: number }
+  /** They hang up high. Somebody has to jump against them from below. */
+  | { is: 'hanging'; height: number; hint: string }
+  /** Nobody can see them before they are this close. But they can be heard. */
+  | { is: 'hidden'; seenFrom: number; heardFrom: number }
+  /** They fly in circles around their spot. */
+  | { is: 'circling'; width: number; height: number; seconds: number };
 
 /** One thing to do. The next one starts when it is done. */
 export type MissionStep = {
@@ -195,6 +222,8 @@ export type MissionStep = {
   text: string;
   /** Said by the ship when the step begins. */
   radio?: string;
+  /** Before this step begins, Lima says this. Until she is done, nothing else happens. */
+  hears?: readonly string[];
 } & (
   | {
       do: 'use';
@@ -204,8 +233,10 @@ export type MissionStep = {
       seconds: number;
       /** What the key does here, such as "Hold to repair". */
       hint: string;
+      /** What the hands do with it. They repair it if this is left out. */
+      hands?: HandsOn;
     }
-  | { do: 'collect'; look: ItemLook; spots: readonly Spot[] }
+  | { do: 'collect'; look: ItemLook; spots: readonly Spot[]; way?: ItemWay }
   | {
       do: 'reach';
       /** What to write next to the arrow that points there. */
@@ -235,8 +266,6 @@ export interface Mission {
   reward: number;
   /** Whoever needs fewer seconds than this for all steps in one go gets a medal. */
   swift: number;
-  /** Said by the ship at the end. */
-  thanks: string;
 }
 
 /** One line in the logbook about something that can hurt you here. */
@@ -257,12 +286,19 @@ export interface Brief {
 }
 
 export interface Adventure {
+  /**
+   * Reality View costs no energy here, and both worlds help you: dream stones carry you in
+   * the one, and golden paths in the other. So you switch as often as you like.
+   */
+  isLookFree?: true;
   brief: Brief;
   /** This has to be built in the workshop before anybody can go there. */
   needs?: { upgrade: UpgradeId; why: string };
   mission: Mission;
   shards: readonly ShardSpot[];
   creatures: readonly CreaturePlace[];
+  /** The moths here are so strong that a dizzy one can carry you. */
+  hasStrongMoths?: true;
   /** Imagined platforms. They hold you, but not while Reality View is on. */
   phantoms: readonly Ledge[];
   phantomWalls: readonly PhantomWall[];

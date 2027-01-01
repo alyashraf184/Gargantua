@@ -1,0 +1,55 @@
+/* Somebody plays with a controller. All key caps show its buttons instead of keys.
+   The words stay the same for screen readers. See ui/padCaps.ts. */
+
+.uses-pad :is(kbd, .hud__key)[data-pad] {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 0;
+}
+
+.uses-pad :is(kbd, .hud__key)[data-pad]::after {
+  content: attr(data-pad);
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.65em;
+  height: 1.65em;
+  padding: 0 0.3em;
+  border: 1px solid rgba(248, 241, 231, 0.35);
+  border-radius: 999px;
+  background: linear-gradient(#4b4260, #2c243c);
+  box-shadow: 0 2px 0 #1c1529, inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  color: var(--ink);
+  font-size: calc(15.5px * var(--text-scale));
+  font-weight: 700;
+  line-height: 1;
+}
+
+.uses-pad .hud__key[data-pad]::after {
+  font-size: calc(12.6px * var(--text-scale));
+}
+
+.uses-pad.pad-has-shapes :is(kbd, .hud__key)[data-pad]::after {
+  content: attr(data-shape);
+}
+
+/* In a menu, some buttons mean something else. The list of controls in the pause menu is about the game. */
+.uses-pad :is(.title, .logbook, .scan-card, .star-map, .travel, .photo) kbd[data-pad]::after {
+  content: attr(data-pad-menu);
+}
+
+.uses-pad.pad-has-shapes :is(.title, .logbook, .scan-card, .star-map, .travel, .photo) kbd[data-pad]::after {
+  content: attr(data-shape-menu);
+}
+
+/* The four buttons on the right, in the colors that everybody knows. The letter says the same. */
+.uses-pad :is(kbd, .hud__key)[data-pad='A']::after { border-color: #7fd08a; color: #a9efb2; }
+.uses-pad :is(kbd, .hud__key)[data-pad='B']::after { border-color: #ef8a80; color: #ffb4ac; }
+.uses-pad :is(kbd, .hud__key)[data-pad='X']::after { border-color: #7fb0f2; color: #b4d2ff; }
+.uses-pad :is(kbd, .hud__key)[data-pad='Y']::after { border-color: #ecc765; color: #ffe29a; }
+
+.uses-pad kbd.is-down::after {
+  transform: translateY(2px);
+}

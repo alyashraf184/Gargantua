@@ -12,11 +12,9 @@ export const SCENE_FADE = {
   /** How long the screen takes to go dark, and to come back, between scenes. */
   outSeconds: 0.35,
   inSeconds: 0.5,
-} as const;
-
-export const TRAVEL = {
-  /** Length of the flight between the star map and a planet. Any key skips it. */
-  seconds: 4,
+  /** The same for a circle that closes or opens around something. */
+  circleOutSeconds: 0.6,
+  circleInSeconds: 0.85,
 } as const;
 
 export const MOVE = {
@@ -120,8 +118,8 @@ export const COMFORT = {
 } as const;
 
 export const SCAN = {
-  /** How long the scan key must be held for something new. The reach is wide, so it works while running, too. */
-  seconds: 0.6,
+  /** How long the scan key must be held for something new. Nothing can hurt you in that time. */
+  seconds: 1.1,
   /** The same to read about something again. Longer, so that it does not happen by accident. */
   readSeconds: 0.9,
   /** How close you must stand, measured along the ground. */
@@ -148,6 +146,8 @@ export const STONES = {
   ringSeconds: 2.2,
   /** The sky answers this slowly once all stones of a planet are awake. */
   chorusSeconds: 6,
+  /** In the dark of a big moment, everybody sees this much of that answer. */
+  inTheDark: 0.75,
 } as const;
 
 /** What happens when you simply stop and look. */
@@ -160,6 +160,32 @@ export const REST = {
   /** The camera drifts this far up toward the sky, and a little closer. */
   lookUp: 46,
   zoom: 1.07,
+} as const;
+
+/** Tea at one of the camps that Lima left behind. */
+export const TEA = {
+  /** How close to the middle of the rug you must stand, and how long the key must be held. */
+  reach: 74,
+  holdSeconds: 0.55,
+  /** Nobody can sit down from a ledge above it. */
+  stepsUp: 24,
+  /** The rug is this wide. The cushions lie this far from its middle, yours on the left. */
+  width: 158,
+  seat: 44,
+  /** So close to the middle of a camp, nobody hunts you. */
+  peace: 130,
+  /** How quickly you get comfortable, and how quickly you are back on your feet. Per second. */
+  settleSpeed: 2.6,
+  riseSpeed: 7,
+  /** Nobody gets up again by accident in the first moment. */
+  staysSeconds: 1.1,
+  /** What she forgot floats over to you after this time. */
+  givesAfter: 2.6,
+  givesAfterFirst: 5.6,
+  /** One heart comes back every so many seconds, and the suit gets cozy this quickly. */
+  heartEvery: 0.8,
+  /** The camera comes a little closer. 1 is as close as in a quiet moment. */
+  closer: 1.35,
 } as const;
 
 /** Short thoughts of the explorer at special places. */
@@ -181,6 +207,8 @@ export const ARRIVAL = {
   height: 520,
   /** How long the name of the planet stays. */
   nameSeconds: 3.4,
+  /** The explorer climbs out of the ship this long before the view has arrived. */
+  hatchBefore: 0.75,
 } as const;
 
 export const SHIP = {
@@ -207,7 +235,7 @@ export const CAMERA = {
   lookAhead: 90,
   /** Where the feet sit on the screen, measured from the top. */
   feetLine: 470,
-  /** While you swim, the view shows this much more of what is below you. */
+  /** While you swim, fly or bounce, the view shows this much more of what is below you. */
   belowSwimmer: 90,
   /** How hard a landing pushes the view down, and the spring that catches it. */
   dip: 330,
@@ -215,9 +243,65 @@ export const CAMERA = {
   dipBrake: 17,
 } as const;
 
+/** The view steps back for the big moments. */
+export const WIDE_VIEW = {
+  /** How far, where you can see far across the land. With 0.3, you see 30% more. */
+  vista: 0.26,
+  /** And while the planets cross the star, or while it rains stars. */
+  crossing: 0.34,
+  shower: 0.2,
+  /** Then it also looks up, by this many pixels. */
+  lookUp: 84,
+  /** An arrival begins with the whole landscape. */
+  arrival: 0.42,
+  /** How firmly it gets there. Higher is quicker. */
+  opening: 1.5,
+  closing: 1.9,
+  hurry: 5,
+} as const;
+
+/** The big moments of the sky. They are rare, slow, and never a danger. All times are in seconds. */
+export const SKY_SHOW = {
+  /** If somebody has to run, the light comes back this quickly. */
+  hurrySeconds: 1.6,
+  /** It has to be calm for so long before something begins. */
+  calmSeconds: 1.2,
+  /** Another planet moves across the star. In real life this takes about half an hour. */
+  crossing: { seconds: 31, fadeIn: 9, fadeOut: 6.5, darkness: 1, enters: 3, leaves: 27.5 },
+  /** It rains stars, and between these two moments some of them are shards. */
+  shower: { seconds: 28, fadeIn: 5, fadeOut: 6, darkness: 0.8, starts: 3.5, stops: 20 },
+  /** The stones that are awake sing during a crossing, one after the other. */
+  stones: { after: 11, every: 2.4 },
+} as const;
+
+/** The golden paths of Reality View. They are for looking around, so nothing here is fast. */
+export const GLIDE = {
+  /** A little slower than walking. */
+  speed: 158,
+  /** How softly it starts and stops. */
+  power: 240,
+  /** This much slower uphill, and faster downhill. */
+  slope: 0.3,
+  /** Whoever falls past a path at this distance lands on it. */
+  catch: 16,
+  /** Somebody who switches to Reality View right next to a path does not have to be so exact. */
+  catchOnFlip: 54,
+  flipSeconds: 0.12,
+  /** So far from its end, a path can be stepped on from the ground. */
+  endReach: 34,
+  /** At the end, the feet step down by at most this much. */
+  endStep: 18,
+  /** Whoever keeps walking at an end that hangs in the air steps off after this time. */
+  leanSeconds: 0.45,
+  /** After a jump, the same path does not catch you again right away. */
+  letsGoFor: 0.35,
+} as const;
+
 export const REALITY = {
   /** How long the wave takes to turn the whole view to wireframe. */
-  revealSeconds: 1.3,
+  revealSeconds: 0.6,
+  /** Nobody can switch more often than this. So the picture never flickers. */
+  pauseSeconds: 0.36,
   /** With reduced motion there is no wave, only a slow fade. */
   fadeSeconds: 0.8,
   backgroundColor: 0x05060d,
@@ -225,7 +309,7 @@ export const REALITY = {
 
 export const STAR_MAP = {
   /** How wide the orbits are drawn. 1 AU is the distance from the Earth to the Sun. */
-  pixelsPerAu: 3500,
+  pixelsPerAu: 3700,
   /** A system with very wide orbits is drawn smaller, so that it fits in this much space. */
   widestOrbit: 230,
   /** Empty space between a star's edge and where its orbits begin. */
@@ -296,8 +380,19 @@ export const ENDING = {
   quietLevel: 0.05,
   hushSeconds: 17,
 
-  /** How long the name is alone on the screen before the last scan is offered. */
+  /** How long the name is alone on the screen. */
   nameSeconds: 5,
+  /** How long the ship of Lima needs to come over to yours. */
+  meetSeconds: 3.4,
+  /** Inside of her ship: the way through the door, and the way to your cushion. */
+  enterSeconds: 2.4,
+  sitSeconds: 1.5,
+  /** One of her things finds its place on the shelf every so many seconds. */
+  givesEvery: 0.62,
+  /** Nobody is asked to go on before this long. You may stay as long as you like. */
+  teaSeconds: 12,
+  /** And then the view goes through the window. */
+  leaveCabinSeconds: 4.2,
   /** How long the bent stars take to glide back to their true places. */
   revealSeconds: 7,
   /** How long that last picture is held. Nothing moves. */
@@ -305,6 +400,8 @@ export const ENDING = {
   /** The pause in the middle of the closing line, and how long the whole line stays. */
   closingPauseSeconds: 2.4,
   closingSeconds: 5.5,
+  /** How long the two ships need to fly away together. */
+  leaveSeconds: 26,
 } as const;
 
 export const LANDING = {

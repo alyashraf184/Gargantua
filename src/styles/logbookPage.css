@@ -1,136 +1,254 @@
+/* One page of the logbook: the planet, its five discoveries, the numbers, and folded texts. */
+
 .page {
   display: grid;
-  grid-template-columns: 21em minmax(0, 1fr);
-  gap: 1.6em 2.6em;
-  animation: fade 0.25s ease-out;
+  gap: 0.95em;
+  animation: page-turns 0.42s var(--glide);
 }
 
-.page__header,
-.page > .agate-divider {
-  grid-column: 1 / -1;
-}
-
-.page__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.page__header .lettering {
-  height: 2.5em;
-  margin-left: -0.15em;
-}
-
-/* Only the big stone, not the pebbles in the same header. */
-.page__header > .agate-slice {
-  width: 6.4em;
-  height: 6.4em;
-  margin-right: 0.6em;
-}
-
-.page__nickname {
-  margin: 0.25em 0 0.3em;
-  font-family: var(--serif);
-  font-size: 1.3em;
-  font-style: italic;
-  line-height: 1.3;
-}
-
-.page__progress {
-  display: flex;
-  align-items: center;
-  gap: 0.7em;
-}
-
-.page__song {
-  color: var(--ink-soft);
-  font-family: var(--serif);
-  font-style: italic;
+@keyframes page-turns {
+  from {
+    opacity: 0;
+    transform: translateX(var(--from, 0));
+  }
 }
 
 .page__title {
-  margin-bottom: 0.5em;
+  margin-bottom: 0.45em;
 }
 
-/* The numbers */
+/* ---- The top ---- */
 
-.stat {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0 0.8em;
-  padding: 0.65em 0 0.75em;
-  border-top: 1px solid var(--line-soft);
+.page__header {
+  position: relative;
+  min-height: 7.5em;
+  display: flex;
+  align-items: center;
 }
 
-.stat dt {
-  align-self: center;
-  color: var(--ink-soft);
-  font-size: 0.9em;
+.page__header .lettering {
+  height: 2.6em;
+  margin-left: -0.15em;
 }
 
-.stat__value {
-  grid-row: 2;
+.page__nickname {
+  margin: 0.05em 0 0.45em;
+  color: var(--accent);
+  font-family: var(--serif);
   font-size: 1.35em;
-  font-weight: 600;
+  font-style: italic;
   line-height: 1.3;
 }
 
-.stat__also {
-  display: block;
-  font-size: 0.68em;
+/* You can grab it and spin it. See ui/globe.ts. */
+.globe {
+  position: absolute;
+  top: 50%;
+  right: -8px;
+  width: 258px;
+  height: 258px;
+  margin-top: -132px;
+  cursor: var(--press);
+  touch-action: none;
+}
+
+/* Only where the globe cannot be drawn. */
+.page__header > .agate-slice {
+  position: absolute;
+  right: 40px;
+  width: 6.4em;
+  height: 6.4em;
+}
+
+.page__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.22em 0.85em 0.26em 0.6em;
+  border: 1px solid var(--line-soft);
+  border-radius: 999px;
+  background: rgba(248, 241, 231, 0.05);
+  font-size: 0.88em;
+  font-weight: 600;
+}
+
+.chip svg {
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+}
+
+.chip__star {
+  fill: rgba(248, 241, 231, 0.28);
+}
+
+.chip__note {
+  fill: none;
+  stroke: #9fe3d4;
+  stroke-width: 1.7;
+}
+
+.chip--done {
+  border-color: rgba(255, 217, 138, 0.55);
+  background: rgba(255, 217, 138, 0.1);
+  color: #ffe2ad;
+}
+
+.chip--done .chip__star {
+  fill: #ffd98a;
+}
+
+/* ---- The five discoveries ---- */
+
+.gallery {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.7em;
+}
+
+.gallery__item {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 7.6em;
+  padding: 0.45em 0.5em 0.5em;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: var(--press);
+  transition: background 0.2s ease, border-color 0.2s ease;
+  animation: gallery-item 0.5s calc(0.08s + var(--turn) * 0.05s) var(--swing) backwards;
+}
+
+@keyframes gallery-item {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+.gallery__item .framed-look {
+  font-size: 0.6em;
+  transition: transform 0.35s var(--swing), filter 0.25s ease;
+}
+
+.gallery__item:hover,
+.gallery__item:focus-visible {
+  background: rgba(248, 241, 231, 0.06);
+}
+
+.gallery__item:hover .framed-look,
+.gallery__item:focus-visible .framed-look {
+  transform: scale(1.1) rotate(-3deg);
+  filter: drop-shadow(0 0 12px rgba(255, 190, 130, 0.45));
+}
+
+.gallery__item:active .framed-look {
+  transform: scale(0.96);
+}
+
+.gallery__item[aria-pressed='true'] {
+  border-color: var(--line);
+  background: rgba(248, 241, 231, 0.09);
+}
+
+/* A small point below shows which story you are reading. */
+.gallery__item[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  bottom: -0.78em;
+  left: 50%;
+  border: 0.42em solid transparent;
+  border-bottom-color: var(--accent);
+  transform: translateX(-50%);
+}
+
+.gallery__name {
+  font-size: 0.84em;
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.gallery__item--hidden .gallery__name {
+  color: var(--ink-soft);
   font-weight: 400;
 }
 
-.stat__proof {
-  grid-row: 1 / span 2;
-  grid-column: 2;
+.gallery__new {
+  position: absolute;
+  top: 0.4em;
+  right: 0.5em;
+  padding: 0.05em 0.65em 0.12em;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #1b1020;
+  font-size: 0.7em;
+  font-weight: 700;
+  animation: gallery-new 0.6s 0.5s var(--swing) backwards;
+}
+
+@keyframes gallery-new {
+  from {
+    opacity: 0;
+    transform: scale(0) rotate(30deg);
+  }
+}
+
+.gallery__panel {
+  scroll-margin-block: 20px 46px;
+  min-height: 10.6em;
+  margin-top: 0.7em;
+  padding: 0.7em 1.3em 0.8em;
+  border: 1px solid var(--line-soft);
+  border-radius: 14px;
+  background: rgba(248, 241, 231, 0.045);
+}
+
+.find {
   display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-}
-
-.stat__note {
-  grid-column: 1 / -1;
-  color: var(--ink-soft);
-  font-size: 0.86em;
-}
-
-.stat__note + .stat__note {
-  margin-top: 0.4em;
-}
-
-.source-link {
-  display: inline-flex;
   align-items: center;
-  min-height: 32px;
-  font-size: 0.82em;
+  gap: 1.5em;
+  animation: find-opens 0.35s var(--glide);
 }
 
-/* Discoveries */
-
-.entry {
-  display: flex;
-  gap: 1.3em;
-  padding: 1em 0 1.2em;
-  border-top: 1px solid var(--line-soft);
+.find[hidden] {
+  display: none;
 }
 
-.entry--hidden {
-  align-items: center;
+@keyframes find-opens {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
 }
 
-.entry .framed-look {
-  font-size: 0.72em;
+.find .framed-look {
+  font-size: 0.94em;
 }
 
-.entry__words {
-  display: flex;
+.find__words {
   flex: 1;
+  display: flex;
   flex-direction: column;
-  gap: 0.3em;
+  gap: 0.25em;
 }
 
-.entry__proof {
+.find__proof {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -138,15 +256,19 @@
   min-height: 32px;
 }
 
-.entry .heading {
+.find .heading {
   font-size: 1.4em;
 }
 
-.entry .story {
+.find .story {
   font-size: 1.04em;
 }
 
-.entry__compare {
+.find--hidden .story {
+  color: var(--ink-soft);
+}
+
+.find__compare {
   margin-top: 0.35em;
   padding: 0.35em 0.9em 0.45em;
   border-left: 3px solid var(--accent);
@@ -154,41 +276,151 @@
   background: rgba(255, 178, 122, 0.11);
 }
 
-.entry--hidden .story {
-  color: var(--ink-soft);
+/* ---- The numbers ---- */
+
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.6em;
 }
 
-/* The notes */
-
-.page__facts {
+.number {
   display: flex;
   flex-direction: column;
-  gap: 1.5em;
+  justify-content: space-between;
+  gap: 0.15em;
+  padding: 0.6em 0.9em 0.65em;
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: rgba(248, 241, 231, 0.04);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: var(--press);
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.25s var(--swing);
 }
 
-.page__notes p {
+.number:hover,
+.number:focus-visible {
+  background: rgba(248, 241, 231, 0.1);
+  transform: translateY(-2px);
+}
+
+.number[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: rgba(255, 178, 122, 0.1);
+}
+
+.number__label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em;
+  color: var(--ink-soft);
+  font-size: 0.82em;
+}
+
+.number__label .tag__icon {
+  flex: none;
+  width: 0.95em;
+  height: 0.95em;
+  color: #ffd27a;
+}
+
+.number__value {
+  font-size: 1.22em;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.number-note {
+  min-height: 5.4em;
+  padding: 0.55em 0.3em 0;
   font-size: 0.94em;
 }
 
-.page__notes p + p {
-  margin-top: 0.6em;
+.number-note p + p {
+  margin-top: 0.3em;
 }
 
-/* Dangers */
+.source-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  font-size: 0.86em;
+}
 
-.page__finds section + section {
-  margin-top: 1.6em;
+/* ---- Folded texts ---- */
+
+.page__folds {
+  display: grid;
+  gap: 0.5em;
+}
+
+/* The numbers begin a new part of the page. */
+.page__numbers {
+  margin-top: 0.7em;
+}
+
+.fold {
+  border: 1px solid var(--line-soft);
+  border-radius: 12px;
+  background: rgba(248, 241, 231, 0.035);
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.fold[open] {
+  border-color: var(--line);
+  background: rgba(248, 241, 231, 0.055);
+}
+
+.fold__title {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  padding: 0.6em 1em 0.65em;
+  border-radius: 12px;
+  font-weight: 600;
+  list-style: none;
+  cursor: var(--press);
+}
+
+.fold__title:hover {
+  background: rgba(248, 241, 231, 0.07);
+}
+
+/* A small arrow that turns when the text opens. */
+.fold__title::before {
+  content: '';
+  width: 0.5em;
+  height: 0.5em;
+  border: solid var(--accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(-45deg);
+  transition: transform 0.3s var(--swing);
+}
+
+.fold[open] > .fold__title::before {
+  transform: rotate(45deg);
+}
+
+.fold__inside {
+  padding: 0.2em 1.2em 1.1em 2.2em;
+  animation: find-opens 0.35s var(--glide);
+}
+
+.fold__inside > p {
+  max-width: 46em;
+}
+
+.fold__inside > p + p {
+  margin-top: 0.6em;
 }
 
 .dangers {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0 2em;
-}
-
-.danger {
-  padding: 0.5em 0 0.9em;
-  border-top: 1px solid var(--line-soft);
+  gap: 0.6em 2.4em;
 }
 
 .danger__name {
@@ -197,37 +429,6 @@
 
 .danger__text {
   font-size: 0.94em;
-}
-
-.page__tags {
-  display: flex;
-  flex-direction: column;
-  gap: 0.7em;
-  padding: 1em 1.2em 1.1em;
-  border: 1px solid var(--line-soft);
-  border-radius: 12px;
-  background: rgba(248, 241, 231, 0.05);
-}
-
-.page__tags .page__title {
-  margin-bottom: 0;
-}
-
-.page__tags p {
-  font-size: 0.9em;
-}
-
-.page__tags .tag {
-  font-size: 0.95em;
-}
-
-.page__sources {
-  grid-column: 1 / -1;
-}
-
-.page__sources > .soft {
-  margin-top: 0.8em;
-  font-size: 0.9em;
 }
 
 .sources {
@@ -252,4 +453,9 @@
   color: var(--ink-soft);
   font-size: 0.88em;
   line-height: 1.4;
+}
+
+.fold__inside > .soft {
+  margin-top: 0.8em;
+  font-size: 0.9em;
 }

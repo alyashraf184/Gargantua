@@ -76,22 +76,23 @@ export class RockArt {
 
   /**
    * @param distance how far the ship has come
+   * @param scrollX left edge of the view
    * @param lead seconds since the last tick of the rules
    */
-  update(distance: number, lead: number): void {
+  update(distance: number, scrollX: number, lead: number): void {
     const isStill = this.kit.isStill();
     for (const it of this.drawn) {
       const { plan, push, isBroken } = it.rock;
       const x = plan.x + push.x + push.vx * lead;
       const room = plan.radius * 1.25;
-      const isInView = !isBroken && x > distance - room && x < distance + VIEW.width + room;
+      const isInView = !isBroken && x > scrollX - room && x < scrollX + VIEW.width + room;
       if (isInView !== it.isShown) {
         it.isShown = isInView;
         for (const image of it.images) image.setVisible(isInView);
       }
       if (!isInView) continue;
       const y = rockAt(plan, distance).y + push.y + push.vy * lead;
-      const along = (x - distance) / VIEW.width - 0.5;
+      const along = (x - scrollX) / VIEW.width - 0.5;
       // Small ones tumble more than big ones.
       const turn = isStill ? 0 : (along * it.spin) / Math.sqrt(it.scale * PICTURES[plan.size].radius * 0.04);
       for (const image of it.images) image.setPosition(x, y).setRotation(turn).setScale(it.scale);
