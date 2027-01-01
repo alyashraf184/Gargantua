@@ -1,0 +1,65 @@
+# Makes a new release of the Windows program. It starts when a version tag is pushed:
+#
+#   npm version 2.1.0      writes the new number into package.json, commits it and adds the tag v2.1.0
+#   git push --follow-tags
+#
+# GitHub then tests the game, builds the program and puts it into a draft. Nobody can see a draft
+# but you. Download Gargantua.exe from there, play it for a minute, and then press "Publish release".
+# From that moment on, the Update button in the game finds it.
+name: Release the Windows program
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+# By default it may only read the code. Only the last job may write, and it runs no code of ours.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # This one has NSIS, the tool that packs everything into one file.
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - name: Leave the ends of the lines alone
+        run: git config --global core.autocrlf false
+      # The long numbers pin the exact version of each helper, so nobody can swap it later.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - name: The tag and package.json must say the same version
+        shell: bash
+        run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+      - run: npm ci
+      - run: npm test
+      - run: npm run app:one
+      - name: Take the words of this version out of CHANGELOG.md
+        shell: bash
+        run: node tools/desktop/releaseNotes.ts > release/notes.md
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: program
+          path: |
+            release/Gargantua.exe
+            release/notes.md
+          if-no-files-found: error
+          compression-level: 0 # it is packed already
+
+  draft:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: program
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" Gargantua.exe --draft --verify-tag --title "Gargantua ${GITHUB_REF_NAME#v}" --notes-file notes.md
