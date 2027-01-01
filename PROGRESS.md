@@ -96,6 +96,7 @@ settings plays version 1 on every planet.
   - [x] The ship is called Ranger 01, and blob stands in the credits
   - [x] The Windows program is one file, and it can update itself
   - [x] GitHub builds every release by itself
+  - [x] Online: 2.0.0
   - [ ] The first people play it
 
 After every stage: type check, all tests, robots that finish every level, a look at the real
@@ -141,6 +142,13 @@ After stage 15 everything was checked again: 3,025 of 3,025 tests, and the robot
 the credits (35 of 35 steps, 57 minutes), with the new lessons, the locked planets and the flight at warp speed. Shorter
 robots played calm mode, the finished game with its security rules, all nine camps, every goal and every sound. While looking
 at the pictures, one more mistake was found and fixed: right after a scan, a moth could attack before the words were there.
+
+After stage 16 everything was checked again: 3,111 of 3,111 tests, for every single commit. A robot flew to all nine planets (11 of
+11 steps), and the finished game was checked with its security rules (5 of 5). The walking parts had not changed, so the robot did
+not play them again. The program that GitHub built was downloaded and started like a player would do it: 3.4 seconds from the
+double-click to the title. A pretend old version then found the release, got it, replaced itself and started again.
+
+**2.0.0 is out since 1 January 2027**, as a web page and as a Windows program.
 
 ## Version 1
 

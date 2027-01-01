@@ -1384,5 +1384,8 @@ replaces itself is the most dangerous thing in this whole project, so it is very
 - The old file is replaced in one step at the very end. So there is a whole game at every moment.
 - The page can only ask for an update. It cannot say from where.
 
+In the first minute after a release, the button may still say that it did not work. GitHub remembers its last answer for
+60 seconds.
+
 **What is left:** whoever gets into our GitHub account could publish a bad version, and its fingerprint would be right. A paid
 signature would help against that. Until then, the account needs two-factor login, and a good password.
