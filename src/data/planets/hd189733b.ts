@@ -165,7 +165,7 @@ export const hd189733b: Planet = {
     'A gas giant has no ground that you could stand on. The air only gets thicker and thicker the deeper you sink.',
   ],
   artNotes: [
-    'The decks, the big pieces of glass and the singing stones are our invention. So is the idea that a person could fly here.',
+    'The decks, the big pieces of glass, the singing stones and all animals are our invention. So is the idea that a person could fly here.',
     'We drew the wind much slower than it is. The real one would blow you out of the picture before you could blink.',
     'In the real sky, the star would look about 24 times as wide as our Sun does from Earth.',
   ],

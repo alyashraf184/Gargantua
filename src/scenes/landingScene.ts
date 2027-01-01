@@ -161,6 +161,7 @@ export class LandingScene extends BaseScene {
     const { safe, fallSpeed, faults } = touchdown;
     this.sounds.touchDown(safe, fallSpeed);
     this.world.touchGround(lander.x, fallSpeed, !safe);
+    this.app.pad.rumble(safe ? 0.3 : 0.9, safe ? 0.15 : 0.3);
     this.hud.setQuiet(true);
     this.closeCard();
     this.bounce = new Bounce(lander, this.gravity);
@@ -253,7 +254,8 @@ export class LandingScene extends BaseScene {
   /** The ship is safely down, or the autopilot is about to manage that. */
   private stepOutside(): void {
     this.app.save.finishStep(landingId(this.planet.id));
-    this.goTo(SCENES.surface, { planetId: this.planet.id });
+    const { x, y } = this.world.shipOnScreen;
+    this.goTo(SCENES.surface, { planetId: this.planet.id }, { x, y: y - 60 });
   }
 
   private pause(reason?: 'away'): void {

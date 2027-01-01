@@ -13,6 +13,7 @@ const LOUDNESS: Readonly<Record<Loop, number>> = {
   geyser: 0.72,
   lava: 0.42,
   avalanche: 0.5,
+  glide: 0.3,
 };
 
 /** How quickly a loop follows its level, in seconds. */
@@ -129,6 +130,19 @@ const RECIPES: Readonly<Record<Loop, LoopRecipe>> = {
     sprinkle: {
       every: [0.06, 0.4],
       play: (voice) => bubble(voice, { frequency: between(95, 300), gain: between(0.3, 1) }),
+    },
+  },
+
+  /** Carried by light: only air and a bit of glitter, so it fits every chord. */
+  glide: {
+    placement: { dry: 0.7, wet: 0.6 },
+    build: (voice) => {
+      const air = voice.hiss({ color: 'pink', filter: { type: 'bandpass', frequency: 760, q: 0.9 }, gain: 0.8 });
+      voice.sway(air.loudness, 0.3, 0.17);
+      voice.sway(air.pitch, 170, 0.11);
+      const glitter = voice.hiss({ color: 'white', filter: { type: 'bandpass', frequency: 6400, q: 5 }, gain: 0.2 });
+      voice.sway(glitter.loudness, 0.14, 0.43);
+      return (level, at, seconds) => glide(air.pitch, 620 + 420 * level, at, seconds);
     },
   },
 

@@ -4,6 +4,7 @@ import { STAR_MAP } from '../config/tuning';
 import type { Point } from '../logic/lens';
 import { crossfade } from './crossfade';
 import type { DeepFieldView } from './deepField';
+import { MAP_DEPTHS } from './systemView';
 import { Veil } from './veil';
 
 /** What the sky around the dark spot looks like. */
@@ -42,6 +43,7 @@ export function discoverSecret(
 ): void {
   const { secretDelaySeconds, secretAppearSeconds } = STAR_MAP;
   const veil = new Veil(scene, spot, [70, 380]);
+  veil.shader.setDepth(MAP_DEPTHS.veil);
   const wait = (seconds: number, then: () => void): void => {
     scene.time.delayedCall(seconds * 1000, then);
   };

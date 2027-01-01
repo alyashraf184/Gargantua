@@ -1,7 +1,7 @@
 import { NO_MOOD, type Ambience, type Mood } from '../gameAudio';
 import type { Studio } from '../studio';
 import type { Orchestra } from './orchestra';
-import { Concert } from './concert';
+import { Duet } from './duet';
 import { approach } from './pieces/approach';
 import { ash } from './pieces/ash';
 import { bare } from './pieces/bare';
@@ -13,12 +13,14 @@ import { ice } from './pieces/ice';
 import { lava } from './pieces/lava';
 import { storm } from './pieces/storm';
 import { theme, THEME_FINALE } from './pieces/theme';
-import { twilight } from './pieces/twilight';
+import { twilight, twilightTruth } from './pieces/twilight';
 import type { Occasion } from './replies';
 import type { Piece } from './score';
 
 interface Choice {
   piece: Piece;
+  /** The same piece as it sounds in Reality View. Without it, Reality View only makes the music thin. */
+  truth?: Piece;
   /** Change the balance between the pieces here. */
   loudness: number;
   /** Always start with this section, instead of where we stopped last time. */
@@ -32,7 +34,7 @@ const PROGRAM: Readonly<Record<Exclude<Ambience, 'silence'>, Choice>> = {
   space: { piece: theme, loudness: 0.7 },
   // Every flight has its own beginning, and its own end.
   flight: { piece: flight, loudness: 0.62, from: 0 },
-  twilight: { piece: twilight, loudness: 0.7 },
+  twilight: { piece: twilight, truth: twilightTruth, loudness: 0.7 },
   ice: { piece: ice, loudness: 0.7 },
   lava: { piece: lava, loudness: 0.7 },
   storm: { piece: storm, loudness: 0.7 },
@@ -47,14 +49,14 @@ const PROGRAM: Readonly<Record<Exclude<Ambience, 'silence'>, Choice>> = {
 
 /** All pieces, in the order in which a player probably hears them. */
 export const PIECES: readonly Piece[] = [
-  theme, flight, twilight, ice, storm, deep, bare, lava, floes, ash, blue, approach,
+  theme, flight, twilight, twilightTruth, ice, storm, deep, bare, lava, floes, ash, blue, approach,
 ];
 
 /** Plays the music of one place and crossfades to the next. */
 export class MusicPlayer {
-  private playing: Concert | null = null;
+  private playing: Duet | null = null;
   private place: Ambience = 'silence';
-  private readonly leaving = new Set<Concert>();
+  private readonly leaving = new Set<Duet>();
   /** Where each piece stopped, so it can go on there. */
   private readonly bookmarks = new Map<Piece, number>();
   private mood = NO_MOOD;
@@ -80,12 +82,12 @@ export class MusicPlayer {
       this.playing = null;
     }
     if (!choice) return;
-    const { piece, loudness, from = this.bookmarks.get(piece) ?? 0 } = choice;
-    this.playing = new Concert(
+    const { piece, truth, loudness, from = this.bookmarks.get(piece) ?? 0 } = choice;
+    this.playing = new Duet(
       this.studio,
       this.orchestra,
       this.outlets,
-      piece,
+      { piece, truth },
       from,
       loudness,
       this.mood,
@@ -95,6 +97,15 @@ export class MusicPlayer {
 
   setLevel(level: number, fadeSeconds: number): void {
     this.playing?.setLevel(level, fadeSeconds);
+  }
+
+  /** True if this place has its own music for Reality View. */
+  get hasTruth(): boolean {
+    return this.playing?.hasTruth ?? false;
+  }
+
+  setTruth(isOn: boolean): void {
+    this.playing?.setTruth(isOn);
   }
 
   setMood(mood: Mood): void {

@@ -24,6 +24,8 @@ export interface Goal {
   loudness?: number;
   /** It does not come up big, because something else has the middle of the picture. */
   isSoft?: boolean;
+  /** How many steps are behind you. Only if this number grows, the last goal was reached. */
+  step?: number;
 }
 
 export const GO_BACK: Goal = { about: QUEST, text: 'Go back to the ship' };
@@ -64,9 +66,10 @@ export function mapGoal(
 
 /** What to do on a planet in calm mode, where there are no missions. */
 export function calmGoal(planet: Planet, travels: Travels): Goal {
-  if (isPlanetComplete(planet, travels.scans)) return GO_BACK;
+  if (isPlanetComplete(planet, travels.scans)) return { ...GO_BACK, step: 1 };
   const total = planet.targets.length;
-  return { about: QUEST, text: `Make ${total} discoveries here`, found: { count: countFound(planet, travels.scans), total } };
+  const found = { count: countFound(planet, travels.scans), total };
+  return { about: QUEST, text: `Make ${total} discoveries here`, found, step: 0 };
 }
 
 /** On the way there. */

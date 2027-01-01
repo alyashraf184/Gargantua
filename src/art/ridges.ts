@@ -27,6 +27,20 @@ export interface RidgeLook {
   seenFrom?: number;
 }
 
+/** One row of hills, for something that wants to stand on it. */
+export interface RidgeSpot {
+  /** Where its edge is, for an object that scrolls along with it. */
+  groundY(x: number): number;
+  scroll: { x: number; y: number };
+  depth: number;
+  width: number;
+}
+
+/** All rows of hills that were painted for a planet, from far to near. */
+const PAINTED = new WeakMap<ArtKit, RidgeSpot[]>();
+
+export const ridgesOf = (kit: ArtKit): readonly RidgeSpot[] => PAINTED.get(kit) ?? [];
+
 /** Where the surface of the water is on the screen while you stand next to it. */
 const SEA_LINE = 500;
 
@@ -66,6 +80,13 @@ export function addRidge(kit: ArtKit, look: RidgeLook, order: number): void {
     image.setScrollFactor(look.closeness, moveY);
     image.y += usualScroll * moveY;
   }
+  const spot: RidgeSpot = {
+    groundY: (x) => outline.groundY(x) + usualScroll * moveY,
+    scroll: { x: look.closeness, y: moveY },
+    depth,
+    width: area.width,
+  };
+  PAINTED.set(kit, [...ridgesOf(kit), spot]);
 }
 
 function makeOutline({ stone, line, height, hillWidth, steps, billows = 0 }: RidgeLook): Outline {

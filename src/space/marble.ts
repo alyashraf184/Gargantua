@@ -105,14 +105,34 @@ const LOOKS: Readonly<Record<Planet['terrain'], MarbleLook>> = {
   },
 };
 
+/** The color of the air around a planet, for things that should match it. From 0 to 255. */
+export function airColorOf(planet: Planet): Rgb {
+  const [r, g, b] = LOOKS[planet.terrain].air;
+  return [Math.round(r * 255), Math.round(g * 255), Math.round(b * 255)];
+}
+
 /** The square we draw on is this much bigger than the planet, to fit the glow. */
-const REACH = 1.6;
+export const MARBLE_REACH = 1.6;
 
 /** The same number for the same name, every time. */
 function seedFrom(name: string): number {
   let sum = 7;
   for (const letter of name) sum = (sum * 31 + letter.charCodeAt(0)) % 997;
   return sum / 13;
+}
+
+/** Everything the graphics card has to know about one planet. */
+export function marbleUniforms(planet: Planet): Record<string, number | number[]> {
+  const look = LOOKS[planet.terrain];
+  return {
+    uSeed: seedFrom(planet.id),
+    'uBand[0]': look.bands.flat(),
+    uSeam: [...look.seam],
+    uSeamGlow: look.seamGlow,
+    uAir: [...look.air],
+    uLayers: look.layers,
+    uEye: look.eye,
+  };
 }
 
 export class Marble {
@@ -127,26 +147,18 @@ export class Marble {
   private radius = 1;
 
   constructor(scene: Phaser.Scene, planet: Planet, place: Point, radius: number) {
-    const look = LOOKS[planet.terrain];
     this.shader = scene.add.shader(
       {
         name: 'Marble',
         fragmentSource: MARBLE_GLSL,
-        initialUniforms: {
-          uReach: REACH,
-          uSeed: seedFrom(planet.id),
-          'uBand[0]': look.bands.flat(),
-          uSeam: look.seam,
-          uSeamGlow: look.seamGlow,
-          uAir: look.air,
-          uLayers: look.layers,
-          uEye: look.eye,
-        },
+        initialUniforms: { uReach: MARBLE_REACH, ...marbleUniforms(planet) },
         setupUniforms: (set: (name: string, value: unknown) => void) => {
           this.turned += (scene.game.loop.delta / 1000) * this.spin;
+          // The camera may be closer than usual, and then there is room for more detail.
+          const dots = this.radius * scene.cameras.main.zoom;
           set('uTurn', this.turned);
-          set('uPixel', 1 / (this.radius * sharpnessOf(scene)));
-          set('uFine', ramp(this.radius, 30, 90));
+          set('uPixel', 1 / dots);
+          set('uFine', ramp(dots / sharpnessOf(scene), 30, 90));
           set('uSun', [this.sun.x, this.sun.y]);
           set('uFade', this.fade);
         },
@@ -159,7 +171,8 @@ export class Marble {
 
   setRadius(radius: number): this {
     this.radius = Math.max(radius, 0.5);
-    this.shader.setDisplaySize(this.radius * 2 * REACH, this.radius * 2 * REACH);
+    const size = this.radius * 2 * MARBLE_REACH;
+    this.shader.setDisplaySize(size, size);
     return this;
   }
 

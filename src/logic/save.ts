@@ -82,6 +82,8 @@ const emptyLists = (): Record<ListName, Set<string>> => ({
 export class SaveStore {
   /** What we found when the game started. */
   readonly loadStatus: LoadStatus;
+  /** Discoveries that nobody has looked at in the logbook yet. Only kept while the game is open. */
+  readonly unread = new Set<string>();
   private game = newName();
   private lists = emptyLists();
   private seenEnding = false;
@@ -150,6 +152,7 @@ export class SaveStore {
   }
 
   addScan(id: string): void {
+    if (!this.scans.has(id)) this.unread.add(id);
     this.remember('scans', id);
   }
 
@@ -212,6 +215,7 @@ export class SaveStore {
   private forget(): void {
     this.game = newName();
     this.lists = emptyLists();
+    this.unread.clear();
     this.seenEnding = false;
     this.openEnding = false;
   }

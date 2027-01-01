@@ -53,6 +53,7 @@ export function findProblems(data: GameData): string[] {
     if (!systemIds.has(planet.system)) say(`its star system "${planet.system}" does not exist.`);
     checkNumbers(planet, data.sources, say);
     checkTargets(planet, data.sources, say);
+    checkLightPaths(planet, data.sources, say);
     checkLayout(planet.layout, planet.targets, say);
   }
   return problems;
@@ -75,6 +76,16 @@ function checkNumbers(
   }
   for (const key of planet.noteSources) {
     if (!(key in sources)) say(`the notes use an unknown source ("${key}").`);
+  }
+}
+
+/** Golden paths say that they were measured. So every one of them has to say by whom. */
+function checkLightPaths({ layout }: Planet, sources: GameData['sources'], say: (problem: string) => void): void {
+  for (const { shape, name, sources: keys, x, width } of layout.lightPaths ?? []) {
+    if (keys.length === 0) say(`the golden path "${name}" needs a source.`);
+    for (const key of keys) if (!(key in sources)) say(`the golden path "${name}" uses an unknown source ("${key}").`);
+    const [from, to] = shape === 'orbit' ? [x - width / 2, x + width / 2] : [x, x + width];
+    if (from < 0 || to > layout.width) say(`the golden path "${name}" leaves the world.`);
   }
 }
 

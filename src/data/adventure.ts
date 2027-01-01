@@ -279,6 +279,11 @@ export interface Brief {
 }
 
 export interface Adventure {
+  /**
+   * Reality View costs no energy here, and both worlds help you: dream stones carry you in
+   * the one, and golden paths in the other. So you switch as often as you like.
+   */
+  isLookFree?: true;
   brief: Brief;
   /** This has to be built in the workshop before anybody can go there. */
   needs?: { upgrade: UpgradeId; why: string };

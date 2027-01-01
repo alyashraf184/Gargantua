@@ -19,6 +19,9 @@ export interface MenuOptions {
   onGone?: () => void;
 }
 
+/** A window that was closed fades away in this time. See window.css. */
+const LEAVING_MS = 210;
+
 /** The second half of a double click must not press something in a new window. */
 const IGNORE_CLICKS_MS = 300;
 
@@ -39,7 +42,7 @@ interface OpenMenu extends MenuOptions {
 }
 
 const FOCUSABLE =
-  'button:not([disabled]), a[href], input:not([disabled]), [tabindex="0"]:not(button)';
+  'button:not([disabled]), a[href], input:not([disabled]), summary, [tabindex="0"]:not(button)';
 
 /** These press the button that has the focus. */
 const PRESSING_KEYS = new Set(['Space', 'Enter', 'NumpadEnter']);
@@ -105,7 +108,7 @@ export class UiLayer {
       const index = this.menus.indexOf(menu);
       if (index === -1) return;
       this.menus.splice(index, 1);
-      element.remove();
+      this.takeAway(element);
       if (menu.previousFocus instanceof HTMLElement && menu.previousFocus.isConnected) {
         menu.previousFocus.focus({ preventScroll: true });
       }
@@ -130,6 +133,35 @@ export class UiLayer {
         return menus.includes(menu);
       },
     };
+  }
+
+  /** When the newest menu was opened, or undefined if there is none. */
+  get newestSince(): number | undefined {
+    return this.menus.at(-1)?.openedAt;
+  }
+
+  /** A window is closed at once, and only its picture needs a moment to go away. */
+  private takeAway(element: HTMLElement): void {
+    const isQuick = this.isAsleep || !element.classList.contains('screen--dim') || this.root.classList.contains('reduced-motion');
+    if (isQuick) return element.remove();
+    element.inert = true;
+    element.classList.add('is-leaving');
+    window.setTimeout(() => element.remove(), LEAVING_MS);
+  }
+
+  /** Scrolls the long part of the newest menu, if it has one. For controllers. */
+  scrollBy(pixels: number): void {
+    this.menus.at(-1)?.scrollArea?.scrollBy({ top: pixels });
+  }
+
+  /** From button to button, in the order of the page, as the Tab key does it. */
+  focusNext(step: 1 | -1): void {
+    const menu = this.menus.at(-1);
+    if (!menu || this.isAsleep) return;
+    const items = [...menu.element.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((it) => it.offsetParent !== null);
+    if (items.length === 0) return;
+    const now = items.findIndex((it) => it === document.activeElement);
+    items[(now + step + items.length) % items.length]?.focus();
   }
 
   /** Lay the HTML exactly over the game picture, whatever the window size. */

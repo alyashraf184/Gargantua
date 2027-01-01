@@ -2,6 +2,7 @@ import type { ScanTarget } from '../data/types';
 import type { Services } from '../services';
 import '../styles/discovery.css';
 import { el } from './dom';
+import { framedLook } from './lookPicture';
 import type { Obstacle } from './obstacles';
 import { tagBadge } from './tag';
 
@@ -23,6 +24,7 @@ export class DiscoveryBanner implements Obstacle {
 
   show(target: ScanTarget): void {
     this.element.replaceChildren(
+      framedLook(target.look, target.tag),
       tagBadge(target.tag),
       el('span', { className: 'discovery__title', text: target.title }),
       el('span', { className: 'discovery__more' }, el('kbd', { text: 'L' }), 'Read more'),

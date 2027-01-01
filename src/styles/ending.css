@@ -97,7 +97,7 @@
   inset: 0;
   padding-top: 352px;
   text-align: center;
-  cursor: pointer;
+  cursor: var(--press);
   user-select: none;
   pointer-events: auto;
   animation: words-in 1s ease both;
@@ -225,9 +225,4 @@
   color: #fbeedd;
 }
 
-.credits__thanks {
-  margin: 10px 0 14px;
-  font-family: var(--serif);
-  font-size: 1.3em;
-  font-style: italic;
-}
+

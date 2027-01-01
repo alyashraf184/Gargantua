@@ -155,7 +155,7 @@ export const trappist1b: Planet = {
     'The star flares up often, and that disturbs every look at its planets. A thin layer of air could still hide here, but a thick one is very unlikely.',
   ],
   artNotes: [
-    'Nobody has seen the ground here. The landscape and its singing stones are our invention.',
+    'Nobody has seen the ground here. The landscape, its singing stones and all of its animals are our invention.',
     'We drew the star larger than life. In the real sky it would look about 10 times as wide as our Sun does from Earth.',
     'Without air you would not hear anything at all. The few sounds that you hear come through your boots and your suit.',
   ],

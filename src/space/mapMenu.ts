@@ -6,13 +6,17 @@ import { countFound } from '../logic/progress';
 import type { PlanetSpot, SystemSpot } from '../logic/starMapLayout';
 import { lightsOn } from '../logic/goal';
 import { isStopDone, nextStop, progressText, type Travels } from '../logic/trip';
-import { button, el } from '../ui/dom';
+import { button, el, placeIn } from '../ui/dom';
 import { MiraLights } from '../ui/miraLights';
 import { progressRing } from '../ui/progressRing';
 import { shardIcon } from '../ui/shardIcon';
+import { picture, svg } from '../ui/svg';
 import { briefing, type PlanetAdventure } from './briefing';
+import { airColorOf } from './marble';
 import { planetCard, secretCard, signalCard } from './planetCard';
 
+/** A small star with four points, for a planet whose machine works again. */
+const STAR = 'M0-9Q1.4-1.4 9 0Q1.4 1.4 0 9Q-1.4 1.4-9 0Q-1.4-1.4 0-9Z';
 /** Half the width of the nine lights on the map. */
 const SIGNAL_SIZE = 40;
 
@@ -20,6 +24,12 @@ const SIGNAL_SIZE = 40;
 export interface MapActions {
   /** Called with undefined when the chosen place is not a planet. */
   onChoose(planet: Planet | undefined): void;
+  /** The mouse is above a planet, or above none any more. */
+  onPoint(planet: Planet | undefined): void;
+  /** The mouse is here now, in pixels of our own. */
+  onLook(place: Point): void;
+  /** Somebody clicked on the sky between the planets. */
+  onTouchSky(place: Point): void;
   onTravel(planet: Planet): void;
   /** Play a finished mission again. */
   onAgain(planet: Planet): void;
@@ -45,6 +55,7 @@ export class MapMenu {
     className: 'panel star-map__card',
     attributes: { 'aria-label': 'The place you picked', 'aria-live': 'polite' },
   });
+  private readonly logbook = button('Logbook', () => this.actions.onLogbook(this.chosen), 'button button--small star-map__logbook');
   private readonly workshop = button('', () => this.actions.onWorkshop(), 'button button--small star-map__workshop');
   private readonly suggested: Planet | undefined;
   private chosen: Planet | undefined;
@@ -54,7 +65,7 @@ export class MapMenu {
 
   constructor(
     systems: readonly SystemSpot[],
-    private readonly travels: Travels,
+    private readonly travels: Travels & { readonly unread: ReadonlySet<string> },
     private readonly actions: MapActions,
     /** Undefined in calm mode. */
     private readonly adventure: MapAdventure | undefined,
@@ -69,8 +80,9 @@ export class MapMenu {
     const isBusyThere = cameFrom !== undefined && !isStopDone(cameFrom, travels, isCalm);
     const startWith = (isBusyThere ? cameFrom : this.suggested) ?? cameFrom ?? PLANETS[0];
     const spots = systems.flatMap(({ planets }) => planets);
-    for (const spot of spots) {
+    for (const [index, spot] of spots.entries()) {
       const place = this.planetButton(spot);
+      place.style.setProperty('--turn', String(index));
       if (spot.planet === startWith) place.dataset['autofocus'] = '';
       this.places.append(place);
     }
@@ -83,31 +95,48 @@ export class MapMenu {
       el(
         'header',
         { className: 'star-map__top' },
+        el('h1', { className: 'hidden-text', text: 'Star map' }),
         el(
           'nav',
           { className: 'star-map__nav' },
           button('Title', () => actions.onBack(), 'button button--small'),
           button('Settings', () => actions.onSettings(), 'button button--small'),
         ),
+        // The middle belongs to the goal. See goalBar.ts.
         el(
           'div',
-          { className: 'star-map__middle' },
-          el('h1', { className: 'hidden-text', text: 'Star map' }),
+          {},
+          el('nav', { className: 'star-map__nav star-map__nav--right' }, this.logbook, adventure && this.workshop),
           el('p', { className: 'star-map__total', text: progressText(PLANETS, travels, isCalm) }),
-        ),
-        el(
-          'nav',
-          { className: 'star-map__nav star-map__nav--right' },
-          button('Logbook', () => actions.onLogbook(this.chosen), 'button button--small'),
-          adventure && this.workshop,
         ),
       ),
     );
+    const { element } = this;
+    element.addEventListener('pointermove', (event) => actions.onLook(placeIn(element, event)));
+    element.addEventListener('pointerdown', (event) => {
+      if (event.target === element || event.target === this.places) actions.onTouchSky(placeIn(element, event));
+    });
     this.refresh();
+  }
+
+  /** Move all names and rings along with the picture below them. */
+  follow({ x, y }: Point, closeness: number): void {
+    this.places.style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${closeness.toFixed(4)})`;
+  }
+
+  /** The ship takes off, so all words step aside. */
+  leave(): void {
+    this.element.classList.add('star-map--leaves');
+  }
+
+  /** Is the card small right now? Then there is room for a big planet next to it. */
+  get isCardSmall(): boolean {
+    return this.card.classList.contains('star-map__card--short');
   }
 
   /** Something was built, so the purse and the card may have changed. */
   refresh(): void {
+    this.logbook.classList.toggle('star-map__logbook--news', this.travels.unread.size > 0);
     if (this.adventure) {
       const { shards, canBuild } = this.adventure.purse();
       this.workshop.replaceChildren('Workshop', shardIcon(), String(shards));
@@ -136,6 +165,7 @@ export class MapMenu {
       this.card.querySelector<HTMLElement>('[data-more]')?.focus();
     };
     const about = this.adventure?.about(planet);
+    this.card.style.setProperty('--planet', airColorOf(planet).join(' '));
     this.card.classList.toggle('star-map__card--short', about !== undefined && !this.isOpen);
     const { scans } = this.travels;
     this.card.replaceChildren(
@@ -221,9 +251,12 @@ export class MapMenu {
       planet === this.suggested &&
         el('span', { className: 'spot__next', text: 'Next stop' }),
       progressRing(found, total),
+      isStopDone(planet, this.travels, this.adventure === undefined) && picture('-10 -10 20 20', 'spot__done', svg('path', { d: STAR })),
       el('span', { className: 'spot__name', text: planet.name }),
       el('span', { className: 'hidden-text', text: `. ${found} of ${total} scanned.` }),
     );
+    place.addEventListener('pointerenter', () => this.actions.onPoint(planet));
+    place.addEventListener('pointerleave', () => this.actions.onPoint(undefined));
     this.wire(place, () => {
       this.chosen = planet;
       this.actions.onChoose(planet);

@@ -90,7 +90,7 @@ describe('coming back to a mission later', () => {
 
   it('does not ask for a power cell that you already have', () => {
     const { run, wait } = start({ stepsDone: 1, items: [0, 1] });
-    expect(run.mission.goalFrom(planet.layout.shipX)).toBe(5850);
+    expect(run.mission.goalFrom(planet.layout.shipX)).toBe(5900);
     wait(1);
     expect(run.mission.collected.size).toBe(2);
   });

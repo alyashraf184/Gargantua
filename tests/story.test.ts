@@ -97,7 +97,7 @@ describe('the goal', () => {
     const scans = new Set<string>();
     expect(calmGoal(planet!, { scans, steps: new Set() }).found).toEqual({ count: 0, total: planet!.targets.length });
     for (const { id } of planet!.targets) scans.add(id);
-    expect(calmGoal(planet!, { scans, steps: new Set() })).toBe(GO_BACK);
+    expect(calmGoal(planet!, { scans, steps: new Set() })).toMatchObject(GO_BACK);
   });
 
   it('is there on the way, too', () => {

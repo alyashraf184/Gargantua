@@ -93,3 +93,18 @@ it.each([false, true])('has room for every goal, also next to all counters (larg
   );
   expect(tooClose).toEqual([]);
 });
+
+/** Every robot has a watcher. If it were blind, nobody would notice. */
+it('has a watcher that sees words on top of other words', async () => {
+  expect(game.crossedWords).toEqual([]);
+  await page.evaluate(() => {
+    for (const text of ['One of these', 'is in the way']) {
+      const words = document.createElement('p');
+      words.textContent = text;
+      words.style.cssText = 'position: absolute; top: 400px; left: 300px; white-space: nowrap';
+      document.querySelector('#ui')!.append(words);
+    }
+  });
+  await wait(2);
+  expect(game.crossedWords).toHaveLength(1);
+});

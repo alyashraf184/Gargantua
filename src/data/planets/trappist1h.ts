@@ -162,7 +162,7 @@ export const trappist1h: Planet = {
   ],
   notes: [],
   artNotes: [
-    'Nobody has seen the ground here. The landscape and its singing stones are our invention.',
+    'Nobody has seen the ground here. The landscape, its singing stones and all of its animals are our invention.',
     'We drew the star larger than life. In the real sky it would look about twice as wide as our Sun does from Earth.',
     'Next to the star, we made the other planets about twice as wide as they would look. Nobody has seen their surfaces, so their colors are ours.',
   ],

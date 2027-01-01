@@ -15,6 +15,8 @@ const NOTHING_YET: Practice = {
   rodeRisingAir: false,
   dived: false,
   leaped: false,
+  glided: false,
+  steppedIntoDream: false,
 };
 const KNOWS_ALL: Practice = {
   walked: true,
@@ -26,6 +28,8 @@ const KNOWS_ALL: Practice = {
   rodeRisingAir: true,
   dived: true,
   leaped: true,
+  glided: true,
+  steppedIntoDream: true,
 };
 
 function situation(changes: Partial<Situation> = {}): Situation {

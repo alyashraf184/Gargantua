@@ -12,6 +12,9 @@ export const SCENE_FADE = {
   /** How long the screen takes to go dark, and to come back, between scenes. */
   outSeconds: 0.35,
   inSeconds: 0.5,
+  /** The same for a circle that closes or opens around something. */
+  circleOutSeconds: 0.6,
+  circleInSeconds: 0.85,
 } as const;
 
 export const TRAVEL = {
@@ -248,9 +251,34 @@ export const SKY_SHOW = {
   stones: { after: 11, every: 2.4 },
 } as const;
 
+/** The golden paths of Reality View. They are for looking around, so nothing here is fast. */
+export const GLIDE = {
+  /** A little slower than walking. */
+  speed: 158,
+  /** How softly it starts and stops. */
+  power: 240,
+  /** This much slower uphill, and faster downhill. */
+  slope: 0.3,
+  /** Whoever falls past a path at this distance lands on it. */
+  catch: 16,
+  /** Somebody who switches to Reality View right next to a path does not have to be so exact. */
+  catchOnFlip: 54,
+  flipSeconds: 0.12,
+  /** So far from its end, a path can be stepped on from the ground. */
+  endReach: 34,
+  /** At the end, the feet step down by at most this much. */
+  endStep: 18,
+  /** Whoever keeps walking at an end that hangs in the air steps off after this time. */
+  leanSeconds: 0.45,
+  /** After a jump, the same path does not catch you again right away. */
+  letsGoFor: 0.35,
+} as const;
+
 export const REALITY = {
   /** How long the wave takes to turn the whole view to wireframe. */
-  revealSeconds: 1.3,
+  revealSeconds: 0.6,
+  /** Nobody can switch more often than this. So the picture never flickers. */
+  pauseSeconds: 0.36,
   /** With reduced motion there is no wave, only a slow fade. */
   fadeSeconds: 0.8,
   backgroundColor: 0x05060d,

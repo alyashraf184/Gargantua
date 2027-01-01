@@ -23,8 +23,15 @@
   will-change: transform;
 }
 
-.world-label--no-room {
+/* There is no room for it, or something more beautiful is going on. */
+.world-label--waits {
   opacity: 0;
+}
+
+/* Everybody has read it by now. */
+.world-label--read {
+  opacity: 0;
+  transition: opacity 0.7s ease;
 }
 
 .world-label .tag {

@@ -44,29 +44,6 @@
   stroke-width: 2.4;
 }
 
-.agate-divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.agate-divider::before,
-.agate-divider::after {
-  flex: 1;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, var(--line));
-  content: '';
-}
-
-.agate-divider::after {
-  background: linear-gradient(90deg, var(--line), transparent);
-}
-
-.agate-divider .agate-slice {
-  width: 18px;
-  height: 18px;
-}
-
 .pebbles {
   display: inline-flex;
   align-items: center;

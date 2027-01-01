@@ -1,5 +1,6 @@
 import type { ArtKit, Moment, WorldArt } from '../art/kit';
 import type { AdventureSound } from '../audio/gameAudio';
+import { VIEW } from '../config/tuning';
 import { BODY, METEORS } from '../config/adventureTuning';
 import type { Adventure, ChasePlan, CreatureKind, ItemLook, MachineLook, MissionStep } from '../data/adventure';
 import { PLANETS } from '../data/planets';
@@ -25,6 +26,7 @@ import { showMissionDone } from '../ui/missionDone';
 import { RadioBox, readingSeconds } from '../ui/radioBox';
 import type { Pointer } from '../ui/goalArrow';
 import type { SurfaceHud } from '../ui/surfaceHud';
+import { onScreen } from '../view';
 import type { WorldLabel } from '../ui/worldLabels';
 import type { MiraCall } from './miraCall';
 import { nameTags } from './nameTags';
@@ -123,6 +125,8 @@ export interface QuestNews {
   isWon: boolean;
   /** Something heavy hit the ground nearby, from 0 to 1. */
   shaking: number;
+  /** A pulse was sent in this very moment. */
+  hasPulsed: boolean;
   isEnergyEmpty: boolean;
   /** No hearts left, and why. */
   down: Harm | undefined;
@@ -137,6 +141,8 @@ export class Quest {
   private readonly art: QuestArt;
   private readonly app: Services;
   private readonly radioBox: RadioBox;
+  /** The latest picture, to find out where something is on the screen. */
+  private view: Moment | undefined;
   /** The next message, and the seconds until it is sent. */
   private radio: { text: string; in: number; isUrgent?: boolean } | undefined;
   /** The last thing the ship said, for the pause menu. */
@@ -211,7 +217,7 @@ export class Quest {
 
   /** Call after every step of the explorer, to react to what happened. */
   react(seconds: number, walker: Walker): QuestNews {
-    const news: QuestNews = { isHurt: false, isBouncing: false, sky: undefined, isWon: false, shaking: 0, isEnergyEmpty: false, down: undefined };
+    const news: QuestNews = { isHurt: false, isBouncing: false, sky: undefined, isWon: false, shaking: 0, hasPulsed: false, isEnergyEmpty: false, down: undefined };
     this.shardRow.step(seconds);
     if (!this.run.mission.isDone) this.playedFor += seconds;
     this.facing = walker.facing;
@@ -245,6 +251,7 @@ export class Quest {
    * @param isPaused true while a window is open
    */
   draw(moment: Moment, isPaused: boolean): void {
+    this.view = moment;
     this.art.update(moment);
     this.hearJetpack(this.run.isJetting && !isPaused);
     this.hearChase(moment.explorer.x, isPaused);
@@ -259,8 +266,9 @@ export class Quest {
     const { title } = mission.mission;
     if (this.isCelebrating) return { about: title, text: 'Done!', isSoft: true };
     if (mission.isListening || this.mira.isOn) return LISTEN;
-    if (!step) return GO_BACK;
-    return { about: title, text: step.text, found: this.found, left: left ?? meltsIn, loudness: mission.loudnessAt(x, y) };
+    if (!step) return { ...GO_BACK, step: mission.done };
+    const loudness = mission.loudnessAt(x, y);
+    return { about: title, text: step.text, found: this.found, left: left ?? meltsIn, loudness, step: mission.done };
   }
 
   /** True while Mira talks, or the big words at the end of a mission are on the screen. Nobody flies away then. */
@@ -338,6 +346,7 @@ export class Quest {
         this.hud.hit();
         break;
       case 'pulse':
+        news.hasPulsed = true;
         audio.play('pulse');
         if (event.stunned > 0) audio.play('stun');
         this.art.pulse.send(walker.x, walker.y - BODY.height / 2);
@@ -465,7 +474,10 @@ export class Quest {
     const { run, adventure } = this;
     this.app.audio.play('shard', { strength: this.shardRow.next() });
     this.art.shards.take(index);
-    this.hud.setShards(run.taken.size, adventure.shards.length);
+    const { x, y } = adventure.shards[index];
+    const height = y ?? this.kit.terrain.groundY(x);
+    const from = this.view ? onScreen(this.view, x, height - 26) : { x: VIEW.width / 2, y: VIEW.height / 2 };
+    this.hud.catchShard(from, run.taken.size, adventure.shards.length);
   }
 
   private hearCreature(what: CreatureNews, creature: Creature, x: number): void {

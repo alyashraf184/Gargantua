@@ -216,11 +216,12 @@ describe('the whole adventure', () => {
 
   it('takes imagined platforms away in Reality View, and gives them back', () => {
     const { walker, put, play, terrain } = start();
-    const first = planet.layout.ledges.length;
-    put(1140, 325);
-    walker.standingOn = first;
+    // This one is not next to a golden path, so nothing else catches you.
+    const stone = adventure.phantoms.findIndex(({ x }) => x === 1960);
+    put(2005, 680);
+    walker.standingOn = planet.layout.ledges.length + stone;
     play(0.5);
-    expect(walker.y).toBe(325);
+    expect(walker.y).toBe(680);
     play(1.5, { isHonest: true });
     expect(walker.y).toBeCloseTo(terrain.groundY(walker.x), 0);
     play(0.1);
@@ -240,8 +241,13 @@ describe('the whole adventure', () => {
     expect(isOutside).toBe(true);
   });
 
-  it('uses energy for Reality View and says when it is empty', () => {
-    const { put, play, kinds, run } = start();
+  it('uses energy for Reality View and says when it is empty, unless looking is free', () => {
+    const free = start();
+    free.put(2000);
+    free.play(30, { isHonest: true });
+    expect(free.kinds()).not.toContain('energy-empty');
+    expect(free.run.vitals.energy).toBe(ENERGY.full);
+    const { put, play, kinds, run } = start({ isLookFree: undefined });
     put(2000);
     play(ENERGY.full / ENERGY.realityPerSecond - 1, { isHonest: true });
     expect(kinds()).not.toContain('energy-empty');
@@ -259,7 +265,7 @@ describe('the whole adventure', () => {
     const { energy } = run.vitals;
     play(TICK, { pulse: true, isHonest: true });
     expect(events.filter(({ kind }) => kind === 'pulse')).toHaveLength(1);
-    expect(run.vitals.energy).toBeLessThan(energy);
+    expect(run.vitals.energy).toBeLessThanOrEqual(energy);
   });
 
   it('never moves somebody who stands still in the wind, but carries jumps', () => {

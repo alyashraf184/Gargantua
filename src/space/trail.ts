@@ -4,6 +4,7 @@ import { ramp } from '../logic/ease';
 import type { Point } from '../logic/lens';
 import type { SystemSpot } from '../logic/starMapLayout';
 import { createGlow } from '../art/glow';
+import { MAP_DEPTHS } from './systemView';
 
 const GOLD = 0xffd08a;
 /** How far a way bends to the side, compared with its length. */
@@ -25,6 +26,7 @@ export class Trail {
   private readonly light: Phaser.GameObjects.Image;
   private readonly stops: readonly Point[];
   private age = 0;
+  private wasDrawn = false;
 
   /**
    * @param spot where her last signal comes from
@@ -42,15 +44,20 @@ export class Trail {
     const planets = systems.flatMap((system) => system.planets);
     const placeOf = (id: string): Point => planets.find(({ planet }) => planet.id === id) ?? spot;
     this.stops = [...MESSAGES.map(({ planetId }) => placeOf(planetId)), spot];
-    this.lines = scene.add.graphics();
-    this.light = scene.add.existing(createGlow(scene, GOLD)).setDisplaySize(54, 54).setVisible(false);
+    this.lines = scene.add.graphics().setDepth(MAP_DEPTHS.trail);
+    this.light = scene.add
+      .existing(createGlow(scene, GOLD))
+      .setDisplaySize(54, 54)
+      .setVisible(false)
+      .setDepth(MAP_DEPTHS.front);
     this.draw(isNew ? 0 : 1);
   }
 
   update(seconds: number): void {
     this.age += seconds;
-    if (!this.isNew) return;
-    const share = this.isStill() ? 1 : ramp(this.age, FLIES.after, FLIES.after + FLIES.seconds);
+    if (this.isStill() && this.wasDrawn) return;
+    this.wasDrawn = true;
+    const share = this.isStill() || !this.isNew ? 1 : ramp(this.age, FLIES.after, FLIES.after + FLIES.seconds);
     const isFlying = share > 0 && share < 1;
     this.light.setVisible(isFlying);
     if (isFlying) {
@@ -86,7 +93,9 @@ export class Trail {
     for (let i = 1; i < count; i++) {
       if (i / count > share) return;
       const { x, y } = this.on(way, i / count);
-      this.lines.fillStyle(GOLD, 0.9).fillCircle(x, y, 1.9);
+      // A wave of light runs along the dots, so you see which way to go.
+      const wave = this.isStill() ? 0.5 : 0.5 + 0.5 * Math.cos(this.age * 3.4 - i * 0.72);
+      this.lines.fillStyle(GOLD, 0.5 + 0.5 * wave).fillCircle(x, y, 1.5 + 0.9 * wave);
     }
   }
 

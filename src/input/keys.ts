@@ -10,6 +10,7 @@ export type Action =
   | 'reality'
   | 'pulse'
   | 'skip'
+  | 'photo'
   | 'pause';
 
 /**
@@ -34,6 +35,9 @@ const BINDINGS: Readonly<Record<string, readonly Action[]>> = {
   Enter: ['skip'],
   NumpadEnter: ['skip'],
   Escape: ['pause'],
+  KeyP: ['photo'],
+  // The stick of a controller. Up flies up, but it never jumps by accident. See logic/pad.ts.
+  PadUp: ['thrust'],
 };
 
 /** What you hold down for as long as you want it. */

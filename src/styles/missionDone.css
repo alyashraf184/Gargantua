@@ -42,11 +42,16 @@
   font-style: italic;
 }
 
+/* Big words, small medals and a number: each of them needs some air. */
+.mission-done .medals {
+  margin-top: 0.65em;
+}
+
 .mission-done__reward {
   display: flex;
   align-items: center;
   gap: 0.35em;
-  margin-top: 0.3em;
+  margin-top: 0.4em;
   font-size: 1.7em;
   font-weight: 700;
   font-variant-numeric: tabular-nums;

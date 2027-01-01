@@ -9,22 +9,84 @@
   width: 800px;
 }
 
-/* A small label above the end of the name. It takes no room, so nothing else moves. */
-.title__beta {
+/* The same letters as pure light. Only what is close to the mouse can be seen, and from time to time
+   a gleam runs through all of them. */
+@property --gleam {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: -30%;
+}
+
+.title__shine {
+  --gleam: -30%;
   position: absolute;
-  right: 4px;
-  bottom: calc(100% + 8px);
-  padding: 0.25em 0.9em;
-  border: 1px solid var(--accent);
-  border-radius: 999px;
-  background: var(--night);
-  color: var(--accent);
-  font-family: var(--sans);
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  inset: 0;
+  width: 100%;
+  filter: drop-shadow(0 0 7px rgba(255, 190, 130, 0.95)) drop-shadow(0 0 22px rgba(255, 140, 84, 0.75));
+  mask-image:
+    radial-gradient(circle 170px at var(--mx, -400px) var(--my, -400px), #000 10%, rgba(0, 0, 0, 0.35) 55%, transparent),
+    linear-gradient(104deg, transparent calc(var(--gleam) - 11%), #000 var(--gleam), transparent calc(var(--gleam) + 11%));
+  animation: title-gleam 11s ease-in-out 2.6s infinite;
+}
+
+.title__shine [class*='--shadow'],
+.title__shine [class*='--outer'],
+.title__shine [class*='--gap'] {
+  display: none;
+}
+
+.title__shine .lettering__band--inner {
+  stroke: rgba(255, 205, 150, 0.7);
+}
+
+.title__shine .lettering__band--core {
+  stroke: #fffaf0;
+  stroke-width: 5;
+}
+
+@keyframes title-gleam {
+  0% {
+    --gleam: -30%;
+  }
+  22%,
+  100% {
+    --gleam: 130%;
+  }
+}
+
+/* The first picture comes step by step: the name writes itself, and then the rest rises. */
+.title__note,
+.title__menu > .button,
+.title__keys,
+.title__version,
+.title__credits {
+  animation: rise 0.7s var(--glide) 0.9s backwards;
+}
+
+.title__menu > .button:nth-child(1) { animation-delay: 1.05s; }
+.title__menu > .button:nth-child(2) { animation-delay: 1.15s; }
+.title__menu > .button:nth-child(3) { animation-delay: 1.25s; }
+.title__menu > .button:nth-child(4) { animation-delay: 1.35s; }
+
+.title__keys,
+.title__version,
+.title__credits {
+  animation-delay: 1.6s;
+}
+
+/* Everything steps aside, because the ship takes off, or because nobody has touched anything for a while. */
+.title > * {
+  transition: opacity 1.4s ease, transform 1.4s ease;
+}
+
+.title--idle > :not(.title__name, .title__lights) {
+  opacity: 0;
+}
+
+.title--leaves > * {
+  opacity: 0;
+  transform: translateY(-34px);
+  transition: opacity 0.4s ease, transform 0.6s ease-in;
 }
 
 .title__note {
@@ -72,6 +134,12 @@
   background: rgba(7, 6, 13, 0.72);
   color: var(--ink-soft);
   font-size: 0.86em;
+}
+
+.title__credits {
+  position: absolute;
+  bottom: 14px;
+  left: 20px;
 }
 
 .title__version {

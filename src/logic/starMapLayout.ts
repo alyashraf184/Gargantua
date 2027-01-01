@@ -1,6 +1,7 @@
 import { STAR_MAP } from '../config/tuning';
 import type { Planet, StarSystem } from '../data/types';
 import type { Point } from './lens';
+import { yearAt } from './orbits';
 
 /**
  * Works out where everything on the star map goes, from the data alone. A new
@@ -16,6 +17,8 @@ export interface MapSpot extends Point {
   orbit: number;
   /** Where on the orbit it sits, in radians. 0 is right, and it goes clockwise. */
   angle: number;
+  /** How long it needs for one turn around its star. */
+  yearDays: number;
 }
 
 /** A planet the player can fly to. */
@@ -124,7 +127,14 @@ export function layoutSystem(system: StarSystem, allPlanets: readonly Planet[]):
   const spread = (ring: readonly Planet[], firstAngle: number): PlanetSpot[] =>
     ring.map((planet, index): PlanetSpot => {
       const angle = firstAngle + (index / ring.length) * FULL_TURN;
-      return { planet, name: planet.name, size: planetSizeOf(planet), angle, ...onOrbit(planet.orbitAu.value, angle) };
+      return {
+        planet,
+        name: planet.name,
+        size: planetSizeOf(planet),
+        angle,
+        yearDays: planet.yearDays.value,
+        ...onOrbit(planet.orbitAu.value, angle),
+      };
     });
 
   // If a name would cover something, turn all of them, or change places, until there is room.
@@ -140,13 +150,15 @@ export function layoutSystem(system: StarSystem, allPlanets: readonly Planet[]):
   }
 
   const taken = new Set(planets.map(({ name }) => name));
+  // For the neighbors, one measured year around the same star is enough to know all others.
+  const known = visitable[0] && { orbitAu: visitable[0].orbitAu.value, yearDays: visitable[0].yearDays.value };
   const dots = system.planets
     .map((sibling) => ({ ...sibling, name: `${system.name} ${sibling.name}` }))
     .filter(({ name }) => !taken.has(name))
     .map(({ name, orbitAu, radiusEarths }, index): MapSpot => {
       const angle = firstAngle + (index + 1) * GOLDEN_ANGLE;
       const size = STAR_MAP.dotBaseSize + STAR_MAP.dotSizePerEarth * radiusEarths;
-      return { name, size, angle, ...onOrbit(orbitAu, angle) };
+      return { name, size, angle, yearDays: known ? yearAt(orbitAu, known) : Infinity, ...onOrbit(orbitAu, angle) };
     });
 
   const { x, y } = system.map;

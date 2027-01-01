@@ -20,7 +20,7 @@ function fakeRandom(seed: number): () => number {
   };
 }
 
-const NAMES = ['theme', 'flight', 'twilight', 'ice', 'storm', 'deep', 'bare', 'lava', 'floes', 'ash', 'blue', 'approach'];
+const NAMES = ['theme', 'flight', 'twilight', 'twilight truth', 'ice', 'storm', 'deep', 'bare', 'lava', 'floes', 'ash', 'blue', 'approach'];
 
 /** Every part of every section of every piece. */
 const allParts: { name: string; piece: Piece; section: Section; part: Part }[] = PIECES.flatMap(
@@ -112,11 +112,34 @@ describe('the pieces', () => {
 
   it('gives every planet something new for every single discovery', () => {
     const onPlanets = PIECES.filter((_, i) => !['theme', 'flight', 'approach'].includes(NAMES[i]));
-    expect(onPlanets).toHaveLength(PLANETS.length);
+    expect(onPlanets).toHaveLength(PLANETS.length + SECOND_VERSIONS.length);
     for (const { sections } of onPlanets) {
       const steps = new Set(sections.flatMap(({ parts }) => parts.map(({ from }) => from ?? 0)));
       expect([...steps].sort()).toEqual([0, 0.2, 0.4, 0.6, 0.8, 1]);
     }
+  });
+});
+
+/** What you hear in Reality View, on planets that have their own music for it. */
+const SECOND_VERSIONS = NAMES.flatMap((name, i) => {
+  const first = NAMES.indexOf(name.replace(' truth', ''));
+  return name.endsWith(' truth') ? [{ name, truth: PIECES[i], dream: PIECES[first] }] : [];
+});
+
+describe.each(SECOND_VERSIONS)('the music of Reality View: $name', ({ truth, dream }) => {
+  it('has the same chords and the same clock, so both can play at the same time', () => {
+    expect(truth.sections.map(({ harmony }) => harmony)).toEqual(dream.sections.map(({ harmony }) => harmony));
+    expect(truth).toMatchObject({ beatSeconds: dream.beatSeconds, beatsPerBar: dream.beatsPerBar, repeatFrom: dream.repeatFrom });
+    truth.sections.forEach((section, i) => {
+      const [one, other] = [clockOf(section, truth), clockOf(dream.sections[i], dream)];
+      for (let beat = 0; beat <= beatsOf(section, truth); beat++) expect(one(beat)).toBe(other(beat));
+    });
+  });
+
+  it('sounds different: other instruments play the tune', () => {
+    const singers = ({ sections }: Piece): Set<string> =>
+      new Set(sections.flatMap(({ parts }) => parts.flatMap((it) => (it.play === 'tune' && !it.from ? [it.on] : []))));
+    expect([...singers(truth)].filter((it) => singers(dream).has(it))).toEqual([]);
   });
 });
 
@@ -166,7 +189,7 @@ describe('answers to the player', () => {
   });
 
   it('needs no note that was not prepared', () => {
-    expect(answering).toHaveLength(PLANETS.length + 1);
+    expect(answering).toHaveLength(PLANETS.length + SECOND_VERSIONS.length + 1);
     for (const piece of answering) {
       const prepared = new Set(replyKeysOf(piece).map(({ on, key }) => `${on} ${key}`));
       for (const { harmony } of piece.sections) {

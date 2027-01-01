@@ -66,3 +66,7 @@ describe.each(['trappist-1e', '55-cancri-e'].map(planetById))('$name in calm mod
     await expectNoSpoiler(page);
   });
 });
+
+it('never shows words on top of other words', () => {
+  expect(game.crossedWords).toEqual([]);
+});

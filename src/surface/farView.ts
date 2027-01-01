@@ -40,7 +40,7 @@ export class FarView {
   }
 
   private readonly stepBack = (): void => {
-    const { back, scrollX, scrollY, zoom } = this.rig;
+    const { wide: back, scrollX, scrollY, zoom } = this.rig;
     if (back <= 0) return;
     const camera = this.scene.cameras.main;
     const middle = { x: VIEW.width / 2, y: VIEW.height / 2 };

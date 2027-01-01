@@ -44,9 +44,9 @@ const press = (key: Key): Promise<void> => page.keyboard.press(key);
 
 it('opens with a fresh title screen', async () => {
   await waitForScene(page, 'Title');
-  expect(await page.title()).toBe('Gargantua (Beta)');
+  expect(await page.title()).toBe('Gargantua');
   const buttons = await page.locator('.title button').allInnerTexts();
-  expect(buttons).toEqual(['New Game', 'Settings']);
+  expect(buttons).toEqual(['New Game', 'Settings', 'Credits']);
   expect(await allText(page)).not.toMatch(/black hole/i);
   await press('Enter');
   await waitForScene(page, 'Opening');
@@ -181,6 +181,10 @@ describe('the ending', () => {
   });
 });
 
+it('never shows words on top of other words', () => {
+  expect(game.crossedWords).toEqual([]);
+});
+
 /* ---------- the parts of the story ---------- */
 
 /** At any moment, the screen says what to do. */
@@ -218,7 +222,8 @@ async function buildWhatItNeeds({ id, name }: Planet): Promise<void> {
   await click(map.getByRole('button', { name: 'Workshop' }));
   const upgrade = upgradeById(needs.upgrade);
   await click(page.getByRole('button', { name: `Build ${upgrade.name} for ${upgrade.cost} shards` }));
-  expect(await textOf(page, '.workshop__words')).toContain('built and tested');
+  // First the shards fly over to it, and only then it is built.
+  await page.locator('.workshop__words', { hasText: 'built and tested' }).waitFor({ timeout: 6000 });
   await click(page.getByRole('button', { name: 'Done' }));
   await map.getByRole('button', { name: `Travel to ${name}` }).waitFor();
   note(`built: ${upgrade.name}`);

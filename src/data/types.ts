@@ -116,6 +116,27 @@ export interface Thought {
   text: string;
 }
 
+/**
+ * A curve that somebody has really measured. In Reality View it is a golden path, and it
+ * carries you. The shapes are in logic/lightCurves.ts.
+ */
+export interface LightPath {
+  /** The orbit of this planet, the dip in the light when it passes its star, or a flare. */
+  shape: 'orbit' | 'transit' | 'flare';
+  /** What its name tag says in Reality View. */
+  name: string;
+  /** Keys from the SOURCES list. */
+  sources: readonly string[];
+  /** The middle of an orbit, or the left end of a curve and the height of its quiet part. */
+  x: number;
+  y: number;
+  width: number;
+  /** How far a flare goes up, or a dip goes down. An orbit is as high as it is wide. */
+  height: number;
+  /** Set if nobody can get there without the dream stones of an adventure. */
+  needsDream?: true;
+}
+
 export interface Layout {
   /** World size. The screen shows 1280 x 720 of it at a time. */
   width: number;
@@ -136,6 +157,7 @@ export interface Layout {
   sky?: Sky;
   blocks?: readonly Block[];
   stones: readonly SingingStone[];
+  lightPaths?: readonly LightPath[];
 }
 
 /** The pictures the game knows how to draw for a scan target. */

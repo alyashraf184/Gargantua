@@ -19,20 +19,26 @@ function scarfPicture({ color, tip }: Scarf): SVGSVGElement {
  *
  * @param left shards in the purse
  * @param onChange called with what the ship says about it, and whether a scarf was bought
+ * @param onTry called with the scarf that somebody only looks at, or with the worn one again
  */
-export function scarfRow({ save, settings, audio }: Services, left: number, onChange: (words: string) => void): HTMLElement {
+export function scarfRow(
+  { save, settings, audio }: Services,
+  left: number,
+  onChange: (words: string, isNew: boolean) => void,
+  onTry: (scarf: Scarf) => void,
+): HTMLElement {
   const worn = scarfOf(settings.values.scarf, save.upgrades);
   const choose = (scarf: Scarf): void => {
     const isOwned = scarf.cost === 0 || save.upgrades.has(scarf.id);
     if (!isOwned && scarf.cost > left) {
       audio.play('too-tired');
-      onChange(`You need ${scarf.cost - left} more for this scarf. It is only for looks, so take your time.`);
+      onChange(`You need ${scarf.cost - left} more for this scarf. It is only for looks, so take your time.`, false);
       return;
     }
     if (!isOwned) save.buildUpgrade(scarf.id);
     settings.change({ scarf: scarf.id });
-    audio.play(isOwned ? 'click' : 'mission-step');
-    onChange(isOwned ? 'Suits you!' : `Freshly knitted: ${scarf.name}. It suits you!`);
+    audio.play(isOwned ? 'click' : 'built');
+    onChange(isOwned ? 'Suits you!' : `Freshly knitted: ${scarf.name}. It suits you!`, !isOwned);
   };
 
   return el(
@@ -46,6 +52,8 @@ export function scarfRow({ save, settings, audio }: Services, left: number, onCh
       it.append(scarfPicture(scarf), scarf.name);
       if (!isOwned) it.append(shardIcon(), String(scarf.cost));
       if (isWorn) it.append(' ✓');
+      for (const sign of ['pointerenter', 'focus']) it.addEventListener(sign, () => onTry(scarf));
+      for (const sign of ['pointerleave', 'blur']) it.addEventListener(sign, () => onTry(worn));
       it.dataset['scarf'] = scarf.id;
       it.setAttribute('aria-pressed', String(isWorn));
       if (!isOwned && scarf.cost > left) it.setAttribute('aria-disabled', 'true');

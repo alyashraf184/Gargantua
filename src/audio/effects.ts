@@ -7,6 +7,15 @@ import { glide, Voice, type Outlets, type Placement } from './voice';
 /** How loud each sound is. Change the balance between sounds here. */
 const LOUDNESS: Readonly<Record<Sound, number>> = {
   click: 1.1,
+  hover: 0.64,
+  toggle: 0.4,
+  page: 0.7,
+  shutter: 0.55,
+  rustle: 0.38,
+  flutter: 0.42,
+  squeak: 0.3,
+  hop: 0.95,
+  built: 0.42,
   open: 0.26,
   close: 0.26,
   step: 0.8,
@@ -22,6 +31,7 @@ const LOUDNESS: Readonly<Record<Sound, number>> = {
   touchdown: 0.48,
   bump: 0.49,
   'star-map-secret': 0.13,
+  orbit: 0.36,
   'name-appears': 0.33,
   'miras-song': 0.5,
   'mira-speaks': 1,

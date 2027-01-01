@@ -76,9 +76,10 @@ export const suitWith = ({ color, tip }: Scarf): AstronautColors => ({ ...PAINTE
 
 /** The explorer is invented too, so Reality View shows only lines. */
 export const WIRE_SUIT: AstronautColors = {
-  outline: HONEST.edge,
-  outlineWidth: 1.3,
-  suit: HONEST.background,
+  // A bit brighter than everything else, because this is the one thing you always have to find.
+  outline: '#f1ecff',
+  outlineWidth: 1.7,
+  suit: '#1d1a38',
   suitShade: HONEST.background,
   trim: HONEST.background,
   pack: HONEST.background,

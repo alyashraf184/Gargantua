@@ -22,6 +22,10 @@
   --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
   --sans: 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
 
+  /* How things move: quick at first, and with a tiny swing at the end. */
+  --glide: cubic-bezier(0.2, 0.9, 0.25, 1);
+  --swing: cubic-bezier(0.25, 1.5, 0.45, 1);
+
   /* The "larger text" setting changes this one number. */
   --text-scale: 1;
 }
@@ -71,6 +75,59 @@ body {
 
 #ui.larger-text {
   --text-scale: 1.25;
+}
+
+/* A small star with its orbits, until the game itself is loaded. It is part of index.html. */
+.loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--night);
+  /* Whoever has a quick connection should not see it flicker. */
+  animation: fade 0.5s 0.35s ease backwards;
+}
+
+.loading svg {
+  width: 120px;
+  height: 120px;
+}
+
+.loading__ring {
+  fill: none;
+  stroke: #ffb27a;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-dasharray: 0.16 0.84;
+  opacity: 0.75;
+  animation: loading-orbit 2.6s linear infinite;
+}
+
+.loading__ring:nth-child(2) { animation-duration: 1.8s; }
+.loading__ring:nth-child(3) { animation-duration: 1.2s; }
+
+.loading__star {
+  fill: #e8734a;
+  animation: loading-star 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes loading-orbit {
+  to {
+    stroke-dashoffset: -1;
+  }
+}
+
+@keyframes loading-star {
+  to {
+    fill: #ffb27a;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading__ring,
+  .loading__star {
+    animation: none;
+  }
 }
 
 /* The two soft movements every window and card can use. */
@@ -167,40 +224,71 @@ ul {
 }
 
 .menu {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
 .button {
+  position: relative;
+  /* Keeps the light and the ripples behind the words, and inside of the edge. */
+  isolation: isolate;
+  overflow: hidden;
   min-width: 220px;
   padding: 10px 24px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: var(--panel);
+  background: linear-gradient(rgba(43, 33, 60, 0.94), rgba(15, 12, 28, 0.94));
+  box-shadow: inset 0 1px 0 rgba(255, 244, 230, 0.13), 0 5px 16px rgba(0, 0, 0, 0.3);
   color: var(--ink);
   font: inherit;
   font-weight: 600;
   text-align: center;
   text-decoration: none;
-  cursor: pointer;
+  cursor: var(--press);
+  transition: transform 0.24s var(--swing), border-color 0.2s ease, box-shadow 0.28s ease;
 }
 
 .button:hover,
-.button:focus-visible {
+.button:focus-visible,
+.menu .button:focus {
   border-color: var(--accent);
-  background: #2a1c26;
+  box-shadow: inset 0 1px 0 rgba(255, 244, 230, 0.2), 0 9px 26px rgba(255, 140, 84, 0.24);
+  transform: translateY(-2px);
+}
+
+.button:active {
+  transform: scale(0.965);
+  transition-duration: 0.06s;
 }
 
 .button--main {
-  border-color: var(--accent);
-  background: var(--accent);
+  border-color: #ffd2a6;
+  background: linear-gradient(#ffd3a8, #ffb27a 52%, #f59f69);
   color: #20101a;
 }
 
-.button--main:hover,
-.button--main:focus-visible {
-  background: #ffc79e;
+/* A gleam runs over the most important button from time to time. */
+.button--main::after {
+  position: absolute;
+  z-index: -1;
+  inset: -40% auto -40% -30%;
+  width: 22%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.62), transparent);
+  content: '';
+  transform: rotate(18deg);
+  animation: gleam 6.5s ease-in-out 1.4s infinite;
+}
+
+@keyframes gleam {
+  0%,
+  72% {
+    left: -30%;
+  }
+  100% {
+    left: 125%;
+  }
 }
 
 .button--small {
@@ -213,8 +301,9 @@ ul {
 .button[aria-disabled='true'] {
   border-color: var(--line-soft);
   background: transparent;
+  box-shadow: none;
   color: var(--ink-soft);
-  cursor: default;
+  cursor: var(--point);
 }
 
 .shard-icon {
@@ -236,10 +325,11 @@ kbd {
   display: inline-block;
   min-width: 1.7em;
   padding: 0 0.45em;
-  border: 1px solid var(--line);
-  border-bottom-width: 3px;
-  border-radius: 6px;
-  background: rgba(248, 241, 231, 0.12);
+  border: 1px solid rgba(248, 241, 231, 0.3);
+  border-radius: 7px;
+  background: linear-gradient(#5a5070, #393049);
+  /* The lower edge of a real key. */
+  box-shadow: 0 3px 0 #1c1529, 0 4px 5px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.2);
   color: var(--ink);
   font: inherit;
   font-weight: 700;

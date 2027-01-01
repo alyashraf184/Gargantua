@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { ENERGY, WIND } from '../config/adventureTuning';
-import { ARRIVAL, CAMERA, COMFORT, DISCOVERY, LAST_MOMENT_SECONDS, MOVE, SHIP, SWIM, VIEW } from '../config/tuning';
+import { WIND } from '../config/adventureTuning';
+import { ARRIVAL, CAMERA, COMFORT, DISCOVERY, GLIDE, LAST_MOMENT_SECONDS, MOVE, REALITY, SHIP, SWIM, VIEW } from '../config/tuning';
 import { adventureOf } from '../data/adventures';
 import { PLANETS, planetById } from '../data/planets';
 import { scarfOf } from '../data/scarves';
@@ -10,6 +10,7 @@ import { suitWith } from '../art/astronaut';
 import type { ArtKit, Moment, WorldArt } from '../art/kit';
 import { Pictures } from '../art/pictures';
 import { CREATE_WORLD } from '../art/worlds';
+import { LightPathArt } from '../art/lightPathArt';
 import { buildTerrain } from '../logic/adventure/adventureRun';
 import type { Harm } from '../logic/adventure/events';
 import { enduranceIn } from '../logic/adventure/gear';
@@ -29,7 +30,7 @@ import { miraPages } from '../space/miraPage';
 import { CameraRig } from '../surface/cameraRig';
 import { Explorer } from '../surface/explorer';
 import { ExplorerView, type FigureNews } from '../surface/explorerView';
-import { honestLabels } from '../surface/honestLabels';
+import { honestLabels, hushFor } from '../surface/honestLabels';
 import { InnerLife } from '../surface/innerLife';
 import { MiraCall } from '../surface/miraCall';
 import { NOWHERE, pointTo } from '../surface/pointing';
@@ -39,7 +40,11 @@ import { Scanning } from '../surface/scanning';
 import { Singers } from '../surface/singers';
 import { SkyWatch, type Below } from '../surface/skyWatch';
 import { Stage } from '../surface/stage';
+import { FarView } from '../surface/farView';
+import { PhotoMode } from '../surface/photoMode';
+import { hideRestHint, showRestHint } from '../ui/restHint';
 import { Suit } from '../surface/suit';
+import { Surroundings } from '../surface/surroundings';
 import { DiscoveryBanner } from '../ui/discovery';
 import { openLogbook } from '../ui/logbook';
 import { openPauseMenu, type PauseActions } from '../ui/pauseMenu';
@@ -64,6 +69,13 @@ export interface SurfaceData {
 
 /** Stars for a finished mission, and for a new discovery. */
 const MANY_SPARKS = 24;
+/** A landing this heavy scares small animals, up to this many pixels away. */
+const HEAVY = { from: 0.55, reach: 230 };
+/** Whoever sits down to enjoy the view learns about the photo mode, but only this often. */
+const REST_HINTS = 2;
+let restHints = 0;
+/** They feel a pulse even farther away than it can reach. */
+const PULSE_FRIGHT = 170;
 const FEW_SPARKS = 9;
 
 /** What the ship says after it had to bring you back. */
@@ -105,6 +117,8 @@ const NOTHING_YET: Readonly<Practice> = {
   rodeRisingAir: false,
   dived: false,
   leaped: false,
+  glided: false,
+  steppedIntoDream: false,
 };
 /** The edges of the picture begin to glow below this level of the suit. */
 const GLOWS_BELOW = 0.6;
@@ -119,6 +133,12 @@ const DEEP_BREATH_BELOW = 0.8;
 export class SurfaceScene extends BaseScene {
   private kit!: ArtKit;
   private world!: WorldArt;
+  private surroundings!: Surroundings;
+  private photo: PhotoMode | undefined;
+  /** The photo hint was already there in this break. */
+  private hasHinted = false;
+  /** Something sudden that all animals notice in the next picture. */
+  private fright: Moment['fright'];
   private ship!: ParkedShip;
   private explorer!: Explorer;
   private figure!: ExplorerView;
@@ -142,6 +162,8 @@ export class SurfaceScene extends BaseScene {
   private isReturning = false;
   /** True once the player is on board and the ship takes off. */
   private isLeaving = false;
+  /** Where the explorer is on the screen. */
+  private hero = { x: VIEW.width / 2, y: VIEW.height / 2 };
   /** Kept between planets, so nothing is taught twice. */
   private practice: Practice = NOTHING_YET;
   private pacer = new PromptPacer();
@@ -155,6 +177,12 @@ export class SurfaceScene extends BaseScene {
   /** Seconds until the big name of the planet is gone. */
   private titleSeconds = 0;
   private hasWarnedAboutSaving = false;
+  /** Only on planets with golden paths. */
+  private paths: LightPathArt | undefined;
+  /** Seconds since the last switch to Reality View, or back. */
+  private sinceSwitch = Infinity;
+  /** The key was pressed again before the picture was ready for it. */
+  private wantsSwitch = false;
 
   constructor() {
     super(SCENES.surface);
@@ -191,13 +219,17 @@ export class SurfaceScene extends BaseScene {
     this.titleSeconds = isArriving ? ARRIVAL.nameSeconds : 0;
     this.isQuiet = false;
     this.hasWarnedAboutSaving = false;
+    this.sinceSwitch = Infinity;
+    this.wantsSwitch = false;
 
     this.world = CREATE_WORLD[planet.terrain](this.kit);
-    this.ship = new ParkedShip(this.kit, this.world);
+    this.surroundings = new Surroundings(this.kit, audio);
+    this.fright = undefined;
+    this.ship = new ParkedShip(this.kit, this.world, () => audio.play('radio', { nearness: 0.35 }));
     this.scanning = new Scanning(this.kit, this.world, audio, isArriving);
     const actions = {
       onLogbook: () => this.showLogbook(),
-      onReality: () => this.toggleReality(),
+      onReality: () => this.askForReality(),
       onPause: () => this.showPause(),
     };
     this.hud = new SurfaceHud(this.app, planet, actions, isArriving);
@@ -207,8 +239,11 @@ export class SurfaceScene extends BaseScene {
     this.quest = adventure && new Quest(this.kit, adventure, this.world, this.hud, this.app, again, this.messages, this.mira);
     this.explorer = new Explorer(planet, this.kit.terrain, this.quest?.run);
     if (startX !== undefined) this.explorer.returnTo(startX, startY);
+    const { rides } = this.explorer;
+    this.paths = rides.curves.length > 0 ? new LightPathArt(this.kit, rides) : undefined;
     this.figure = new ExplorerView(this.kit, this.explorer, suitWith(scarfOf(settings.values.scarf, save.upgrades)));
     this.rig = new CameraRig(this.kit.stage.cameras, planet.layout, this.explorer.walker);
+    new FarView(this, this.rig);
     const { hazard } = planet;
     const endurance = this.quest && adventure && enduranceIn(adventure, hazard.kind, this.quest.run.gear);
     this.suit = new Suit(hazard, () => audio.play('suit-warning'), endurance);
@@ -226,6 +261,7 @@ export class SurfaceScene extends BaseScene {
     audio.setAmbience(planet.terrain);
     this.onEnd(() => {
       this.scanning.silence();
+      audio.setLoop('glide', 0);
       audio.setRealityView(false);
       audio.setUnderWater(false);
       this.quest?.destroy();
@@ -234,10 +270,13 @@ export class SurfaceScene extends BaseScene {
       this.inner.destroy();
       this.mira.destroy();
       this.discovery.destroy();
+      hideRestHint();
       hideTitle?.();
     });
     this.pauseWhenAway();
-    this.reveal();
+    // After the landing, the picture begins high up in the sky, and not at the explorer.
+    this.hero = { x: VIEW.width / 2, y: VIEW.height * 0.46 };
+    this.reveal(this.hero);
   }
 
   /** Nothing should happen to somebody who has clicked on another window. */
@@ -256,6 +295,7 @@ export class SurfaceScene extends BaseScene {
     if (!isWaiting) this.followCalmMode();
     this.inner.update(seconds, isWaiting || this.isBusy());
     this.hideBoxes();
+    this.hintAtPhotos();
     const did = isWaiting ? undefined : this.play(seconds);
     this.tellMusic();
     this.draw(seconds, did === 'step', isWaiting);
@@ -270,6 +310,17 @@ export class SurfaceScene extends BaseScene {
     if (isQuiet === this.isQuiet) return;
     this.isQuiet = isQuiet;
     this.hud.setQuiet(isQuiet);
+  }
+
+  /** Only while it is completely quiet, and only once in every break. */
+  private hintAtPhotos(): void {
+    const { isResting } = this.inner;
+    if (!isResting) this.hasHinted = false;
+    if (!isResting || this.isListening || !this.messages.isEmpty) return hideRestHint();
+    if (this.hasHinted || restHints >= REST_HINTS) return;
+    this.hasHinted = true;
+    restHints++;
+    showRestHint(this.app);
   }
 
   /**
@@ -321,8 +372,12 @@ export class SurfaceScene extends BaseScene {
       rest: this.inner.calm,
       gust: this.gustOnExplorer(),
       isBlinking: quest?.run.vitals.isSafe,
-      isRiding: quest?.run.toys?.isRiding,
+      isRiding: quest?.run.toys?.isRiding || explorer.isGliding,
     });
+    if (news.hasBoarded) {
+      audio.play('gate', { strength: 0.7 });
+      practice.glided = true;
+    }
     if (news.splash > 0) {
       const strength = Math.min(1, news.splash / MOVE.takeoffSpeed);
       audio.play('splash', { strength });
@@ -336,6 +391,8 @@ export class SurfaceScene extends BaseScene {
       audio.play('land', { strength });
       this.world.puffs.burst(walker.x, walker.y, strength);
       if (!this.kit.isStill()) this.rig.bump(strength);
+      this.app.pad.rumble(strength * 0.5, 0.1);
+      if (strength > HEAVY.from) this.fright = { x: walker.x, y: walker.y, reach: HEAVY.reach * strength };
     } else if (did) {
       audio.play(did);
     }
@@ -350,10 +407,13 @@ export class SurfaceScene extends BaseScene {
 
     this.sky?.update(seconds, this.below);
     const danger = quest?.react(seconds, walker);
+    if (danger?.hasPulsed) this.app.pad.rumble(0.35, 0.14);
     if (danger?.isHurt) {
+      this.app.pad.rumble(1, 0.28);
       scanning.interrupt();
       this.figure.flinch();
     }
+    if (danger?.hasPulsed && quest) this.fright = { x: walker.x, y: walker.y, reach: quest.run.gear.pulse.reach + PULSE_FRIGHT };
     if (danger?.isBouncing) this.figure.bounce();
     if (danger?.sky) this.sky?.answer(danger.sky);
     if (danger?.isWon) {
@@ -386,9 +446,10 @@ export class SurfaceScene extends BaseScene {
     else if (finished?.kind === 'machine') quest?.run.useMachine(finished.machine.item);
     else if (finished?.kind === 'ship') this.board();
     else if (isWornOut && !quest) void this.returnToShip();
-    else if (keys.takePress('reality')) this.toggleReality();
+    else if (keys.takePress('reality') || this.wantsSwitch) this.askForReality();
     else if (keys.takePress('logbook')) this.readMore();
     else if (keys.takePress('pause')) this.showPause();
+    else if (keys.takePress('photo')) this.openPhotoMode();
     else if (keys.takePress('skip')) this.goOn();
     return did;
   }
@@ -400,7 +461,7 @@ export class SurfaceScene extends BaseScene {
     // A message that still waits for its turn holds nobody back. It could wait for a long time.
     const isTalking = messages.isShowing || this.titleSeconds > 0 || quest?.isCelebrating === true;
     const isQuiet = practice.walked && !isAlarmed && !isTalking && !kit.stage.isRealityOn && !this.isAway;
-    return { walker: explorer.walker, isAlarmed, isQuiet };
+    return { walker: explorer.walker, isAlarmed, isQuiet, isGliding: explorer.isGliding };
   }
 
   /** True while a mission is celebrated, and while Mira talks. */
@@ -427,15 +488,18 @@ export class SurfaceScene extends BaseScene {
     const { planet, stage } = this.kit;
     const { drawX: x, drawY: y, walker } = explorer;
     this.elapsed += seconds;
+    this.sinceSwitch += seconds;
 
     this.sky?.stepBack(seconds, this.below);
     // Up close, the name tags of Reality View would not fit the picture.
     rig.setCalm(this.inner.calm * (1 - stage.realityAmount));
     // Whoever is up in the air for longer has to see where to land.
     const isPlaying = (this.quest?.run.toys?.chain ?? 0) > 0;
-    const below = explorer.isSwimming || explorer.isFlying || isPlaying ? CAMERA.belowSwimmer : 0;
+    const isUpThere = explorer.isSwimming || explorer.isFlying || explorer.isGliding || isPlaying;
+    const below = isUpThere ? CAMERA.belowSwimmer : 0;
     rig.follow({ x, y: y + below }, Math.abs(walker.vx) > 20 ? walker.facing : 0, walker.vy, seconds);
-    const { scrollX, scrollY, back } = rig;
+    this.photo?.update(seconds);
+    const { scrollX, scrollY, wide: back } = rig;
     const moment: Moment = {
       seconds,
       time: this.elapsed,
@@ -445,18 +509,25 @@ export class SurfaceScene extends BaseScene {
       dusk: this.sky?.dusk ?? 0,
       along: scrollX / (planet.layout.width - VIEW.width),
       gust,
-      explorer: { x, y, stepped },
+      explorer: { x, y, stepped, vx: isWaiting ? 0 : walker.vx, vy: isWaiting ? 0 : walker.vy, facing: walker.facing },
+      fright: this.fright,
+      isTense: this.quest?.run.guardian?.isAwake === true,
     };
+    this.fright = undefined;
     const { scans } = this.app.save;
     const isComplete = isPlanetComplete(planet, scans);
     this.singers.update(seconds, moment.dusk);
     this.world.update(moment);
+    this.surroundings.update(moment);
     this.sky?.draw(moment);
+    this.paths?.update(moment);
     this.app.audio.setWind(gust);
-    this.ship.update(seconds);
+    if (this.paths) this.app.audio.setLoop('glide', isWaiting ? 0 : this.glideLevel);
+    this.ship.update(seconds, x);
     this.quest?.draw(moment, isWaiting);
     scanning.draw(moment, (id) => (id === 'ship' ? isComplete && !this.isLeaving : !scans.has(id)), isWaiting);
     const middle = onScreen(moment, x, y - 30);
+    this.hero = middle;
     stage.update(seconds, middle);
 
     this.hud.setComfort(this.suit.level, this.suit.place);
@@ -470,15 +541,21 @@ export class SurfaceScene extends BaseScene {
     const inView = planet.targets.map(spotOf).filter((it) => it !== undefined);
     this.hud.makeWayFor([middle, ...inView]);
     const isFound = (target: ScanTarget): boolean => scans.has(target.id);
-    this.labels.update(
-      isHonest
-        ? [
-            ...honestLabels(this.kit, moment, spotOf, isFound, this.world.volcano),
-            ...(this.quest?.labels(moment) ?? []),
-            ...(this.sky?.labels() ?? []),
-          ]
-        : [],
-    );
+    const { curves, place } = explorer.rides;
+    const labels = isHonest
+      ? [
+          ...honestLabels(this.kit, moment, spotOf, isFound, this.world.volcano, curves.map(({ path }) => path)),
+          ...(this.quest?.labels(moment) ?? []),
+          ...(this.sky?.labels() ?? []),
+        ]
+      : [];
+    this.labels.update(place ? hushFor(place.curve.path, labels) : labels, middle, isWaiting ? 0 : seconds);
+  }
+
+  /** The air around somebody who is carried by light, in a few steps. */
+  private get glideLevel(): number {
+    const speed = Math.abs(this.explorer.rides.place?.speed ?? 0);
+    return Math.round(Math.min(1, speed / GLIDE.speed) * 5) / 5;
   }
 
   /** What to do right now. */
@@ -579,7 +656,16 @@ export class SurfaceScene extends BaseScene {
       isEscaping: this.quest?.run.isEscaping,
       weather: this.weather,
       isOnDream: this.quest?.isOnDream(this.explorer.walker),
+      light: this.lightHere,
     };
+  }
+
+  /** Is there something about the golden paths that helps right here? */
+  private get lightHere(): Situation['light'] {
+    const { rides, walker, isGliding } = this.explorer;
+    if (isGliding) return this.quest?.run.isAboveDream(walker) ? 'above-dream' : undefined;
+    const isStanding = walker.standingOn !== null;
+    return isStanding && !this.kit.stage.isRealityOn && rides.shimmersAt(walker.x, walker.y) ? 'shimmers' : undefined;
   }
 
   private finishScan(target: ScanTarget): void {
@@ -647,6 +733,8 @@ export class SurfaceScene extends BaseScene {
     const { planet } = this.kit;
     this.messages.drop('find');
     const found = countFound(planet, this.app.save.scans);
+    this.app.save.unread.delete(target.id);
+    this.hud.markNews();
     openScanCard(this.app, target, { found, total: planet.targets.length, isNew: false, onClose: () => {} });
   }
 
@@ -684,7 +772,10 @@ export class SurfaceScene extends BaseScene {
   }
 
   private flyHome(): void {
-    this.goTo(SCENES.starMap, { cameFrom: this.kit.planet.id } satisfies StarMapData);
+    // The circle closes around the explorer, or around the ship that has just taken off.
+    const { x, y } = this.hero;
+    const around = this.isLeaving ? { x, y: 150 } : { x, y: Phaser.Math.Clamp(y, 90, VIEW.height - 90) };
+    this.goTo(SCENES.starMap, { cameFrom: this.kit.planet.id } satisfies StarMapData, around);
   }
 
   /** The suit had enough. Fade out, wake up at the ship, and keep every scan. */
@@ -743,16 +834,26 @@ export class SurfaceScene extends BaseScene {
     return this.isReturning || this.isLeaving;
   }
 
+  /** Somebody pressed the key. If that was too quick for the picture, it happens a moment later. */
+  private askForReality(): void {
+    this.wantsSwitch = this.sinceSwitch < REALITY.pauseSeconds;
+    if (!this.wantsSwitch) this.toggleReality();
+  }
+
   private toggleReality(): void {
     const { stage } = this.kit;
     const { audio } = this.app;
     const { quest } = this;
-    if (quest && !stage.isRealityOn && quest.run.vitals.energy < ENERGY.realityStart) {
+    if (quest && !stage.isRealityOn && !quest.run.canLook) {
       audio.play('too-tired');
       this.hud.refuse();
       return;
     }
-    if (stage.isRealityOn) quest?.run.leaveReality();
+    if (stage.isRealityOn) {
+      this.practice.steppedIntoDream ||= this.lightHere === 'above-dream';
+      quest?.run.leaveReality();
+    }
+    this.sinceSwitch = 0;
     stage.toggleReality();
     this.practice.usedReality = true;
     this.hud.setReality(stage.isRealityOn);
@@ -765,7 +866,7 @@ export class SurfaceScene extends BaseScene {
     openLogbook(this.app, {
       planetId: this.kit.planet.id,
       extraPages: [...miraPages(this.app.save, this.isCalm), ...bonusPages(this.app.save)],
-      onClose: () => {},
+      onClose: () => this.hud.markNews(),
     });
   }
 
@@ -775,6 +876,13 @@ export class SurfaceScene extends BaseScene {
     const counts = [`${countFound(planet, this.app.save.scans)} of ${planet.targets.length} discoveries`];
     if (this.quest) counts.push(this.quest.shardWords);
     return { name: planet.name, mission: this.quest?.run.mission.mission.title, counts };
+  }
+
+  /** The world waits, and you walk around with a camera. */
+  private openPhotoMode(): void {
+    if (this.isAway || this.photo || this.app.ui.isMenuOpen) return;
+    hideRestHint();
+    this.photo = new PhotoMode(this.app, this.kit, this.rig, this.figure, () => (this.photo = undefined));
   }
 
   private showPause(reason?: 'away'): void {
@@ -793,6 +901,7 @@ export class SurfaceScene extends BaseScene {
       },
       onResume: () => {},
       onLogbook: () => this.showLogbook(),
+      onPhoto: () => this.openPhotoMode(),
       onLeave: () => this.flyHome(),
       leaveLabel: 'Back to the star map',
       onSaveErased: () => this.goTo(SCENES.title),

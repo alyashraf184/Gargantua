@@ -33,7 +33,9 @@ export class VitalsBox {
   private readonly hearts: SVGSVGElement[];
   private readonly heartRow = el('div', { className: 'vitals__hearts', attributes: { role: 'img' } });
   private readonly bar = el('span', { className: 'vitals__fill' });
-  private readonly meter = el('span', { className: 'vitals__bar', attributes: { role: 'img' } }, this.bar);
+  /** Follows a moment later, so you see how much was used just now. */
+  private readonly echo = el('span', { className: 'vitals__echo' });
+  private readonly meter = el('span', { className: 'vitals__bar', attributes: { role: 'img' } }, this.echo, this.bar);
   private shownHearts = -1;
   private shownEnergy = -1;
 
@@ -42,6 +44,7 @@ export class VitalsBox {
     private readonly kind: LifeKind = 'hearts',
   ) {
     this.hearts = Array.from({ length: mostHearts }, () => life(kind));
+    this.hearts.forEach((it, i) => it.style.setProperty('--turn', String(i)));
     this.heartRow.append(...this.hearts);
     const bolt = picture('0 0 24 24', 'vitals__bolt', svg('path', { d: 'M13 2 5 14h6l-1 8 9-13h-6z' }));
     this.element = el(
@@ -55,17 +58,24 @@ export class VitalsBox {
   /** Fine to call every frame. @param energy from 0 to 1 */
   set(hearts: number, energy: number): void {
     if (hearts !== this.shownHearts) {
-      const isLess = hearts < this.shownHearts;
+      const before = this.shownHearts;
+      const isLess = hearts < before;
       this.shownHearts = hearts;
-      this.hearts.forEach((it, i) => it.classList.toggle('heart--lost', i >= hearts));
+      this.hearts.forEach((it, i) => {
+        it.classList.toggle('heart--lost', i >= hearts);
+        // One that has just come back jumps for joy.
+        it.classList.toggle('heart--back', before >= 0 && i >= before && i < hearts);
+      });
       this.heartRow.setAttribute('aria-label', `${hearts} of ${this.mostHearts} ${this.kind}`);
       if (isLess) this.shake(this.heartRow);
       this.element.classList.toggle('vitals--low', hearts === 1);
     }
     const percent = Math.round(energy * 100);
     if (percent === this.shownEnergy) return;
+    if (percent === 100 && this.shownEnergy >= 0) this.replay(this.meter, 'vitals--charged');
     this.shownEnergy = percent;
     this.bar.style.width = `${percent}%`;
+    this.echo.style.width = `${percent}%`;
     this.meter.setAttribute('aria-label', `${percent}% energy`);
   }
 
@@ -75,9 +85,13 @@ export class VitalsBox {
   }
 
   private shake(part: HTMLElement): void {
-    part.classList.remove('vitals--shake');
+    this.replay(part, 'vitals--shake');
+  }
+
+  private replay(part: HTMLElement, name: string): void {
+    part.classList.remove(name);
     // Reading the size makes the browser notice that the class was gone.
     void part.offsetWidth;
-    part.classList.add('vitals--shake');
+    part.classList.add(name);
   }
 }

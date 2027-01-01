@@ -15,7 +15,6 @@ import { WideView, type Wish } from '../logic/wideView';
 import type { Services } from '../services';
 import type { WorldLabel } from '../ui/worldLabels';
 import type { CameraRig } from './cameraRig';
-import { FarView } from './farView';
 
 /** What the explorer thinks when it begins. It says where to look, so no box has to. */
 const THOUGHTS: Readonly<Record<ShowKind, string>> = {
@@ -36,6 +35,8 @@ export interface Below {
   isQuiet: boolean;
   /** Something is after the player. */
   isAlarmed: boolean;
+  /** A golden path carries the player. */
+  isGliding: boolean;
 }
 
 /**
@@ -65,7 +66,6 @@ export class SkyWatch {
     isArriving: boolean,
   ) {
     this.show = new SkyShow(plan);
-    new FarView(kit.scene, rig);
     this.night = new Nightfall(kit.scene);
     this.deep = new DeepSky(kit);
     this.rain = new StarRain(kit);
@@ -121,9 +121,9 @@ export class SkyWatch {
   }
 
   /** Moves the view back or forth. Call before the camera is placed. */
-  stepBack(seconds: number, { walker, isAlarmed }: Below): void {
-    const isStanding = walker.standingOn !== null;
-    const wish = this.kit.isStill() ? NOTHING : this.wishAt(walker.x);
+  stepBack(seconds: number, { walker, isAlarmed, isGliding }: Below): void {
+    const isStanding = walker.standingOn !== null || isGliding;
+    const wish = this.kit.isStill() ? NOTHING : this.wishAt(walker.x, isGliding);
     this.wide.update(seconds, wish, { isInDanger: isAlarmed, isStanding });
     this.rig.back = this.wide.back;
     this.rig.up = this.wide.up;
@@ -155,7 +155,7 @@ export class SkyWatch {
     this.rig.up = 0;
   }
 
-  private wishAt(x: number): Wish {
+  private wishAt(x: number, isGliding: boolean): Wish {
     const { kind, age } = this.show;
     if (kind === 'crossing' && age < SKY_SHOW.crossing.leaves) {
       // While Mira talks, her words need room below your feet. When she is done, the view looks up.
@@ -163,7 +163,7 @@ export class SkyWatch {
     }
     if (kind === 'shower' && age < SKY_SHOW.shower.stops + 3) return { back: WIDE_VIEW.shower, up: 0.8 };
     // From a high place, there is more to see below you than above.
-    return isInside(this.plan.vistas, x) ? { back: WIDE_VIEW.vista, up: 0 } : NOTHING;
+    return isGliding || isInside(this.plan.vistas, x) ? { back: WIDE_VIEW.vista, up: 0 } : NOTHING;
   }
 
   private get rainStrength(): number {

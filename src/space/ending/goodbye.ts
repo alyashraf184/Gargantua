@@ -1,5 +1,6 @@
 import { ENDING } from '../../config/tuning';
 import { ramp } from '../../logic/ease';
+import { creditWords } from '../../ui/credits';
 import { button, el } from '../../ui/dom';
 import { lettering } from '../../ui/lettering';
 import { openStageMenu, showWords, type Stage } from './stage';
@@ -42,12 +43,7 @@ export function rollCredits(stage: Stage): Promise<void> {
         'section',
         { className: 'credits', attributes: { 'aria-label': 'Credits' } },
         lettering('GARGANTUA', { className: 'credits__name' }),
-        el('p', { text: 'Made with Phaser, Vite and TypeScript.' }),
-        el('p', { text: 'Every picture, every sound and every note of the music is made by code.' }),
-        el('p', {
-          text: 'The real numbers come from the NASA Exoplanet Archive and from the papers listed in your logbook.',
-        }),
-        el('p', { className: 'credits__thanks', text: 'Thank you for looking so closely.' }),
+        ...creditWords(),
         back,
       ),
     );

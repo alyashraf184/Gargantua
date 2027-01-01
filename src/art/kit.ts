@@ -49,7 +49,15 @@ export interface Moment {
     y: number;
     /** True at the moment a boot touches the ground. */
     stepped: boolean;
+    /** Pixels per second. Both are 0 if left out, and `facing` is 1. */
+    vx?: number;
+    vy?: number;
+    facing?: -1 | 1;
   };
+  /** Something big is happening right here. The background steps back, so that nobody gets confused. */
+  isTense?: boolean;
+  /** Only in the moment when something sudden happens: a pulse, or a heavy landing. */
+  fright?: { x: number; y: number; reach: number } | undefined;
 }
 
 /** A round spot on the screen, in screen pixels. */

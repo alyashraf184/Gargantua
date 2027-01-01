@@ -29,6 +29,12 @@ const FAINT_SECONDS = 0.48;
 /** In water or in the air, a body without strength sinks this far. */
 const FAINT_SINKS = 22;
 
+/** How somebody can stand on a photo. */
+export const PHOTO_POSES = ['stand', 'cheer', 'sit', 'jump', 'point'] as const;
+export type PhotoPose = (typeof PHOTO_POSES)[number];
+/** In the air for a photo, for as long as you want. */
+const PHOTO_JUMP = 34;
+
 /** What the figure did in this frame that makes a sound. */
 export type FigureNews = 'step' | 'stroke' | undefined;
 
@@ -62,6 +68,8 @@ export class ExplorerView {
   /** Seconds since the arms went up. */
   private cheeredFor = Infinity;
   private fainting: Phaser.Tweens.Tween | undefined;
+  /** How high it jumps for a photo right now. */
+  private photoLift = 0;
   /** Seconds since the figure was last painted. */
   private paintedAgo = Infinity;
   /** Length of the frame before this one. */
@@ -161,6 +169,28 @@ export class ExplorerView {
     this.paint();
   }
 
+  /** For a photo: it takes this pose and keeps it. In the water and in the air, it goes on floating. */
+  strike(kind: PhotoPose, seconds: number): void {
+    const { pose } = this;
+    const share = 1 - Math.exp(-11 * seconds);
+    const toward = (now: number, goal: number): number => now + (goal - now) * share;
+    pose.time += seconds;
+    pose.pace = toward(pose.pace, 0);
+    pose.squash = toward(pose.squash, 0);
+    pose.flinch = toward(pose.flinch, 0);
+    pose.cheer = toward(pose.cheer, kind === 'cheer' ? 1 : 0);
+    pose.rest = toward(pose.rest, kind === 'sit' ? 1 : 0);
+    pose.scan = toward(pose.scan, kind === 'point' ? 1 : 0);
+    pose.air = toward(pose.air, kind === 'jump' ? 1 : 0);
+    pose.fall = toward(pose.fall, kind === 'jump' ? -0.5 : 0);
+    const isOnGround = pose.swim < 0.5 && this.explorer.walker.standingOn !== null;
+    this.photoLift = toward(this.photoLift, kind === 'jump' && isOnGround ? PHOTO_JUMP : 0);
+    this.moveScarf(seconds, 0.3);
+    this.place();
+    for (const image of this.images) image.setAlpha(1);
+    this.paint();
+  }
+
   /** The scarf must not stretch across the world when the explorer is moved. */
   resetScarf(): void {
     const { drawX: x, drawY: y } = this.explorer;
@@ -171,6 +201,7 @@ export class ExplorerView {
   /** @returns what just happened: a boot touched the ground, or the arms pushed the water back. */
   update(seconds: number, news: ExplorerNews, { isScanning, rest, gust, isBlinking, isRiding = false }: Doing): FigureNews {
     const { pose, explorer } = this;
+    this.photoLift = 0;
     const { walker, body } = explorer;
     const { isFlying } = explorer;
     // In thick air, the body moves just like under water.
@@ -269,7 +300,7 @@ export class ExplorerView {
     const { swim, pace, time, faint } = this.pose;
     const bob = this.kit.isStill() ? 0 : Math.sin(time * 1.9) * 2.4 * swim * (1 - pace);
     for (const image of this.images) {
-      image.setPosition(drawX, drawY + bob - this.hop + faint * swim * FAINT_SINKS).setFlipX(walker.facing < 0);
+      image.setPosition(drawX, drawY + bob - this.hop - this.photoLift + faint * swim * FAINT_SINKS).setFlipX(walker.facing < 0);
       image.setOrigin(
         walker.facing < 0 ? 1 - PICTURE.feetX / PICTURE.width : PICTURE.feetX / PICTURE.width,
         PICTURE.feetY / PICTURE.height,

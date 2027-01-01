@@ -175,7 +175,7 @@ export const lhs1140b: Planet = {
     'Nobody knows yet if there is an ocean here. But the Webb telescope saw no sign of a thick cover of hydrogen, and that makes a world full of water more likely.',
   ],
   artNotes: [
-    'Nobody has seen the ground here. The landscape and its singing stones are our invention.',
+    'Nobody has seen the ground here. The landscape, its singing stones and all of its animals are our invention.',
     'We made the round ocean a lot smaller, so that you can hop across it.',
     'We drew the star larger than life. In the real sky it would look a bit more than twice as wide as our Sun does from Earth, and in the middle of the ocean it would stand right above you.',
   ],

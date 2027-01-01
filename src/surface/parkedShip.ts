@@ -20,6 +20,10 @@ const STARLIGHT: Readonly<Record<Planet['terrain'], number>> = {
 
 /** The engine lights up the ground and throws up dust as long as it is not higher than this. */
 const NEAR_GROUND = 170;
+/** The lamp on the antenna, seen from between the feet. */
+const LAMP = { x: 9, y: -112 };
+/** It greets whoever comes this close after being farther away than that. */
+const GREETS = { near: 190, far: 620, seconds: 1.3 };
 /** Seconds between two little clouds of dust. */
 const DUST_EVERY = 0.07;
 
@@ -27,8 +31,15 @@ const DUST_EVERY = 0.07;
 export class ParkedShip {
   private readonly ships: readonly Ship[];
   private readonly groundY: number;
+  private readonly isStill: () => boolean;
   /** The light of the engine on the ground. */
   private readonly light: Phaser.GameObjects.Image;
+  /** The small lamp at the end of the antenna. */
+  private readonly lamp: Phaser.GameObjects.Image;
+  private time = 0;
+  /** Seconds since you came home. */
+  private greetedFor = Infinity;
+  private isClose = true;
   /** Seconds since the engine started. Undefined while the ship is waiting. */
   private flying: number | undefined;
   private untilDust = 0;
@@ -36,7 +47,10 @@ export class ParkedShip {
   constructor(
     { scene, stage, planet, terrain, isStill }: ArtKit,
     private readonly world: WorldArt,
+    /** You come home after a while. */
+    private readonly onGreet: () => void,
   ) {
+    this.isStill = isStill;
     const { shipX } = planet.layout;
     this.groundY = terrain.groundY(shipX);
     const isStarOnTheLeft = world.star().x < VIEW.width / 2;
@@ -48,6 +62,28 @@ export class ParkedShip {
     this.ships = [painted, wire];
     for (const ship of this.ships) ship.setPosition(shipX, this.groundY).setGround(0);
     this.light = stage.addPainted(createGlow(scene, 0xffa566, shipX, this.groundY).setVisible(false), DEPTH.ship - 1);
+    this.lamp = stage.addPainted(createGlow(scene, 0x8ff6e6, shipX + LAMP.x, this.groundY + LAMP.y), DEPTH.ship + 1);
+  }
+
+  /** It is glad to see you. @returns true in the moment when it notices you */
+  private greet(seconds: number, explorerX: number): boolean {
+    this.time += seconds;
+    this.greetedFor += seconds;
+    const away = Math.abs(explorerX - this.light.x);
+    const isNew = away < GREETS.near && !this.isClose;
+    if (isNew) this.greetedFor = 0;
+    if (away < GREETS.near) this.isClose = true;
+    else if (away > GREETS.far) this.isClose = false;
+    // Usually it only breathes. For you, it blinks three times.
+    const isGreeting = this.greetedFor < GREETS.seconds;
+    const blink = isGreeting ? 0.5 - 0.5 * Math.cos((this.greetedFor / GREETS.seconds) * Math.PI * 6) : 0;
+    const breath = this.isStill() ? 0.3 : 0.24 + 0.16 * Math.sin(this.time * 2.1);
+    const size = 30 + blink * 46;
+    this.lamp
+      .setVisible(this.flying === undefined)
+      .setDisplaySize(size, size)
+      .setAlpha(Math.max(breath, blink));
+    return isNew;
   }
 
   /** Someone is on board. Up we go. */
@@ -57,7 +93,8 @@ export class ParkedShip {
   }
 
   /** Call every frame. */
-  update(seconds: number): void {
+  update(seconds: number, explorerX: number): void {
+    if (this.greet(seconds, explorerX)) this.onGreet();
     if (this.flying === undefined) return;
     this.flying += seconds;
     // The engine pushes for a moment before the feet leave the ground.

@@ -188,3 +188,11 @@
 .briefing__buttons .button--main {
   min-width: 170px;
 }
+
+.larger-text .briefing.briefing--short {
+  gap: 20px;
+}
+
+.larger-text .briefing__buttons .button--main {
+  min-width: 130px;
+}

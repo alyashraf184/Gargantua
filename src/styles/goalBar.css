@@ -93,6 +93,78 @@
   color: #ffb3a1;
 }
 
+.goal__count--jumps {
+  animation: goal-count 0.5s cubic-bezier(0.2, 1.8, 0.4, 1);
+}
+
+@keyframes goal-count {
+  from {
+    color: #fff8ec;
+    transform: scale(1.6);
+  }
+}
+
+/* Done! A check mark draws itself, and the old goal flies away. */
+.goal-done {
+  position: absolute;
+  top: 20px;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 0.35em 1.2em 0.42em 0.95em;
+  border: 1px solid rgba(255, 217, 138, 0.6);
+  border-radius: 999px;
+  background: rgba(40, 28, 24, 0.86);
+  color: #ffe2ad;
+  font-weight: 700;
+  pointer-events: none;
+  animation: goal-done 1.5s ease both;
+}
+
+.goal-done__check {
+  width: 1.15em;
+  height: 1.15em;
+  fill: none;
+  stroke: #ffd98a;
+  stroke-width: 3.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.goal-done__check path {
+  stroke-dasharray: 1;
+  animation: goal-check 0.35s 0.12s ease-out backwards;
+}
+
+@keyframes goal-check {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes goal-done {
+  0% {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  14% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+  22%, 66% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-34px);
+  }
+}
+
 /* A new goal: first big and in the middle, without a box around it. */
 .goal--big {
   border-color: transparent;

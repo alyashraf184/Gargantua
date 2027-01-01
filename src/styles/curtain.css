@@ -5,6 +5,35 @@
   pointer-events: none;
 }
 
+/* A sheet with a round hole. The size of the hole can change step by step, because it is a
+   real length for the browser, and not only a piece of text. */
+@property --circle {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+.curtain--circle {
+  mask-image: radial-gradient(
+    circle at var(--circle-x) var(--circle-y),
+    transparent var(--circle),
+    #000 calc(var(--circle) + 1.5px)
+  );
+}
+
+/* A thin line of light runs along with its edge. */
+.curtain--circle::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at var(--circle-x) var(--circle-y),
+    rgba(255, 196, 140, 0.95) calc(var(--circle) + 2px),
+    rgba(255, 150, 96, 0.25) calc(var(--circle) + 5px),
+    transparent calc(var(--circle) + 26px)
+  );
+}
+
 .curtain__stone {
   position: absolute;
   inset: 0;

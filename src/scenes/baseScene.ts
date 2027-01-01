@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import type { Point } from '../logic/lens';
 import { services, type Services } from '../services';
 import { hideToast } from '../ui/toast';
 import { aim } from '../view';
@@ -43,13 +44,15 @@ export abstract class BaseScene extends Phaser.Scene {
   /**
    * Fade to black, then switch to another scene. Extra calls are ignored. While
    * it fades, nothing listens any more, and no window comes along.
+   *
+   * @param around a place on the screen. A circle closes around it, instead of a fade.
    */
-  protected goTo(key: SceneKey, data: object = {}): void {
+  protected goTo(key: SceneKey, data: object = {}, around?: Point): void {
     const { curtain, keys, ui } = this.app;
     if (curtain.isBusy) return;
     keys.releaseAll();
     ui.setAsleep(true);
-    void curtain.close().then(() => {
+    void curtain.close(around).then(() => {
       ui.closeAll();
       ui.setAsleep(false);
       hideToast();
@@ -67,7 +70,7 @@ export abstract class BaseScene extends Phaser.Scene {
   }
 
   /** Call at the end of create(), once the scene is ready to be seen. */
-  protected reveal(): void {
-    void this.app.curtain.open();
+  protected reveal(around?: Point): void {
+    void this.app.curtain.open(around);
   }
 }

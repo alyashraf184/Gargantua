@@ -168,7 +168,7 @@ export const trappist1g: Planet = {
     'Nobody knows yet if there is any air here. The Hubble telescope has only ruled out one kind: a clear sky full of hydrogen, the lightest of all gases.',
   ],
   artNotes: [
-    'Nobody has seen the ground here. The landscape and its singing stones are our invention.',
+    'Nobody has seen the ground here. The landscape, its singing stones and all of its animals are our invention.',
     'We drew the star larger than life. In the real sky it would look about two and a half times as wide as our Sun does from Earth.',
     'Planet f moves much more slowly in real life. We sped it up, and it comes by far more often.',
   ],

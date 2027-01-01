@@ -179,7 +179,7 @@ export const lp79118d: Planet = {
     'Nobody has found air or volcanoes here yet. That needs a lot of time with a big space telescope.',
   ],
   artNotes: [
-    'Nobody has seen the ground here. The landscape, the volcano and the singing stones are our invention.',
+    'Nobody has seen the ground here. The landscape, the volcano, the singing stones and all animals are our invention.',
     'We drew the star and the big neighbor larger than life. In the real sky, the star would look about 9 times as wide as our Sun does from Earth.',
     'The neighbor is at its closest when it stands on the other side of the sky than the star. So you could see both of them only from the edge between day and night. That is where we have landed.',
   ],

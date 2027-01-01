@@ -22,6 +22,10 @@ export interface Practice {
   dived: boolean;
   /** Jumped out of the water. */
   leaped: boolean;
+  /** Was carried by a golden path. */
+  glided: boolean;
+  /** Went from a golden path straight back onto a dream stone. */
+  steppedIntoDream: boolean;
 }
 
 /** What is after the player right now. */
@@ -82,6 +86,8 @@ export interface Situation {
   weather?: 'heat' | 'cold';
   /** Standing on something imagined, Reality View would let you fall. */
   isOnDream?: boolean;
+  /** Looking closely would show a golden path right here, or it carries you over a dream stone right now. */
+  light?: 'shimmers' | 'above-dream';
 }
 
 /**
@@ -108,7 +114,7 @@ export type HintKind = 'danger' | 'handy' | 'lesson';
 export function chooseHint(situation: Situation, practice: Practice): { kind: HintKind; prompt: Prompt | null } {
   const danger = dangerPrompt(situation);
   if (danger) return { kind: 'danger', prompt: danger };
-  const handy = handyPrompt(situation);
+  const handy = handyPrompt(situation) ?? lightPrompt(situation, practice);
   // Everybody starts next to the ship. That must not keep the first message waiting.
   if (handy) return { kind: situation.nearby === 'ship' ? 'lesson' : 'handy', prompt: handy };
   return { kind: 'lesson', prompt: lessonPrompt(situation, practice) };
@@ -146,6 +152,17 @@ function handyPrompt({ nearby, machineHint, errand, isEscaping }: Situation): Pr
   if (isEscaping) return null;
   if (nearby === 'new-target') return { keys: ['E'], text: 'Hold to scan' };
   return nearby === 'ship' ? { keys: ['E'], text: 'Hold to fly back to the star map' } : null;
+}
+
+/** Two worlds, and one key between them. Whoever has done it once knows how it works. */
+function lightPrompt({ light, isHonest, isEscaping }: Situation, practice: Practice): Prompt | null {
+  if (isEscaping) return null;
+  if (light === 'shimmers' && !isHonest && !practice.glided) {
+    return { keys: ['R'], text: 'Something shimmers here. Look closely!' };
+  }
+  return light === 'above-dream' && isHonest && !practice.steppedIntoDream
+    ? { keys: ['R'], text: 'Switch back, and stand on the dream' }
+    : null;
 }
 
 function lessonPrompt(situation: Situation, practice: Practice): Prompt | null {

@@ -87,3 +87,7 @@ it('can be played to the credits by somebody who has seen the end before', async
   await click(page.getByRole('button', { name: 'Back to the star map' }));
   await onScreen('.goal__about', 'You found Mira');
 });
+
+it('never shows words on top of other words', () => {
+  expect(game.crossedWords).toEqual([]);
+});

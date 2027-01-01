@@ -176,9 +176,11 @@ export class FlightScene extends BaseScene {
     this.sounds.hear(event, this.run.course.beacons.length);
     switch (event.kind) {
       case 'hurt':
+        this.app.pad.rumble(0.9, 0.24);
         this.hits++;
         break;
       case 'down':
+        this.app.pad.rumble(1, 0.5);
         this.hits++;
         this.crash(event.by);
         break;
@@ -217,7 +219,7 @@ export class FlightScene extends BaseScene {
     const canRead = moment === 'flying' && !isListening;
     hud.setPrompt(canRead ? flightPrompt(run, this.practice, stage.isRealityOn) : null);
     const isHonest = stage.isRealityOn && stage.realityAmount > 0.5;
-    this.labels.update(isHonest ? this.tags.labels(run, picture) : []);
+    this.labels.update(isHonest ? this.tags.labels(run, picture) : [], picture.ship, seconds);
   }
 
   private showShards(): void {

@@ -22,10 +22,11 @@ export const trappist1eAdventure: Adventure = {
       {
         do: 'collect',
         look: 'power-cell',
-        spots: [{ x: 170 }, { x: 1295, y: 215 }, { x: 5850 }],
+        // One behind a wall that is only a dream, and two that nobody can reach in one world alone.
+        spots: [{ x: 170 }, { x: 1330, y: 165 }, { x: 5900, y: 570 }],
         text: 'Find 3 power cells',
         radio:
-          'One is near the crystals, and two are far to the left.',
+          'One is above the crystals, and two are far to the left.',
       },
       {
         do: 'use',
@@ -68,7 +69,7 @@ export const trappist1eAdventure: Adventure = {
     { x: 5205, y: 670 }, { x: 5350, y: 565 }, { x: 5565, y: 795 }, { x: 5450 }, { x: 5700 },
     { x: 6130 },
     // Left of the ship, up to the bright edge.
-    { x: 2680 }, { x: 2330 }, { x: 2005, y: 680 }, { x: 1640 }, { x: 1320 }, { x: 740 },
+    { x: 2505, y: 556 }, { x: 2330 }, { x: 2005, y: 680 }, { x: 1640 }, { x: 1320 }, { x: 740 },
     { x: 1145, y: 325 }, { x: 125 },
   ],
   creatures: [
@@ -82,13 +83,20 @@ export const trappist1eAdventure: Adventure = {
     { kind: 'moth', x: 950, y: 215 },
   ],
   hasToys: true,
+  isLookFree: true,
   phantoms: [
     { x: 1090, y: 325, width: 110 },
-    { x: 1235, y: 215, width: 120 },
+    // Right below the top of the orbit. Only the golden path leads up here.
+    { x: 1270, y: 165, width: 120 },
     { x: 1960, y: 680, width: 90 },
     { x: 4735, y: 690, width: 80 },
     { x: 5160, y: 670, width: 90 },
     { x: 5300, y: 565, width: 100 },
+    // At the other end of the golden path over the crystals.
+    { x: 5840, y: 570, width: 120 },
+    // Two steps up to the path that leads back to the stepped hill.
+    { x: 2580, y: 650, width: 90 },
+    { x: 2450, y: 556, width: 110 },
   ],
   phantomWalls: [{ x: 270, width: 44, height: 260 }],
   roofs: [{ from: 3590, to: 3710 }],

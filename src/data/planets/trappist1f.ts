@@ -172,7 +172,7 @@ export const trappist1f: Planet = {
     'Nobody knows yet if there is any water or air here. The Webb telescope watched the planet cross its star five times, and that only ruled out one kind of air: a thick cover of hydrogen.',
   ],
   artNotes: [
-    'Nobody has seen the ground here. The landscape and its singing stones are our invention.',
+    'Nobody has seen the ground here. The landscape, its singing stones and all of its animals are our invention.',
     'We made the ice and the ocean a lot thinner, so that you can swim to the bottom in a few seconds.',
     'We drew the star larger than life. In the real sky it would look about three times as wide as our Sun does from Earth.',
   ],

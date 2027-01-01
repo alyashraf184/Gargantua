@@ -173,7 +173,7 @@ export const cancri55e: Planet = {
     'Studies do not fully agree on how heavy this planet is. Some find up to about 9.4 Earth masses, which would make gravity about 2.7 times as strong as at home.',
   ],
   artNotes: [
-    'Nobody has seen the ground here. The landscape and its singing stones are our invention.',
+    'Nobody has seen the ground here. The landscape, its singing stones and all of its animals are our invention.',
     'We turned the light down a lot. Real starlight here would be more than 2,000 times as strong as sunlight on Earth.',
     'Astronomers know of five planets around this star. You can only visit this one.',
   ],

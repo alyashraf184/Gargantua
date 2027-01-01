@@ -5,9 +5,10 @@ import { COMFORT, STONES } from '../../config/tuning';
 import type { Adventure, CreaturePlace, FlarePlan, PhantomWall, Spot } from '../../data/adventure';
 import type { Layout, Stretch } from '../../data/types';
 import { placeAt, type Place } from '../comfort';
+import { LightRides } from '../lightRides';
 import { StoneTouch } from '../stones';
 import { Terrain, type Wall } from '../terrain';
-import { stepWalker, throwUp, type Walker, type WalkerBody, type WalkerEvents, type WalkerInput } from '../walker';
+import { throwUp, type Walker, type WalkerBody, type WalkerEvents, type WalkerInput } from '../walker';
 import { Brittle } from './brittle';
 import { Chase } from './chase';
 import { Cover } from './cover';
@@ -37,6 +38,8 @@ import { Tumbler } from './tumbler';
 import { Vitals } from './vitals';
 import { Winds } from './winds';
 
+/** So far below somebody, a dream stone is right there. */
+const DREAM_BELOW = 40;
 /** How finely we look for a comfortable place, in pixels. */
 const LOOK_STEP = 24;
 
@@ -130,6 +133,8 @@ export class AdventureRun {
   readonly guardian: Guardian | undefined;
   /** Shards that fall while it rains stars. */
   readonly meteors: Meteors;
+  /** The golden paths of Reality View. */
+  readonly rides: LightRides;
   /** True during a big moment of the sky. */
   isSkyBusy = false;
   /** True while a mission is celebrated, and while Mira talks about it. */
@@ -195,6 +200,7 @@ export class AdventureRun {
     this.sail = new Sail(this.mission);
     this.guardian = guardian && new Guardian(guardian, this.mission, terrain);
     this.meteors = new Meteors(layout, random);
+    this.rides = new LightRides(layout.lightPaths ?? []);
     const { lava, chase, sail, meteors } = this;
     this.parts = [this.brittle, this.geysers, this.floes, lava, chase, sail, meteors, ...(this.guardian ? [this.guardian] : [])];
   }
@@ -203,6 +209,11 @@ export class AdventureRun {
   isImagined(ledge: number): boolean {
     const first = this.layout.ledges.length;
     return ledge >= first && ledge < first + this.adventure.phantoms.length;
+  }
+
+  /** Would somebody at this spot land on a dream stone by leaving Reality View? */
+  isAboveDream({ x, y }: Walker): boolean {
+    return this.adventure.phantoms.some((it) => x > it.x && x < it.x + it.width && it.y >= y - 2 && it.y - y < DREAM_BELOW);
   }
 
   /** Everything that happened since the last call. */
@@ -219,9 +230,14 @@ export class AdventureRun {
     return this.isMiraTalking || this.mission.isListening;
   }
 
-  /** The sky shows something, or Mira talks. Then nobody hunts, and nothing dangerous begins. */
+  /** The sky shows something, Mira talks, or a golden path carries you. Then nobody hunts, and nothing dangerous begins. */
   get isPeaceful(): boolean {
-    return this.isSkyBusy || this.isListening;
+    return this.isSkyBusy || this.isListening || this.rides.isRiding;
+  }
+
+  /** Is there enough energy to switch to Reality View? */
+  get canLook(): boolean {
+    return this.adventure.isLookFree === true || this.vitals.energy >= ENERGY.realityStart;
   }
 
   /**
@@ -336,7 +352,7 @@ export class AdventureRun {
     };
     const events = this.toys?.isRiding
       ? this.toys.carry(walker, wish, seconds)
-      : stepWalker(walker, wish, body, this.terrain, seconds);
+      : this.rides.step(walker, wish, body, this.terrain, seconds, input.isHonest);
     if (!this.vitals.isDown) {
       this.toys?.step(walker, body, input.isHonest);
       this.step(walker, input, body, seconds);
@@ -451,6 +467,7 @@ export class AdventureRun {
     for (const creature of this.creatures) creature.reset();
     for (const part of this.parts) part.reset();
     this.toys?.reset();
+    this.rides.letGo();
     this.skyfall.clear();
     this.glass?.clear();
     this.quietDown();
@@ -474,7 +491,7 @@ export class AdventureRun {
     const { vitals } = this;
     vitals.step(seconds, isAtRest);
     if (isHonest) {
-      if (!isAtRest && !vitals.drain(ENERGY.realityPerSecond, seconds)) {
+      if (!isAtRest && !this.adventure.isLookFree && !vitals.drain(ENERGY.realityPerSecond, seconds)) {
         this.events.push({ kind: 'energy-empty' });
       }
       // The pulse belongs to the imagined world, just like the creatures.
@@ -639,8 +656,9 @@ export class AdventureRun {
   private hurt(walker: Walker, by: Harm, fromX?: number): void {
     // What was already on its way may still arrive while Mira talks, and the cold is always there.
     if (this.isListening || !this.vitals.hurt()) return;
-    // Nobody can hold on to a moth after a bump like that.
+    // Nobody can hold on to a moth, or to a path of light, after a bump like that.
     this.toys?.letGo();
+    this.rides.letGo();
     this.events.push(this.vitals.isDown ? { kind: 'down', by } : { kind: 'hurt', by });
     if (fromX === undefined || this.vitals.isDown) return;
     this.dazedFor = HEARTS.dazedSeconds;

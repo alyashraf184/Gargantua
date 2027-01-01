@@ -61,6 +61,22 @@ export type AdventureSound =
 export type Sound =
   | AdventureSound
   | 'click'
+  /** You pass a button. The strength says how high it sounds. */
+  | 'hover'
+  /** A switch goes on (strength 1) or off (0). */
+  | 'toggle'
+  /** A page is turned. */
+  | 'page'
+  /** Somebody takes a photo. */
+  | 'shutter'
+  /** Something small brushes your legs. At strength 1 it is as stiff as glass, and at 0 it is soft grass. */
+  | 'rustle'
+  /** Small animals: many wings at once, somebody is surprised, or somebody hops along. */
+  | 'flutter'
+  | 'squeak'
+  | 'hop'
+  /** Something was built in the workshop. */
+  | 'built'
   | 'open'
   | 'close'
   | 'step'
@@ -76,6 +92,8 @@ export type Sound =
   | 'touchdown'
   | 'bump'
   | 'star-map-secret'
+  /** The note of a planet. A long year sounds low, and a short one high. */
+  | 'orbit'
   | 'name-appears'
   /** The song of the nine lights, with the notes that are known so far. */
   | 'miras-song'
@@ -85,7 +103,7 @@ export type Sound =
   | 'stone';
 
 /** Sounds that keep going and follow a level between 0 and 1. */
-export type Loop = 'scan' | 'thruster' | 'crystals' | 'geyser' | 'lava' | 'avalanche';
+export type Loop = 'glide' | 'scan' | 'thruster' | 'crystals' | 'geyser' | 'lava' | 'avalanche';
 
 export interface SoundOptions {
   /** 0 to 1. For example how hard a landing was. */
@@ -98,6 +116,8 @@ export interface SoundOptions {
   nearness?: number;
   /** Only for the song: which of its notes to play, by number. */
   notes?: readonly number[];
+  /** Only for a planet: how many days its year has. */
+  year?: number;
 }
 
 /** What the music knows about the player. All of it opens or closes extra voices. */

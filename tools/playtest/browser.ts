@@ -2,6 +2,7 @@ import { chromium, type Page } from 'playwright-core';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { build, createServer, preview } from 'vite';
+import { watchWords } from './wordWatch';
 
 /** The keys a player uses, by the names browsers give them. */
 export type Key = 'KeyA' | 'KeyD' | 'KeyE' | 'KeyF' | 'KeyL' | 'KeyR' | 'KeyW' | 'Space' | 'Escape' | 'Enter' | 'ArrowUp';
@@ -10,6 +11,8 @@ export interface Game {
   page: Page;
   /** Everything the browser complained about. Should stay empty. */
   complaints: string[];
+  /** Words that lay on top of other words. Should stay empty, too. */
+  crossedWords: string[];
   close(): Promise<void>;
 }
 
@@ -72,12 +75,14 @@ async function openInChrome(
     if (message.type() === 'error' || message.type() === 'warning') complaints.push(message.text());
   });
   page.on('pageerror', (error) => complaints.push(String(error.stack)));
+  const crossedWords = await watchWords(page);
   await prepare(page);
   if (MODE === 'pictures') await takePictures(page, path.resolve('playtest-output/pictures', name));
   await page.goto(url);
   return {
     page,
     complaints,
+    crossedWords,
     close: async () => {
       await browser.close();
       await stop();

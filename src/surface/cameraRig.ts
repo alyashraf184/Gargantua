@@ -9,6 +9,8 @@ export class CameraRig implements Viewpoint {
   back = 0;
   /** How far it looks up to the sky meanwhile, from 0 to 1. */
   up = 0;
+  /** Somebody walks around with a camera. See logic/photoLens.ts. */
+  lens: { x: number; y: number; zoom: number } | undefined;
   private x: number;
   private y: number;
   private ahead = 0;
@@ -30,16 +32,22 @@ export class CameraRig implements Viewpoint {
     this.place();
   }
 
+  /** How much more than usual fits into the picture. 0 is the usual view, and 0.5 shows half as much on top. */
+  get wide(): number {
+    return this.back + Math.max(0, 1 / (this.lens?.zoom ?? 1) - 1);
+  }
+
   /** Top left corner of what is on screen. */
   get scrollX(): number {
     // A wide view shows more on both sides, and nobody should see the end of the world.
-    const more = (VIEW.width / 2) * this.back;
-    return clamp(this.x + this.ahead - VIEW.width / 2, more, this.world.width - VIEW.width - more);
+    const more = (VIEW.width / 2) * this.wide;
+    const { x = 0 } = this.lens ?? {};
+    return clamp(this.x + this.ahead + x - VIEW.width / 2, more, this.world.width - VIEW.width - more);
   }
 
   get scrollY(): number {
-    const lowest = this.world.height - VIEW.height - (VIEW.height / 2) * this.back;
-    const usual = clamp(this.y - CAMERA.feetLine, 0, lowest);
+    const lowest = this.world.height - VIEW.height - (VIEW.height / 2) * this.wide;
+    const usual = clamp(this.y - CAMERA.feetLine + (this.lens?.y ?? 0), 0, lowest);
     const { height, seconds, age } = this.arrival;
     // Fast at first and then slower and slower, like something that lands.
     const above = height * (1 - Math.min(1, age / seconds)) ** 3;
@@ -48,7 +56,7 @@ export class CameraRig implements Viewpoint {
 
   /** How big the world looks. 1 is the usual view, and below that it is farther away. */
   get zoom(): number {
-    return (1 + (REST.zoom - 1) * this.calm) / (1 + this.back);
+    return ((1 + (REST.zoom - 1) * this.calm) * Math.max(1, this.lens?.zoom ?? 1)) / (1 + this.wide);
   }
 
   /** Begins high above the ground and glides down. */
@@ -99,7 +107,7 @@ export class CameraRig implements Viewpoint {
   private place(): void {
     // Somebody who rests is still a bit closer when the view opens up.
     for (const camera of this.cameras) {
-      const point = this.back > 0 ? aimFromAfar : aim;
+      const point = this.wide > 0 ? aimFromAfar : aim;
       point(camera, this.scrollX, this.scrollY, this.zoom);
     }
   }
